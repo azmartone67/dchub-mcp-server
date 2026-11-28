@@ -153,7 +153,7 @@ describe('initialize instructions and tools/list descriptions carry none of it',
     const { instructions } = await listTools('/mcp');
     // Capabilities messaging (2026-11-26): the continuity line in the approved paragraph's wording.
     expect(instructions).toContain('A key keeps saved shortlists, alerts and tracked changes (get_changes) across sessions.');
-    expect(instructions).toContain('recover_my_key re-sends a lost one');
+    expect(instructions).toContain('recover_my_key re-sends it');
     expect(instructions).not.toContain('Both are free');
   }, 30000);
 });
