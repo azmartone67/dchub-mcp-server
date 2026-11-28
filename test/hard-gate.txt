@@ -205,6 +205,7 @@ test/daily-habit.test.mjs
 test/daily-quota-gateway.test.mjs
 test/data-sources-odbl-117627.test.mjs
 test/dchub-identity.test.mjs
+test/dcpi-comparison-ttp-grounded.test.mjs
 test/dcpi-confidence-public.test.mjs
 test/dcpi-hold-links.test.mjs
 test/dcpi-iso-aggregates-free.test.mjs
