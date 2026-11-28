@@ -190,7 +190,7 @@ describe('tools/list: execute_plan, then claim_free_key, lead the full catalog',
     const ins = init.json.result.instructions;
     expect(ins.length).toBeLessThanOrEqual(2048);
     // Capabilities messaging (2026-11-26): the key lines of the approved paragraph; no email ask.
-    expect(ins).toContain('A key keeps saved shortlists, alerts and tracked changes (get_changes) across sessions. Call get_api_key only if the user asks for a key, then save it and never re-mint;');
+    expect(ins).toContain('A key keeps saved shortlists, alerts and tracked changes (get_changes) across sessions. Pass a result\'s key offer to the user; call get_api_key if they want one, with an email only if given.');
     expect(ins).not.toMatch(/get your human's email/);
   });
 });

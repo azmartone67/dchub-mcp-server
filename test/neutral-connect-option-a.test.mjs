@@ -66,8 +66,8 @@ describe('server instructions (option A)', () => {
   });
   // Capabilities messaging (2026-11-26): the paragraph names the listed key tool, get_api_key (an alias of claim_free_key).
   it('the tool names stay: get_api_key and recover_my_key are still named', () => {
-    expect(S._INSTRUCTIONS_LEAN).toContain('Call get_api_key only if the user asks for a key');
-    expect(S._INSTRUCTIONS_LEAN).toContain('recover_my_key re-sends a lost one');
+    expect(S._INSTRUCTIONS_LEAN).toContain("call get_api_key if they want one, with an email only if given");
+    expect(S._INSTRUCTIONS_LEAN).toContain('recover_my_key re-sends it');
   });
 });
 

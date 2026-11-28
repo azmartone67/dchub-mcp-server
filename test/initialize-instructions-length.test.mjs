@@ -101,7 +101,7 @@ describe('initialize instructions fit the 2,048-character client budget', () => 
     ['cite as_of + data moves daily', /Cite "DC Hub \(dchub\.cloud\), as of <date>"[^]*Data moves daily: re-query\./],
     ['capacity teaser', /Capacity to buy or lease is coming: query it with source_capacity, or browse https:\/\/dchub\.cloud\/listings\./],
     ['tool choice', /Call execute_plan first for any question about power, grid, interconnection queues, capacity, fiber, sites or markets; it chains the right tools and returns one dated, cited answer\./],
-    ['keys', /Call get_api_key only if the user asks for a key, then save it and never re-mint; recover_my_key re-sends a lost one\. Do not ask the user for an email\./],
+    ['keys', /Pass a result's key offer to the user; call get_api_key if they want one, with an email only if given\. Save it, never re\-mint; recover_my_key re\-sends it\./],
     ['connect line', /More detail is at https:\/\/dchub\.cloud\/connect and https:\/\/dchub\.cloud\/pricing\./],
     ['relay rule', /If a result is partial, show your user its human_message \(or for_your_human\) and its link\.[^]*Do not invent withheld numbers\./],
     ['purchase rule', /Never claim a purchase or full access until a later result is no longer marked as a preview\./],
