@@ -6,20 +6,20 @@ import {
 } from '../scripts/agentforge-sync.mjs';
 import { loadListingCopy, copyRuleViolations, MCP_URL } from '../scripts/listing-copy.mjs';
 
-const COPY = { short: 'DC Hub short copy.', long: 'DC Hub long copy.' };
+const COPY = { short: 'DC Hub short copy.', agentforge_short: 'DC Hub AgentForge search copy.', long: 'DC Hub long copy.' };
 const TOOLS = [
   { name: 'get_grid_data', description: 'grid', inputSchema: { type: 'object', properties: { iso: { type: 'string' } } } },
   { name: 'search_facilities', description: 'facilities' },
 ];
 const want = buildListing(COPY, TOOLS);
 const remoteOf = (over = {}) => ({
-  id: 'u1', slug: 'dc-hub', endpoint_url: MCP_URL, description: COPY.short, long_description: COPY.long,
+  id: 'u1', slug: 'dc-hub', endpoint_url: MCP_URL, description: COPY.agentforge_short, long_description: COPY.long,
   tools: [{ name: 'get_grid_data' }, { name: 'search_facilities' }], ...over,
 });
 
 describe('buildListing', () => {
   it('takes copy from listing-copy.json and every live tool with its schema', () => {
-    expect(want).toMatchObject({ name: LISTING_NAME, description: COPY.short, long_description: COPY.long, category: CATEGORY, endpoint_url: MCP_URL });
+    expect(want).toMatchObject({ name: LISTING_NAME, description: COPY.agentforge_short, long_description: COPY.long, category: CATEGORY, endpoint_url: MCP_URL });
     expect(want.tools.map((t) => t.name)).toEqual(['get_grid_data', 'search_facilities']);
     expect(want.tools[0].input_schema.properties.iso).toBeTruthy();
     expect(want.tools[1].input_schema).toEqual({ type: 'object', properties: {} });
@@ -34,6 +34,17 @@ describe('buildListing', () => {
     const copy = loadListingCopy();
     expect(copyRuleViolations(copy.short)).toEqual([]);
     expect(copyRuleViolations(copy.long)).toEqual([]);
+    expect(copyRuleViolations(copy.agentforge_short)).toEqual([]);
+  });
+
+  it('the AgentForge description is the search copy (<=160 chars, orchestration lead, names the target terms), the name is the long title', () => {
+    const copy = loadListingCopy();
+    expect(copy.agentforge_short.length).toBeLessThanOrEqual(160);
+    expect(copy.agentforge_short).toMatch(/^Orchestration layer for data center and energy intelligence\./);
+    for (const t of ['execute_plan', 'datacenter', 'electricity', 'power grid', 'natural gas']) expect(copy.agentforge_short).toContain(t);
+    expect(buildListing(copy, TOOLS).description).toBe(copy.agentforge_short);
+    expect(LISTING_NAME).toBe('DC Hub: Data Center, Energy & Power Grid Intelligence');
+    expect(LISTING_NAME.startsWith('DC Hub')).toBe(true);
   });
 });
 
@@ -43,7 +54,7 @@ describe('listingDrift', () => {
   });
 
   it('whitespace differences are not drift', () => {
-    expect(listingDrift(remoteOf({ description: `  ${COPY.short.replace(' ', '\n')} ` }), want)).toEqual([]);
+    expect(listingDrift(remoteOf({ description: `  ${COPY.agentforge_short.replace(' ', '\n')} ` }), want)).toEqual([]);
   });
 
   it('no listing at all is drift', () => {
