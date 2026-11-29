@@ -195,7 +195,7 @@ import * as _PR from './lib/plan-report.mjs';
 // capped result text, and /mcp/grok/oauth, its opt-in OAuth variant.
 import { SLIM_PACK_NAME, SLIM_TOOLS, slimForRequest as _slimForRequest, slimProfileToolsList as _slimProfileToolsList, slimInstructionsTail as _slimInstructionsTail, toolListLabel as _toolListLabel } from './lib/slim-profile.mjs';
 import { geminiSafeInputSchema as _geminiSafeInputSchema } from './lib/gemini-safe-schema.mjs';
-import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL } from './lib/light-profile.mjs';
+import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed } from './lib/light-profile.mjs';
 // A2 (owner course-correct 2026-11-21): DCHUB_LIGHT_LIST_INSTRUCTIONS_V2 (default OFF), a light-list handshake names only listed tools.
 import { cliStarterOn as _cliStarterOn, isCliStarterIdentity as _isCliStarterIdentity, cliStarterOrder as _cliStarterOrder, cliStarterInstructions as _cliStarterInstructions } from './lib/cli-starter.mjs';
 import { lightListInstructionsV2On as _lightListInstructionsV2On, lightListInstructions as _lightListInstructions, lightListTail as _lightListTail } from './lib/light-list-instructions.mjs';
@@ -1472,6 +1472,12 @@ export function _paywallArmFor(c) {
   } catch (_) { return null; }
 }
 // True when this caller gets the new contract (not off, not the control arm).
+// The retry hint keeps its origin/main wording ('after purchase retry the same call.') where that output is frozen:
+// Grok's G3 arm (always on this contract) and the /mcp/chatgpt seat under review. Every other arm reads the neutral
+// RETRY_HINT (copy rules, owner 2026-11-28).
+export function _legacyRetryHint(c, arm) {
+  try { return arm === 'grok' || !!_chatgptFrozenSeat(c); } catch (_) { return true; }
+}
 function _paywallContractOn(c) {
   const arm = _paywallArmFor(c === undefined ? getCtx() : c);
   return !!arm && arm !== 'v1';
@@ -1565,7 +1571,7 @@ function _paywallContractStepInner(result, name) {
     const offer = missed ? missed.rung : _paywallOffer(name, c);
     return _applyPaywallContract(result, name, {
       arm, offer, relayUrl: _pcTagUrl(url, arm), missed,
-      legacyRetry: _chatgptFrozenSeat(c),   // /mcp/chatgpt keeps its frozen retry-hint wording
+      legacyRetry: _legacyRetryHint(c, arm),
       // platform collapses Claude Desktop, Code and claude.ai to 'claude'; the raw
       // clientInfo name tells claude.ai (hosted) apart.
       hosted: _pcHosted((c.platform || '') + ' ' + (c.client_name_raw || '')),
@@ -5230,6 +5236,8 @@ export function _pathPack(req) {
     }
   }
   if (p === '/mcp' && _genericLightArm(req) === _MX.TREATMENT) return GENERIC_LIGHT_PACK;   // item 8 (default OFF)
+  // Decision E (DCHUB_LEAN_LIST_DEFAULT, default OFF): an unnamed client gets the light list unless the item-8 test runs.
+  if (p === '/mcp' && _leanForUnnamed(req)) return GENERIC_LIGHT_PACK;
   return MCP_PACKS.get(p) || null;
 }
 // DCHUB_NEXT_ASK_V2 (Grok item 5): the pack this request's tools/list is served from, on the ctx of a tools/call, so a
@@ -5267,6 +5275,15 @@ export function _genericLightArm(req) {
     if (!caller) return null;
     return _GLL.genericLightArm(_MX.identityOf(caller));
   } catch (_) { return null; }
+}
+// Decision E: true when this bare-/mcp request comes from a client nothing names (lib/light-profile.mjs
+// leanDefaultForUnnamed). Cheap checks first, so the classifier runs only when the flags allow a lean list.
+export function _leanForUnnamed(req) {
+  try {
+    if (_normPath(req) !== '/mcp' || _wantsFullCatalog(req) || _GLL.genericLightOn() || !_leanListDefaultOn()) return false;
+    return _leanDefaultForUnnamed({ path: '/mcp', unnamed: _GLL.isGenericPlatform(_genericLightPlatform(req)),
+      userAgent: String((req.headers && req.headers['user-agent']) || '') });
+  } catch (_) { return false; }
 }
 // The platform the classifier gives this request's client: the initialize's clientInfo.name, else a recalled session
 // name or X-MCP-Client, with the User-Agent and the explicit platform headers, through detectPlatformFromInit.
@@ -25951,8 +25968,8 @@ export function _planWorkflowConfidence(seq, d) {
 //         default point) and says "The address could not be located; give lat/lon" when it cannot (lib/street-address.mjs).
 // 5.64 is reported (replay.planner_version) only with DCHUB_PLAN_FACILITY_LEAD_V1 on (lib/plan-facility-lead.mjs):
 // a singular "<place> market" facilities ask stays facility_search, its header leads with the facilities, the count
-// says N of M for a preview, and "Ashburn I" is inside Ashburn. Off, plans stay 5.63 byte for byte.
-export const PLANNER_VERSION = '5.63';   // 5.63 (daily MCP head-to-head 2026-11-23, POWER rotation): a large-load status ask reads the large-load queue and leads with it (or says it is withheld); a generation-supply ask for one state reads EIA-860M planned generators (power_supply) and never the data-center pipeline; a wholesale / LMP / hub ask is price_now beside a data-center noun, passes the named ERCOT hub, and its ISO price read never gets a state; a transmission / constraint / upgrade ask about one place reads the lines and substations there (grid_constraints) and emits an intent_answer (lib/power-rotation-1123.mjs). 5.62 (Grok answer-quality note 2026-11-23): a corridor-table centroid ("Loudoun County") is the named place, not a user site, so a moratorium or permitting-constraints ask there routes to permitting and a site hunt there runs the land flow; the permitting answer leads with the jurisdiction the question named (or says none is on file, dated); a facility search is held to the named town (city=, widened once to the metro when it has no row) and its answer leads with the facilities, counted in the place and dated by row as_of; a question that asks for facilities reads search_facilities in the same wave (lib/facility-join.mjs), and a site plan naming a place reads it for context when it fits the step budget. 5.61 (owner head-to-head 2026-11-22): a site hunt (a finding verb before site / location / land, a size, one named place, no point) is no longer taken by permitting on a moratorium or zoning word; it keeps the class it would have had (the land flow) and the moratorium (and zoning) read joins it (lib/site-hunt.mjs). 5.60: /workflows spec §7 (lib/plan-workflows-1122.mjs). 5.59: a grid plan (iso_comparison, grid_headroom, interconnection_queue, power_timeline) whose question names two or more tracked markets also reads each named market's DCPI card (agent-incentive round 2026-11-21). 5.58 (owner 2026-11-20, "anchor fastest-site-near-X asks to the metro"): a one-state siting_search whose question puts the site near ONE named metro (near / around / outside / within N miles of / the X area) centres find_sites on it (market=<slug>, state beside it as the backend's fallback, a stated radius passed), and a speed superlative near one metro with no deadline is a siting search, not a screen of the city centre (lib/metro-anchor.mjs). 5.57: answer composition (Grok daily 2026-11-20 items 6, 7, 8, 10): a time-to-power lead with no served figure says it is withheld at this access level and not_established says no figure came back; a served figure carries its field and date. A MISO withdrawals ask leads with the by-iso queue_withdrawals count, GW and date. Headline slots keep the queue GW beside the firm supply (capacity_grid) and the retail cents/kWh, state queue and firm supply (place). "Where in TX/NY" leads with the ISO queue's top three counties by queued MW (by-iso summary.by_county). 5.56: routing (Grok daily 2026-11-20 items 1-4): a street address with a screen verb is a site screen, not permitting; one named facility is searched by its name and its record leads; a status ask (under construction ...) reads get_pipeline with that status; a data-center capacity ask reads get_market_intel beside the construction pipeline. 5.55: a siting answer that names a find_sites area 100 km or more from the named metro, or areas whose markets read AVOID (find_sites avoid_note, ranked_after, or the metro's own DCPI card), leads with one plain line saying so and the find_sites market= call that centres the search there (Grok QA 2026-11-20 P2). 5.54: when the fact header prints a DCPI verdict read after the oldest input, AS_OF is the verdict's date (AS_OF_BASIS: DCPI verdict) and the oldest input keeps its name and date (OLDEST_INPUT, OLDEST_INPUT_AS_OF); the lead's Source line says both (Grok QA 2026-11-20 item 5). 5.53: a capacity read near ONE named market cuts retirement rows to 160 km of it (Dallas read Bexar County), leads with that market's own time to power (canonical slug) and the deadline, and a miss says by how much (Grok 2026-11-20 P2). 5.52: a Henry Hub ask with no place reads the keyless Henry Hub spot (get_energy_prices) and leads with it (Grok daily 2026-11-19 item 6 re-test). 5.51: a named-market time-to-power lead names the market, its grid and its verdict first (5.49 never shipped alone). 5.50: a site screen at a point reads the FEMA NFHL flood zone at the point and the nearest transmission line in km; composite capped at 4 s in a plan (Grok daily 2026-11-19 item 13). 5.48: a street address is the site (Grok daily 2026-11-19). 5.47: the siting answer counts the timeline's published operator report date (both dates labelled). 5.46: deadline + fastest near a bare city (state from its market) is siting; a withheld market figure still leads. 5.45: Grok weekly 2026-11-19 items 1-4 (one human link, dated Source line, both dates, retirement target note)
+// says N of M for a preview, and "Ashburn I" is inside Ashburn. Off, plans report PLANNER_VERSION (5.63 until 5.67).
+export const PLANNER_VERSION = '5.67';   // 5.67 (Brain paste 2026-11-28, item B; 5.64-5.66 are taken by the flagged versions in lib/plan-facility-lead.mjs and lib/plan-quality-1127.mjs): a step whose producer timed out names the step that timed out (and, behind DCHUB_PLAN_TIMEOUT_RETRY, default off, the scoreboard gets one retry with the plan's remaining time), and a run with no data but a timed-out step leads TIMED OUT (which step), never NO DATA.  // 5.63 (daily MCP head-to-head 2026-11-23, POWER rotation): a large-load status ask reads the large-load queue and leads with it (or says it is withheld); a generation-supply ask for one state reads EIA-860M planned generators (power_supply) and never the data-center pipeline; a wholesale / LMP / hub ask is price_now beside a data-center noun, passes the named ERCOT hub, and its ISO price read never gets a state; a transmission / constraint / upgrade ask about one place reads the lines and substations there (grid_constraints) and emits an intent_answer (lib/power-rotation-1123.mjs). 5.62 (Grok answer-quality note 2026-11-23): a corridor-table centroid ("Loudoun County") is the named place, not a user site, so a moratorium or permitting-constraints ask there routes to permitting and a site hunt there runs the land flow; the permitting answer leads with the jurisdiction the question named (or says none is on file, dated); a facility search is held to the named town (city=, widened once to the metro when it has no row) and its answer leads with the facilities, counted in the place and dated by row as_of; a question that asks for facilities reads search_facilities in the same wave (lib/facility-join.mjs), and a site plan naming a place reads it for context when it fits the step budget. 5.61 (owner head-to-head 2026-11-22): a site hunt (a finding verb before site / location / land, a size, one named place, no point) is no longer taken by permitting on a moratorium or zoning word; it keeps the class it would have had (the land flow) and the moratorium (and zoning) read joins it (lib/site-hunt.mjs). 5.60: /workflows spec §7 (lib/plan-workflows-1122.mjs). 5.59: a grid plan (iso_comparison, grid_headroom, interconnection_queue, power_timeline) whose question names two or more tracked markets also reads each named market's DCPI card (agent-incentive round 2026-11-21). 5.58 (owner 2026-11-20, "anchor fastest-site-near-X asks to the metro"): a one-state siting_search whose question puts the site near ONE named metro (near / around / outside / within N miles of / the X area) centres find_sites on it (market=<slug>, state beside it as the backend's fallback, a stated radius passed), and a speed superlative near one metro with no deadline is a siting search, not a screen of the city centre (lib/metro-anchor.mjs). 5.57: answer composition (Grok daily 2026-11-20 items 6, 7, 8, 10): a time-to-power lead with no served figure says it is withheld at this access level and not_established says no figure came back; a served figure carries its field and date. A MISO withdrawals ask leads with the by-iso queue_withdrawals count, GW and date. Headline slots keep the queue GW beside the firm supply (capacity_grid) and the retail cents/kWh, state queue and firm supply (place). "Where in TX/NY" leads with the ISO queue's top three counties by queued MW (by-iso summary.by_county). 5.56: routing (Grok daily 2026-11-20 items 1-4): a street address with a screen verb is a site screen, not permitting; one named facility is searched by its name and its record leads; a status ask (under construction ...) reads get_pipeline with that status; a data-center capacity ask reads get_market_intel beside the construction pipeline. 5.55: a siting answer that names a find_sites area 100 km or more from the named metro, or areas whose markets read AVOID (find_sites avoid_note, ranked_after, or the metro's own DCPI card), leads with one plain line saying so and the find_sites market= call that centres the search there (Grok QA 2026-11-20 P2). 5.54: when the fact header prints a DCPI verdict read after the oldest input, AS_OF is the verdict's date (AS_OF_BASIS: DCPI verdict) and the oldest input keeps its name and date (OLDEST_INPUT, OLDEST_INPUT_AS_OF); the lead's Source line says both (Grok QA 2026-11-20 item 5). 5.53: a capacity read near ONE named market cuts retirement rows to 160 km of it (Dallas read Bexar County), leads with that market's own time to power (canonical slug) and the deadline, and a miss says by how much (Grok 2026-11-20 P2). 5.52: a Henry Hub ask with no place reads the keyless Henry Hub spot (get_energy_prices) and leads with it (Grok daily 2026-11-19 item 6 re-test). 5.51: a named-market time-to-power lead names the market, its grid and its verdict first (5.49 never shipped alone). 5.50: a site screen at a point reads the FEMA NFHL flood zone at the point and the nearest transmission line in km; composite capped at 4 s in a plan (Grok daily 2026-11-19 item 13). 5.48: a street address is the site (Grok daily 2026-11-19). 5.47: the siting answer counts the timeline's published operator report date (both dates labelled). 5.46: deadline + fastest near a bare city (state from its market) is siting; a withheld market figure still leads. 5.45: Grok weekly 2026-11-19 items 1-4 (one human link, dated Source line, both dates, retirement target note)
 // r-planner-v5.2 (ChatGPT SDK-author review): schema_version is INDEPENDENT of
 // planner_version — the planner can rev its routing/output (5.1 -> 5.2) without
 // touching the replay object's SHAPE. SDK consumers pin schema_version (the
@@ -26109,6 +26126,47 @@ export function _execStepCapMs(tool, env = process.env) {
   if (tool === 'get_grid_scoreboard') return cap('DCHUB_PLAN_SCOREBOARD_MS', _EXEC_SCOREBOARD_MS_DEFAULT);
   if (tool === 'get_composite_site_score') return cap('DCHUB_PLAN_COMPOSITE_MS', _EXEC_COMPOSITE_MS_DEFAULT);
   return _EXEC_STEP_TIMEOUT_MS;
+}
+// 5.67 (Brain paste 2026-11-28, item B): when a step that later steps depend on times out. The anchor: "which ISO has
+// the shortest time-to-power right now" returned NO DATA once, when get_grid_scoreboard timed out at 5,005 ms and both
+// later steps (grid intelligence and queue for "the ISO chosen from the step-1 scoreboard") were skipped.
+// The retry is behind DCHUB_PLAN_TIMEOUT_RETRY (default OFF): it can hold a plan past D1's "answer well before the slow
+// feed" (owner 2026-11-14; test/planner-528-e2e.test.mjs D1), so it waits for an owner decision. Off, a blocked step
+// names the step that timed out and the answer guide leads TIMED OUT.
+export function _planTimeoutRetryOn(env = process.env) {
+  return /^(1|true|yes|on)$/i.test(String((env && env.DCHUB_PLAN_TIMEOUT_RETRY) || '').trim());
+}
+export const _PLAN_TIMEOUT_RETRY_MIN_MS = 3000;    // the plan must have this much left to retry the scoreboard
+export const _PLAN_TIMEOUT_RETRY_MAX_MS = 12000;   // and the retry gets at most this
+// The step `s` depends on that timed out (latest entry per step wins, so a retry that answered clears it), or null.
+export function _planTimedOutDependency(s, executed) {
+  try {
+    const deps = Array.isArray(s && s.depends_on) ? s.depends_on : [];
+    if (!deps.length) return null;
+    for (const d of deps) {
+      const rows = (executed || []).filter((e) => e && e.step === d);
+      if (!rows.length) continue;
+      const last = rows[rows.length - 1];
+      if (last.status === 'timed_out') return last;
+    }
+    return null;
+  } catch (_) { return null; }
+}
+export function _planTimedOutNote(tod, missing) {
+  const ms = Number.isFinite(Number(tod && tod.ms)) ? `${Math.round(Number(tod.ms)).toLocaleString('en-US')} ms` : 'its time budget';
+  return `step ${tod.step} (${tod.tool}) timed out after ${ms}, so it produced no <${missing}> for this step: call ${tod.tool} `
+    + 'directly, then run this step with the value it returns.';
+}
+// The answer-guide lead when no step returned data and at least one timed out: names the step, never "NO DATA".
+export function _planTimedOutLead(executed) {
+  try {
+    const t = (executed || []).filter((e) => e && e.status === 'timed_out');
+    if (!t.length) return null;
+    const names = [...new Map(t.map((e) => [e.step, e])).values()]
+      .map((e) => `step ${e.step} (${e.tool}${Number.isFinite(Number(e.ms)) ? ', ' + Math.round(Number(e.ms)).toLocaleString('en-US') + ' ms' : ''})`);
+    return `TIMED OUT: ${names.join(' and ')} timed out, and no other step could answer without it. This is a timeout, `
+      + 'not an absence of data: tell the user the lookup timed out and offer the calls in more_detail.calls.';
+  } catch (_) { return null; }
 }
 export function _execStepBudget(elapsedMs, deadlineMs, stepMs = _EXEC_STEP_TIMEOUT_MS) {
   return Math.max(0, Math.min(stepMs, deadlineMs - elapsedMs));
@@ -36269,13 +36327,52 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         // minted by a SIBLING in this wave (intra-wave production). A step
         // that resolves now runs; one that still can't reads
         // skipped_unresolved, honestly.
+        let _scoreboardRetried = false;   // 5.67: at most one scoreboard retry per plan
         for (const s of deferred) {
           if (ran >= maxSteps - (s.routing === 'capacity_procurement' ? 0 : capReserve) || (Date.now() - t0) > DEADLINE_MS) {
             executed.push({ step: s.step, tool: s.tool, status: 'not_run',
                             note: 'budget reached before the intra-wave retry' });
             continue;
           }
-          const r2 = _execResolveArgs(s.args_hint || {}, minted, userCtx, false);
+          let r2 = _execResolveArgs(s.args_hint || {}, minted, userCtx, false);
+          // 5.67 (Brain paste 2026-11-28, item B): the step this one depends on timed out, so it minted nothing. With
+          // DCHUB_PLAN_TIMEOUT_RETRY on (default off), the scoreboard gets ONE retry with what is left of the plan's deadline (its 5 s cap is for the first read; a
+          // second read usually finds the feeds warm), and its rows mint the ISO as on the first pass. Any other
+          // timed-out producer, or a retry that also fails, leaves the step skipped with the timed-out step named.
+          const _tod = r2.unresolved ? _planTimedOutDependency(s, executed) : null;
+          if (_tod && _tod.tool === 'get_grid_scoreboard' && !_scoreboardRetried && _planTimeoutRetryOn()
+              && (DEADLINE_MS - (Date.now() - t0)) >= _PLAN_TIMEOUT_RETRY_MIN_MS) {
+            _scoreboardRetried = true;
+            const _rb = _execStepBudget(Date.now() - t0, DEADLINE_MS, _PLAN_TIMEOUT_RETRY_MAX_MS);
+            const outR = await _execLoopbackCall(_tod.tool, _tod.args || {}, c, _rb);
+            calls += 1;
+            const entryR = { step: _tod.step, tool: _tod.tool, args: _tod.args || {},
+                             status: outR.ok ? 'executed' : (outR.gated ? 'gated_preview' : (outR.timed_out ? 'timed_out' : 'failed')),
+                             retried_after_timeout: true, ms: outR.ms, result: outR.result };
+            executed.push(entryR);
+            if (outR.full) fullByEntry.set(entryR, outR.full);
+            if (outR.ok || outR.gated) {
+              const freshR = {};
+              _execHarvest(outR.full || outR.result, freshR, Math.max(maxFan, 3));
+              for (const [kind, vals] of Object.entries(freshR)) {
+                for (const v of vals) {
+                  if (kind === 'iso' && constraintIsoSet.length && !constraintIsoSet.includes(String(v).toUpperCase())) continue;
+                  const arr = (minted[kind] = minted[kind] || []);
+                  if (!arr.includes(v) && arr.length < Math.max(maxFan, 3)) arr.push(v);
+                }
+              }
+              r2 = _execResolveArgs(s.args_hint || {}, minted, userCtx, false);
+            }
+          }
+          // Still blocked by a producer whose latest read timed out (no retry, or the retry timed out too). A retry
+          // that answered but minted nothing usable falls through to the plain skip below.
+          const _todNow = (r2.unresolved && _tod) ? _planTimedOutDependency(s, executed) : null;
+          if (_todNow) {
+            executed.push({ step: s.step, tool: s.tool, status: 'skipped_unresolved', missing: r2.unresolved,
+                            timed_out_dependency: { step: _todNow.step, tool: _todNow.tool, ms: _todNow.ms },
+                            note: _planTimedOutNote(_todNow, r2.unresolved) });
+            continue;
+          }
           if (r2.unresolved) {
             // 2026-11-25: a dependency stopped by the caller's limit produced nothing to mint; say so, not "no step minted".
             const _lb = _planLimitBlocker(s, executed);
@@ -36932,7 +37029,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           calls: _manualNextCalls(executed, _extra, _hintOf),
         };
         // After an UNRESOLVED lead (it says why first), before anything else.
-        const _nd = 'NO DATA: no step returned data in this run. Do not compose an answer from executed[]; tell the user no figures came back and offer the calls in more_detail.calls.';
+        // 5.67: a run whose only data step(s) timed out says which step timed out instead of NO DATA.
+        const _nd = _planTimedOutLead(executed)
+          || 'NO DATA: no step returned data in this run. Do not compose an answer from executed[]; tell the user no figures came back and offer the calls in more_detail.calls.';
         const _g0 = String(out.answer_guide || '');
         const _ur = /^UNRESOLVED\b[^.]*\.(?:\s|$)/.exec(_g0);
         out.answer_guide = _ur ? _g0.slice(0, _ur[0].length).trimEnd() + ' ' + _nd + ' ' + _g0.slice(_ur[0].length) : _nd + ' ' + _g0;
@@ -42721,6 +42820,42 @@ export function _mcp4xxClient(req) {
     return _resolvePlatform(body, ua, hint, h['mcp-session-id']) || 'mcp';
   } catch (_) { return 'mcp'; }
 }
+// Decision E (2026-11-28): per-replica counts of protocol_version 400s by {raw header, clientInfo name, User-Agent},
+// capped at 200 distinct triples. Counts only; the values are client strings, never a key, token or IP.
+const _PROTO_400 = new Map();
+const _PROTO_400_MAX = 200;
+const _proto400StartedMs = Date.now();
+export function _noteProto400(req, rec = {}) {
+  try {
+    const h = (req && req.headers) || {};
+    const sid = h['mcp-session-id'];
+    let name = null;
+    try { if (sid && sessionMeta.has(sid)) name = sessionMeta.get(sid).client_name_raw || null; } catch (_) { name = null; }
+    if (!name) { try { name = sid ? _recallClientName(sid) : null; } catch (_) { name = null; } }
+    const out = {
+      proto_hdr_raw: String(h['mcp-protocol-version'] == null ? '' : h['mcp-protocol-version']).slice(0, 80),
+      client_name: name ? String(name).slice(0, 80) : null,
+      ua_full: String(h['user-agent'] || '').slice(0, 120),
+    };
+    if (_noteProto400.skip(h)) return out;
+    const k = JSON.stringify([out.proto_hdr_raw, out.client_name, out.ua_full]);
+    if (_PROTO_400.has(k) || _PROTO_400.size < _PROTO_400_MAX) _PROTO_400.set(k, (_PROTO_400.get(k) || 0) + 1);
+    return out;
+  } catch (_) { return {}; }
+}
+// Our own QA and test callers are logged but not counted.
+_noteProto400.skip = (h) => String(h['x-dchub-qa'] || '').trim() === '1' || /dchub-qa|grok-bot-install-test/i.test(String(h['user-agent'] || ''));
+export function _proto400Top(limit = 25) {
+  return [..._PROTO_400.entries()].map(([k, n]) => { const [hdr, name, ua] = JSON.parse(k); return { header: hdr, client_name: name, user_agent: ua, count: n }; })
+    .sort((a, b) => b.count - a.count).slice(0, limit);
+}
+export const _proto400ForTest = _PROTO_400;
+app.get('/internal/mcp-proto-400', (req, res) => {
+  if (req.headers['x-internal-key'] !== INTERNAL_KEY) return res.sendStatus(403);
+  const top = _proto400Top(50);
+  res.json({ replica_local: true, window_started: new Date(_proto400StartedMs).toISOString(),
+    total: top.reduce((a, r) => a + r.count, 0), distinct: _PROTO_400.size, top });
+});
 app.use(MCP_PATHS, (req, res, next) => {
   let rec;
   try {
@@ -42743,9 +42878,12 @@ app.use(MCP_PATHS, (req, res, next) => {
       let msg = head;
       try { const j = JSON.parse(head); msg = (j.error && (j.error.message || j.error)) || j.message || head; } catch (_) { /* plain text */ }
       const reason = _mcpFailureReason(res.statusCode, rec, String(msg));
+      // 2026-11-28 (Decision E, Brain paste 2 a): a protocol_version 400 logs the raw header, the client's
+      // clientInfo name and the User-Agent, and is counted per that triple (GET /internal/mcp-proto-400).
+      const _protoExtra = reason === 'protocol_version' ? _noteProto400(req, rec) : {};
       console.log('[mcp-4xx] ' + JSON.stringify({
         status: res.statusCode, reason,
-        error: String(msg).slice(0, 160), ...rec,
+        error: String(msg).slice(0, 160), ...rec, ..._protoExtra,
       }));
       _mcp4xxCounter.note({ client: _mcp4xxClient(req), status: res.statusCode, reason });
     } catch (_) { /* observability must never affect the handler */ }
@@ -43162,8 +43300,10 @@ app.post(MCP_PATHS, async (req, res) => {
     // [mcp-4xx] cause: a MCP-Protocol-Version later than the newest this SDK speaks got the SDK's
     // 400 on every in-session request. Negotiate down instead: drop the header, and the request
     // is served at the version initialize settled on. An unknown older value keeps the SDK's 400.
-    if (_protocolHeaderVerdict(req.headers['mcp-protocol-version']) === 'newer') {
-      console.log(`[mcp-proto] newer MCP-Protocol-Version ${String(req.headers['mcp-protocol-version']).slice(0, 20)} served at the negotiated version`);
+    // 2026-11-28 (Decision E): a recognisable variant (quotes, whitespace, a list of dates) is served the same way.
+    const _protoVerdict = _protocolHeaderVerdict(req.headers['mcp-protocol-version']);
+    if (_protoVerdict === 'newer' || _protoVerdict === 'variant') {
+      console.log(`[mcp-proto] ${_protoVerdict} MCP-Protocol-Version ${JSON.stringify(String(req.headers['mcp-protocol-version']).slice(0, 60))} served at the negotiated version`);
       _dropRequestHeader(req, 'mcp-protocol-version');
     }
     // [mcp-4xx] cause 1: initialize re-sent with the id of a session we still hold. The header
@@ -44416,7 +44556,7 @@ app.get(MCP_PATHS, async (req, res) => {
   res.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
   res.set('x-dc-hub-mcp-get', verdict);
   if (verdict === 'sse') {
-    if (_protocolHeaderVerdict(req.headers['mcp-protocol-version']) === 'newer') _dropRequestHeader(req, 'mcp-protocol-version');
+    if (['newer', 'variant'].includes(_protocolHeaderVerdict(req.headers['mcp-protocol-version']))) _dropRequestHeader(req, 'mcp-protocol-version');
     touchSession(sid);  // r41
     _sseOpen.add(sid);
     res.on('close', () => _sseOpen.delete(sid));
