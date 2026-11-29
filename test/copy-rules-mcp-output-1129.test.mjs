@@ -98,3 +98,11 @@ describe('the preview envelope agent hint', () => {
     expect(legacy.summary.startsWith(RETRY_HINT_LEGACY)).toBe(true);
   });
 });
+
+describe('frozen outputs keep the old retry hint', () => {
+  it("Grok's G3 arm keeps 'after purchase retry the same call.'; the v2 arm reads the neutral hint", () => {
+    expect(S._legacyRetryHint({ platform: 'grok' }, 'grok')).toBe(true);
+    expect(S._legacyRetryHint({ platform: 'cursor' }, 'v2')).toBe(false);
+    expect(S._legacyRetryHint({ platform: 'claude' }, null)).toBe(false);
+  });
+});
