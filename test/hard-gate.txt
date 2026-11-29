@@ -61,9 +61,11 @@ test/b1-free-key-daily-allowance.test.mjs
 test/b2-analyze-site-keyless-headline.test.mjs
 test/backend-breaker-keyed-handshake.test.mjs
 test/band-matches-verdict.test.mjs
+test/bench-figure-as-of-1129.test.mjs
 test/bench-grounded-1129.test.mjs
 test/bench-names-place-1129.test.mjs
 test/bench-routing-1129.test.mjs
+test/bench-sides-1129.test.mjs
 test/bind-copy-preview-only.test.mjs
 test/bind-email-rejected-email-not-claimed.test.mjs
 test/bind-midcall-facility-mask.test.mjs
@@ -159,6 +161,7 @@ test/claude-wall-status-1126.test.mjs
 test/cli-returns-attribution-1118.test.mjs
 test/cli-starter.test.mjs
 test/client-config-transport-matches-canon.test.mjs
+test/client-label-without-via-1128.test.mjs
 test/client-paths.test.mjs
 test/cm4-substation-pro-only.test.mjs
 test/colocation-answer-preview-count.test.mjs
@@ -216,6 +219,7 @@ test/dcpi-market-alias-1123.test.mjs
 test/dcpi-markets-refresh.test.mjs
 test/dcpi-rank-human-line-own-block.test.mjs
 test/dcpi-rank-paid-bullets.test.mjs
+test/dcpi-spelled-out-first-1128.test.mjs
 test/dcpi-subscores-pro-only.test.mjs
 test/deal-desk-automint.test.mjs
 test/deals-tool-tied-copy-no-floor.test.mjs
