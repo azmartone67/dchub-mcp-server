@@ -924,6 +924,7 @@ test/upstream-empty-retryable-1123.test.mjs
 test/upstream-error-contract.test.mjs
 test/upstream-error-iserror.test.mjs
 test/utf8-charset.test.mjs
+test/value-first-intent-answer-1129.test.mjs
 test/value-harness-classify.test.mjs
 test/verbatim-follower-is-data.test.mjs
 test/verdict-reasons-trim.test.mjs
