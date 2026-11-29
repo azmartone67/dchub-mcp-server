@@ -195,7 +195,7 @@ import * as _PR from './lib/plan-report.mjs';
 // capped result text, and /mcp/grok/oauth, its opt-in OAuth variant.
 import { SLIM_PACK_NAME, SLIM_TOOLS, slimForRequest as _slimForRequest, slimProfileToolsList as _slimProfileToolsList, slimInstructionsTail as _slimInstructionsTail, toolListLabel as _toolListLabel } from './lib/slim-profile.mjs';
 import { geminiSafeInputSchema as _geminiSafeInputSchema } from './lib/gemini-safe-schema.mjs';
-import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL } from './lib/light-profile.mjs';
+import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed } from './lib/light-profile.mjs';
 // A2 (owner course-correct 2026-11-21): DCHUB_LIGHT_LIST_INSTRUCTIONS_V2 (default OFF), a light-list handshake names only listed tools.
 import { cliStarterOn as _cliStarterOn, isCliStarterIdentity as _isCliStarterIdentity, cliStarterOrder as _cliStarterOrder, cliStarterInstructions as _cliStarterInstructions } from './lib/cli-starter.mjs';
 import { lightListInstructionsV2On as _lightListInstructionsV2On, lightListInstructions as _lightListInstructions, lightListTail as _lightListTail } from './lib/light-list-instructions.mjs';
@@ -5236,6 +5236,8 @@ export function _pathPack(req) {
     }
   }
   if (p === '/mcp' && _genericLightArm(req) === _MX.TREATMENT) return GENERIC_LIGHT_PACK;   // item 8 (default OFF)
+  // Decision E (DCHUB_LEAN_LIST_DEFAULT, default OFF): an unnamed client gets the light list unless the item-8 test runs.
+  if (p === '/mcp' && _leanForUnnamed(req)) return GENERIC_LIGHT_PACK;
   return MCP_PACKS.get(p) || null;
 }
 // DCHUB_NEXT_ASK_V2 (Grok item 5): the pack this request's tools/list is served from, on the ctx of a tools/call, so a
@@ -5273,6 +5275,15 @@ export function _genericLightArm(req) {
     if (!caller) return null;
     return _GLL.genericLightArm(_MX.identityOf(caller));
   } catch (_) { return null; }
+}
+// Decision E: true when this bare-/mcp request comes from a client nothing names (lib/light-profile.mjs
+// leanDefaultForUnnamed). Cheap checks first, so the classifier runs only when the flags allow a lean list.
+export function _leanForUnnamed(req) {
+  try {
+    if (_normPath(req) !== '/mcp' || _wantsFullCatalog(req) || _GLL.genericLightOn() || !_leanListDefaultOn()) return false;
+    return _leanDefaultForUnnamed({ path: '/mcp', unnamed: _GLL.isGenericPlatform(_genericLightPlatform(req)),
+      userAgent: String((req.headers && req.headers['user-agent']) || '') });
+  } catch (_) { return false; }
 }
 // The platform the classifier gives this request's client: the initialize's clientInfo.name, else a recalled session
 // name or X-MCP-Client, with the User-Agent and the explicit platform headers, through detectPlatformFromInit.
@@ -42809,6 +42820,42 @@ export function _mcp4xxClient(req) {
     return _resolvePlatform(body, ua, hint, h['mcp-session-id']) || 'mcp';
   } catch (_) { return 'mcp'; }
 }
+// Decision E (2026-11-28): per-replica counts of protocol_version 400s by {raw header, clientInfo name, User-Agent},
+// capped at 200 distinct triples. Counts only; the values are client strings, never a key, token or IP.
+const _PROTO_400 = new Map();
+const _PROTO_400_MAX = 200;
+const _proto400StartedMs = Date.now();
+export function _noteProto400(req, rec = {}) {
+  try {
+    const h = (req && req.headers) || {};
+    const sid = h['mcp-session-id'];
+    let name = null;
+    try { if (sid && sessionMeta.has(sid)) name = sessionMeta.get(sid).client_name_raw || null; } catch (_) { name = null; }
+    if (!name) { try { name = sid ? _recallClientName(sid) : null; } catch (_) { name = null; } }
+    const out = {
+      proto_hdr_raw: String(h['mcp-protocol-version'] == null ? '' : h['mcp-protocol-version']).slice(0, 80),
+      client_name: name ? String(name).slice(0, 80) : null,
+      ua_full: String(h['user-agent'] || '').slice(0, 120),
+    };
+    if (_noteProto400.skip(h)) return out;
+    const k = JSON.stringify([out.proto_hdr_raw, out.client_name, out.ua_full]);
+    if (_PROTO_400.has(k) || _PROTO_400.size < _PROTO_400_MAX) _PROTO_400.set(k, (_PROTO_400.get(k) || 0) + 1);
+    return out;
+  } catch (_) { return {}; }
+}
+// Our own QA and test callers are logged but not counted.
+_noteProto400.skip = (h) => String(h['x-dchub-qa'] || '').trim() === '1' || /dchub-qa|grok-bot-install-test/i.test(String(h['user-agent'] || ''));
+export function _proto400Top(limit = 25) {
+  return [..._PROTO_400.entries()].map(([k, n]) => { const [hdr, name, ua] = JSON.parse(k); return { header: hdr, client_name: name, user_agent: ua, count: n }; })
+    .sort((a, b) => b.count - a.count).slice(0, limit);
+}
+export const _proto400ForTest = _PROTO_400;
+app.get('/internal/mcp-proto-400', (req, res) => {
+  if (req.headers['x-internal-key'] !== INTERNAL_KEY) return res.sendStatus(403);
+  const top = _proto400Top(50);
+  res.json({ replica_local: true, window_started: new Date(_proto400StartedMs).toISOString(),
+    total: top.reduce((a, r) => a + r.count, 0), distinct: _PROTO_400.size, top });
+});
 app.use(MCP_PATHS, (req, res, next) => {
   let rec;
   try {
@@ -42831,9 +42878,12 @@ app.use(MCP_PATHS, (req, res, next) => {
       let msg = head;
       try { const j = JSON.parse(head); msg = (j.error && (j.error.message || j.error)) || j.message || head; } catch (_) { /* plain text */ }
       const reason = _mcpFailureReason(res.statusCode, rec, String(msg));
+      // 2026-11-28 (Decision E, Brain paste 2 a): a protocol_version 400 logs the raw header, the client's
+      // clientInfo name and the User-Agent, and is counted per that triple (GET /internal/mcp-proto-400).
+      const _protoExtra = reason === 'protocol_version' ? _noteProto400(req, rec) : {};
       console.log('[mcp-4xx] ' + JSON.stringify({
         status: res.statusCode, reason,
-        error: String(msg).slice(0, 160), ...rec,
+        error: String(msg).slice(0, 160), ...rec, ..._protoExtra,
       }));
       _mcp4xxCounter.note({ client: _mcp4xxClient(req), status: res.statusCode, reason });
     } catch (_) { /* observability must never affect the handler */ }
@@ -43250,8 +43300,10 @@ app.post(MCP_PATHS, async (req, res) => {
     // [mcp-4xx] cause: a MCP-Protocol-Version later than the newest this SDK speaks got the SDK's
     // 400 on every in-session request. Negotiate down instead: drop the header, and the request
     // is served at the version initialize settled on. An unknown older value keeps the SDK's 400.
-    if (_protocolHeaderVerdict(req.headers['mcp-protocol-version']) === 'newer') {
-      console.log(`[mcp-proto] newer MCP-Protocol-Version ${String(req.headers['mcp-protocol-version']).slice(0, 20)} served at the negotiated version`);
+    // 2026-11-28 (Decision E): a recognisable variant (quotes, whitespace, a list of dates) is served the same way.
+    const _protoVerdict = _protocolHeaderVerdict(req.headers['mcp-protocol-version']);
+    if (_protoVerdict === 'newer' || _protoVerdict === 'variant') {
+      console.log(`[mcp-proto] ${_protoVerdict} MCP-Protocol-Version ${JSON.stringify(String(req.headers['mcp-protocol-version']).slice(0, 60))} served at the negotiated version`);
       _dropRequestHeader(req, 'mcp-protocol-version');
     }
     // [mcp-4xx] cause 1: initialize re-sent with the id of a session we still hold. The header
@@ -44504,7 +44556,7 @@ app.get(MCP_PATHS, async (req, res) => {
   res.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
   res.set('x-dc-hub-mcp-get', verdict);
   if (verdict === 'sse') {
-    if (_protocolHeaderVerdict(req.headers['mcp-protocol-version']) === 'newer') _dropRequestHeader(req, 'mcp-protocol-version');
+    if (['newer', 'variant'].includes(_protocolHeaderVerdict(req.headers['mcp-protocol-version']))) _dropRequestHeader(req, 'mcp-protocol-version');
     touchSession(sid);  // r41
     _sseOpen.add(sid);
     res.on('close', () => _sseOpen.delete(sid));
