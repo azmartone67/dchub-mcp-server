@@ -193,6 +193,7 @@ test/continuity-ask.test.mjs
 test/conversion-metric-wall-link.test.mjs
 test/coord-aliases.test.mjs
 test/copy-plan-name-and-price-ratchet.test.mjs
+test/copy-rules-mcp-output-1129.test.mjs
 test/copycheck-tolerates-edge-flap.test.mjs
 test/core-no-upgrade-prompts.test.mjs
 test/core-open-world-hints.test.mjs
