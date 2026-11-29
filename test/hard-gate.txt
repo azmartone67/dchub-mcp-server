@@ -482,6 +482,7 @@ test/land-site-screen-e2e-1119.test.mjs
 test/large-load-passthrough.test.mjs
 test/late-key.test.mjs
 test/lazy-auth-v1.test.mjs
+test/lead-evidence-repeat-1129.test.mjs
 test/leaf-catchment.test.mjs
 test/lean-keeps-daily-site-note.test.mjs
 test/lean-list-default-1128.test.mjs
