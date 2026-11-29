@@ -42,8 +42,9 @@ export function installFetch(log = { urls: [], track: [] }, facts = FACTS) {
   globalThis.fetch = async (input, init) => {
     const url = String(input && input.url ? input.url : input);
     const j = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
-    if (!url.startsWith(KAF_BASE)) return j({ error: 'fenced' }, 503);   // loopback plan steps, anything off-base
-    const u = new URL(url); const p = u.pathname;
+    let u; try { u = new URL(url); } catch { return j({ error: 'fenced' }, 503); }
+    if (u.origin !== new URL(KAF_BASE).origin) return j({ error: 'fenced' }, 503);   // loopback plan steps, anything off-base
+    const p = u.pathname;
     log.urls.push(p + u.search);
     let body = {}; try { body = JSON.parse((init && init.body) || '{}'); } catch { body = {}; }
     if (p === '/api/v1/mcp/track') { log.track.push(body); return j({ ok: true }); }
