@@ -156,6 +156,7 @@ test/claude-wall-status-1126.test.mjs
 test/cli-returns-attribution-1118.test.mjs
 test/cli-starter.test.mjs
 test/client-config-transport-matches-canon.test.mjs
+test/client-label-without-via-1128.test.mjs
 test/client-paths.test.mjs
 test/cm4-substation-pro-only.test.mjs
 test/colocation-answer-preview-count.test.mjs
