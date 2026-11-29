@@ -73,7 +73,7 @@ tools:
       compact:
         type: boolean
         required: false
-        description: "true (default) puts fact_header first in the answer: three lines, SOURCE and AS_OF, ENTITY, SUMMARY with the DCPI verdict when the answer carries one. false returns the answer without it."
+        description: "true (default) puts fact_header first in the answer: three lines, SOURCE and AS_OF, ENTITY, SUMMARY with the Data Center Power Index (DCPI) verdict when the answer carries one. false returns the answer without it."
       detail:
         type: string
         required: false
