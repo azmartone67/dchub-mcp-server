@@ -5229,7 +5229,7 @@ export function _pathPack(req) {
     }
   }
   if (p === '/mcp' && _genericLightArm(req) === _MX.TREATMENT) return GENERIC_LIGHT_PACK;   // item 8 (default OFF)
-  // Decision E (DCHUB_LEAN_LIST_DEFAULT, default ON): an unnamed client gets the light list unless the item-8 test runs.
+  // Decision E (DCHUB_LEAN_LIST_DEFAULT, default OFF): an unnamed client gets the light list unless the item-8 test runs.
   if (p === '/mcp' && _leanForUnnamed(req)) return GENERIC_LIGHT_PACK;
   return MCP_PACKS.get(p) || null;
 }

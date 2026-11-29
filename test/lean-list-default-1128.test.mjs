@@ -1,5 +1,5 @@
 // lean-list-default-1128.test.mjs: owner Decision E (2026-11-28 8:53 PM America/Phoenix), the short tool list by default.
-// DCHUB_LEAN_LIST_DEFAULT, on unless set to 0/false/no/off.
+// DCHUB_LEAN_LIST_DEFAULT, default off; on when set to 1/true/yes/on. These tests run with it on.
 //
 // Rules asserted through the real handler (local stub backend, network refused):
 //   * opencode (clientInfo or UA), GitHub Copilot in VS Code (clientInfo "github-copilot", "vscode agent host") and an
@@ -34,7 +34,7 @@ net.Socket.prototype.connect = function connect(...args) {
 let S, G, PORT, httpServer, stub, prevBase;
 const prev = { lean: process.env.DCHUB_LEAN_LIST_DEFAULT, gll: process.env.DCHUB_GENERIC_LIGHT_LIST };
 beforeAll(async () => {
-  delete process.env.DCHUB_LEAN_LIST_DEFAULT;
+  process.env.DCHUB_LEAN_LIST_DEFAULT = '1';
   delete process.env.DCHUB_GENERIC_LIGHT_LIST;
   await new Promise((resolve) => {
     stub = createServer((req, res) => {
@@ -65,7 +65,7 @@ afterAll(async () => {
   }
   net.Socket.prototype.connect = realConnect;
 });
-afterEach(() => { delete process.env.DCHUB_LEAN_LIST_DEFAULT; delete process.env.DCHUB_GENERIC_LIGHT_LIST; });
+afterEach(() => { process.env.DCHUB_LEAN_LIST_DEFAULT = '1'; delete process.env.DCHUB_GENERIC_LIGHT_LIST; });
 
 async function post(path, body, headers = {}) {
   const res = await fetch(`http://127.0.0.1:${PORT}${path}`, {
@@ -79,6 +79,7 @@ async function post(path, body, headers = {}) {
   try { json = JSON.parse(data); } catch (_) {}
   return { status: res.status, headers: res.headers, raw, json };
 }
+const ON = { DCHUB_LEAN_LIST_DEFAULT: '1' };
 const LIST = { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} };
 const init = (name, protocolVersion = '2025-06-18') => ({ jsonrpc: '2.0', id: 1, method: 'initialize',
   params: { protocolVersion, capabilities: {}, clientInfo: { name, version: '1.0' } } });
@@ -121,8 +122,8 @@ const DIRECTORY_UAS = [
 ];
 
 describe('Decision E: the light list by default', () => {
-  it('the flag is on unless set to 0/false/no/off', () => {
-    expect(G.leanListDefaultOn({})).toBe(true);
+  it('the flag is off unless set to 1/true/yes/on', () => {
+    expect(G.leanListDefaultOn({})).toBe(false);
     for (const v of ['0', 'false', 'no', 'off', 'OFF']) expect(G.leanListDefaultOn({ DCHUB_LEAN_LIST_DEFAULT: v }), v).toBe(false);
     expect(G.leanListDefaultOn({ DCHUB_LEAN_LIST_DEFAULT: '1' })).toBe(true);
   });
@@ -175,12 +176,13 @@ describe('Decision E: the light list by default', () => {
   });
 
   it('while the item-8 test is on, its arms decide for unnamed clients (no unnamed caller is forced lean)', () => {
-    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', env: {} })).toBe(true);
-    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', genericTestOn: true, env: {} })).toBe(false);
-    expect(G.leanDefaultForUnnamed({ path: '/mcp/claude', unnamed: true, userAgent: 'node', env: {} })).toBe(false);
-    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: false, userAgent: 'node', env: {} })).toBe(false);
-    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', fullCatalog: true, env: {} })).toBe(false);
-    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', env: { DCHUB_MCP_LIGHT_LIST_DISABLE: '1' } })).toBe(false);
+    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', env: ON })).toBe(true);
+    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', env: {} }), 'default off').toBe(false);
+    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', genericTestOn: true, env: ON })).toBe(false);
+    expect(G.leanDefaultForUnnamed({ path: '/mcp/claude', unnamed: true, userAgent: 'node', env: ON })).toBe(false);
+    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: false, userAgent: 'node', env: ON })).toBe(false);
+    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', fullCatalog: true, env: ON })).toBe(false);
+    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', env: { ...ON, DCHUB_MCP_LIGHT_LIST_DISABLE: '1' } })).toBe(false);
   });
 
   it('an unlisted tool is still callable by name from a lean session', async () => {
