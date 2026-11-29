@@ -17,6 +17,7 @@ import * as K from '../lib/keyless-answer-first.mjs';
 import { armFor } from '../lib/monetization-experiments.mjs';
 import { createHash } from 'node:crypto';
 import * as H from './helpers/kaf-snapshot.mjs';
+import { slimTool, SLIM_DESC_MAX } from '../lib/list-slim.mjs';
 
 const BASELINE = JSON.parse(readFileSync(new URL('./fixtures/kaf-flag-off-baseline.json', import.meta.url), 'utf8'));
 const log = { urls: [], track: [] };
@@ -290,6 +291,20 @@ describe('stages, arms, rows; no repeat cache', () => {
       expect(d[k]).not.toMatch(/\bfree\b/);
       expect(d[k], k).toMatch(/DCHUB_API_KEY is optional/);
     }
+  });
+  it('all stage: the WIRE tools/list (list-slim) still carries each access sentence, and energy drops its stale line', () => {
+    // Live 2026-11-29: get_energy_prices registered the sentence but slimDescription filled in order to 1,300 chars
+    // and cut it, so bare /mcp never said what a keyless caller gets.
+    process.env[K.KAF_FLAG] = 'all';
+    const d = H.descriptions(S);
+    expect(d.get_energy_prices).not.toContain(K.DESC_ENERGY_OLD.trim());
+    for (const k of ['get_grid_intelligence', 'get_interconnection_queue', 'get_energy_prices']) {
+      const wire = slimTool({ name: k, description: d[k] }).description;
+      expect(wire.length, k).toBeLessThanOrEqual(SLIM_DESC_MAX);
+      expect(wire, k).toMatch(/Without a key you get /);
+      expect(wire, k).toMatch(/DCHUB_API_KEY is optional/);
+    }
+    expect(slimTool({ name: 'get_energy_prices', description: d.get_energy_prices }).description).toContain(K.DESC_ENERGY_ADD);
   });
   it('no repeat cache: the same call four times runs the tool each time and is logged keyless_answer_first each time', async () => {
     process.env[K.KAF_FLAG] = 'qa';
