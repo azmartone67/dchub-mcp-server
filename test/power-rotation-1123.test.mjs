@@ -21,7 +21,7 @@ const P5 = 'What transmission constraints limit new large loads in Northern Virg
 
 afterEach(() => { delete process.env.DCHUB_POWER_ROTATION_1123; });
 
-it('is planner 5.63', () => { expect(PLANNER_VERSION).toBe('5.63'); });
+it('is planner 5.67', () => { expect(PLANNER_VERSION).toBe('5.67'); });
 
 describe('p2: a large-load ask reads the large-load queue', () => {
   it('routes to interconnection_queue for ERCOT, not dc_power_place, and runs no facility search', () => {
