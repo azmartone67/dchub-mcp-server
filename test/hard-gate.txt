@@ -61,6 +61,15 @@ test/b1-free-key-daily-allowance.test.mjs
 test/b2-analyze-site-keyless-headline.test.mjs
 test/backend-breaker-keyed-handshake.test.mjs
 test/band-matches-verdict.test.mjs
+test/bench-energy-x01-1129.test.mjs
+test/bench-figure-as-of-1129.test.mjs
+test/bench-grounded-1129.test.mjs
+test/bench-grounded-new-1129.test.mjs
+test/bench-names-place-1129.test.mjs
+test/bench-no-contradiction-1129.test.mjs
+test/bench-routing-1129.test.mjs
+test/bench-sides-1129.test.mjs
+test/bench-x04-metros-1129.test.mjs
 test/bind-copy-preview-only.test.mjs
 test/bind-email-rejected-email-not-claimed.test.mjs
 test/bind-midcall-facility-mask.test.mjs
@@ -156,6 +165,7 @@ test/claude-wall-status-1126.test.mjs
 test/cli-returns-attribution-1118.test.mjs
 test/cli-starter.test.mjs
 test/client-config-transport-matches-canon.test.mjs
+test/client-label-without-via-1128.test.mjs
 test/client-paths.test.mjs
 test/cm4-substation-pro-only.test.mjs
 test/colocation-answer-preview-count.test.mjs
@@ -188,6 +198,7 @@ test/continuity-ask.test.mjs
 test/conversion-metric-wall-link.test.mjs
 test/coord-aliases.test.mjs
 test/copy-plan-name-and-price-ratchet.test.mjs
+test/copy-rules-mcp-output-1129.test.mjs
 test/copycheck-tolerates-edge-flap.test.mjs
 test/core-no-upgrade-prompts.test.mjs
 test/core-open-world-hints.test.mjs
@@ -196,6 +207,7 @@ test/core-soft-defaults.test.mjs
 test/core-summary-headline.test.mjs
 test/country-scope-e2e.test.mjs
 test/country-scope-geography.test.mjs
+test/county-ttp-grid-history-1128.test.mjs
 test/coverage-counts-not-masked.test.mjs
 test/coverage-gap-log-only.test.mjs
 test/cross-domain-answer-1117.test.mjs
@@ -213,6 +225,7 @@ test/dcpi-market-alias-1123.test.mjs
 test/dcpi-markets-refresh.test.mjs
 test/dcpi-rank-human-line-own-block.test.mjs
 test/dcpi-rank-paid-bullets.test.mjs
+test/dcpi-spelled-out-first-1128.test.mjs
 test/dcpi-subscores-pro-only.test.mjs
 test/deal-desk-automint.test.mjs
 test/deals-tool-tied-copy-no-floor.test.mjs
@@ -465,6 +478,7 @@ test/late-key.test.mjs
 test/lazy-auth-v1.test.mjs
 test/leaf-catchment.test.mjs
 test/lean-keeps-daily-site-note.test.mjs
+test/lean-list-default-1128.test.mjs
 test/lean-response.test.mjs
 test/licence-coherence.test.mjs
 test/licence-page-url-1122.test.mjs
@@ -535,8 +549,11 @@ test/mpp-receipt-replay.test.mjs
 test/mpp-undercap.test.mjs
 test/muse-path-1123.test.mjs
 test/named-absence.test.mjs
+test/named-campus-place-1128.test.mjs
 test/named-constraint-routing.test.mjs
 test/named-project-lookup-1118.test.mjs
+test/named-rows-lead-1128.test.mjs
+test/named-rows-lead-e2e-1128.test.mjs
 test/neiso-alias.test.mjs
 test/neutral-connect-digest-free-1119.test.mjs
 test/neutral-connect-free-tier.test.mjs
@@ -643,6 +660,8 @@ test/plan-report-1122.test.mjs
 test/plan-rerun.test.mjs
 test/plan-short-power-asks.test.mjs
 test/plan-step-session-id.test.mjs
+test/plan-step-timeout-continue-1128.test.mjs
+test/plan-step-timeout-helpers-1128.test.mjs
 test/plan-steps-caller-key.test.mjs
 test/planner-525-geo-alternatives-dropped.test.mjs
 test/planner-526-review-prompts.test.mjs
@@ -725,6 +744,7 @@ test/quota-meter-unbound-anon-frozen.test.mjs
 test/quota-one-statement-1120.test.mjs
 test/rank-defense-staging.test.mjs
 test/rank-iso-cutoff-1128.test.mjs
+test/rank-iso-index-1129.test.mjs
 test/rank-markets-count-sort-score.test.mjs
 test/rank-markets-email-rows-ask.test.mjs
 test/rank-markets-every-criterion-asks.test.mjs

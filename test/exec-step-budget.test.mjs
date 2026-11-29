@@ -95,7 +95,7 @@ describe('execute_plan step budget (#210)', () => {
     // could not tell "works, we stopped waiting" from "this is broken" — and
     // reported the subject as unavailable.
     const mappings = SRC.match(/\?\s*'timed_out'/g) || [];
-    expect(mappings.length).toBe(3);                  // wave + deferred retry + 5.29 guaranteed reads
+    expect(mappings.length).toBe(4);                  // wave + 5.67 scoreboard retry + deferred retry + 5.29 guaranteed reads
     expect(SRC).not.toMatch(/'gated_preview'\s*:\s*'failed'/);
   });
 

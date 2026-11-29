@@ -81,18 +81,18 @@ describe('check mode fails when a file differs from the render (must-fail contro
     });
   });
   it('smithery.yaml description edited, and --fix converges it back', () => {
-    mutate('smithery.yaml', (s) => s.replace('from 7 independent feeds', 'from 8 independent feeds'), () => {
+    mutate('smithery.yaml', (s) => s.replace('telemetry from independent feeds', 'telemetry from several independent feeds'), () => {
       const { ok, out } = run();
       expect(ok).toBe(false);
       expect(out).toMatch(/smithery\.yaml description differs from the render/);
       expect(run(['--fix']).ok).toBe(true);
       expect(run().ok).toBe(true);
-      expect(fs.readFileSync(R('smithery.yaml'), 'utf8')).toContain('from 7 independent feeds');
+      expect(fs.readFileSync(R('smithery.yaml'), 'utf8')).toContain('telemetry from independent feeds');
     });
   });
   it('server.json description edited', () => {
-    // owner 2026-11-26 capabilities messaging: server.json now reads "The orchestration layer ... Find power, land, fiber, capacity."
-    mutate('server.json', (s) => s.replace('Find power, land, fiber, capacity.', 'Find power, land, fiber, capacity!'), () => {
+    // owner 2026-11-28 (t312u): server.json reads "Orchestration layer ... execute_plan, DCPI, power grid, gas."
+    mutate('server.json', (s) => s.replace('execute_plan, DCPI, power grid, gas.', 'execute_plan, DCPI, power grid, gas!'), () => {
       const { ok, out } = run();
       expect(ok).toBe(false);
       expect(out).toMatch(/server\.json description differs from the render/);
@@ -124,10 +124,12 @@ describe('check mode fails when a file differs from the render (must-fail contro
     });
   });
   it('a non-canon figure in the prose (feed count in facts) reaches the render', () => {
-    mutate('canonical/mcp_facts.json', (s) => s.replace('"live_feeds": 7', '"live_feeds": 8'), () => {
+    // owner 2026-11-28 (t312u): the smithery.yaml render is count-free (no slot left to feed), so the
+    // control rides on a figure the mcp-server.json render still carries: the US ISO count.
+    mutate('canonical/mcp_facts.json', (s) => s.replace('"us_isos": 7', '"us_isos": 8'), () => {
       const { ok, out } = run();
       expect(ok).toBe(false);
-      expect(out).toMatch(/smithery\.yaml description differs from the render/);
+      expect(out).toMatch(/mcp-server\.json description differs from the render/);
     });
   });
   it('REFUSES to render when the facility count stops being withheld', () => {

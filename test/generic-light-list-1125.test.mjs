@@ -69,6 +69,12 @@ describe('assignment', () => {
 });
 
 let H, fence;
+// Decision E (DCHUB_LEAN_LIST_DEFAULT, default ON) gives unnamed clients the light list when this test is OFF. The
+// baseline below is the pre-E world, so the switch is thrown here; test/lean-list-default-1128.test.mjs pins E itself,
+// including that this test's arms still decide while DCHUB_GENERIC_LIGHT_LIST is on.
+const prevLeanDefault = process.env.DCHUB_LEAN_LIST_DEFAULT;
+process.env.DCHUB_LEAN_LIST_DEFAULT = '0';
+afterAll(() => { if (prevLeanDefault === undefined) delete process.env.DCHUB_LEAN_LIST_DEFAULT; else process.env.DCHUB_LEAN_LIST_DEFAULT = prevLeanDefault; });
 const exposures = [];
 const SERVER_PORTS = new Set();
 const CLIENT_PORTS = new Set();

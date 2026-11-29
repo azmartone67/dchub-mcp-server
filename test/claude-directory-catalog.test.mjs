@@ -135,13 +135,18 @@ describe('tools/list', () => {
     expect(CANON.length).toBe(99);   // 99 on 2026-11-26: get_site_context default on; /mcp keeps all of its tools (94 -> 95 on 2026-11-11: get_air_permit_context; 96 on 2026-11-13: dchub_services; both held off this profile; 97 on 2026-11-16: request_enhancement, listed here; 98 on 2026-11-20: accept_capacity_intro, held off this profile)
   });
 
-  it('only the five standard annotation keys; read-only (but the two feedback tools) and non-destructive; no _meta or outputSchema', () => {
+  it('only the five standard annotation keys; read-only, but the two feedback writes say destructiveHint true; no _meta or outputSchema', () => {
     const feedback = new Set(CLAUDE_FEEDBACK_NAMES);
+    expect(feedback.size).toBe(2);
     for (const t of LIST.tools) {
       expect(Object.keys(t.annotations).sort(), t.name).toEqual([...STANDARD_ANNOTATION_KEYS].sort());
       // 2026-11-16: report_finding / request_enhancement file one row each, so they say so (readOnlyHint false).
       expect(t.annotations.readOnlyHint, t.name).toBe(!feedback.has(t.name));
-      expect(t.annotations.destructiveHint, t.name).toBe(false);
+      // 2026-11-28 (owner, Grok item 0b option 2): Anthropic's criteria want destructiveHint true on a
+      // tool that modifies data, so the two writes say true; no tool has both hints false.
+      expect(t.annotations.destructiveHint, t.name).toBe(feedback.has(t.name));
+      expect(t.annotations.readOnlyHint === true || t.annotations.destructiveHint === true, `${t.name}: neither hint`).toBe(true);
+      expect(typeof t.title === 'string' && t.title.length > 0, `${t.name}: top-level title`).toBe(true);
       expect(typeof t.annotations.title, t.name).toBe('string');
       // Owner GO 2026-10-20 (tool search): the five common tools carry exactly one _meta key,
       // anthropic/alwaysLoad (code.claude.com/docs/en/mcp); every other tool carries none.
