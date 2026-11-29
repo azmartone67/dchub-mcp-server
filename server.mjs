@@ -27781,7 +27781,7 @@ let _epqGridIdx = null;
 function _epqGridIndex() {
   if (_epqGridIdx) return _epqGridIdx;
   try {
-    _epqGridIdx = { markets: _DCPI_MARKETS.map((r) => ({ slug: r[0], iso: r[3] })), as_of: _DCPI_MARKETS_AS_OF };
+    _epqGridIdx = { markets: _DCPI_MARKETS.map((r) => ({ slug: r[0], iso: r[3], states: Array.isArray(r[2]) ? r[2] : [] })), as_of: _DCPI_MARKETS_AS_OF };
   } catch (_e) { _epqGridIdx = { markets: [], as_of: null }; }
   return _epqGridIdx;
 }
