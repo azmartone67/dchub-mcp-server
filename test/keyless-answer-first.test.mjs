@@ -84,7 +84,7 @@ describe('D) flag off: byte-identical to origin/main', () => {
   it('the step returns the very same result object when the call is not seated', async () => {
     const r = { content: [{ type: 'text', text: 'x' }] };
     expect(await S._keylessAnswerFirstStep(r, 'get_grid_intelligence', { iso: 'PJM' }, {})).toBe(r);
-    expect(S._kafEnter({}, 'get_grid_intelligence', { iso: 'PJM' })).toBeNull();
+    expect(await S._kafEnter({}, 'get_grid_intelligence', { iso: 'PJM' })).toBeNull();
   });
 });
 
@@ -165,6 +165,17 @@ describe('A/B/C) publish parity on every served answer', () => {
     facts = null;
     const r = await served('get_grid_intelligence', QA, { iso: 'MISO' });
     expect(r.structuredContent.answer).toBeUndefined();
+  });
+  it('the facts endpoint missing: the call is unseated before it runs (relay, claim and paid-hit lanes as today)', async () => {
+    process.env[K.KAF_FLAG] = 'all';
+    const c = keyless(QA);
+    facts = null;
+    expect(await S._kafEnter(c, 'get_grid_intelligence', { iso: 'NYISO' })).toBeNull();
+    expect(c._kafSeat).toBeUndefined();
+    facts = H.FACTS; S._kafFactsMemoForTest.clear();
+    const c2 = keyless(QA);
+    expect(await S._kafEnter(c2, 'get_grid_intelligence', { iso: 'NYISO' })).toBeNull();
+    expect(c2._kafSeat).toMatchObject({ arm: 'qa', tool: 'get_grid_intelligence' });
   });
 });
 

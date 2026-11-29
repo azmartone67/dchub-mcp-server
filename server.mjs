@@ -28942,13 +28942,20 @@ function _kafRepeatRow(c, name, args, seat) {
   } catch (_) { /* telemetry never touches a response */ }
 }
 // Entry: seat the call and serve a repeat from the cache. Returns the cached result, or null to run the call.
-export function _kafEnter(c, name, args) {
+// The published facts are read HERE, before the call runs: a served seat leaves the relay / claim / paid-hit lanes
+// (_excludedFromRelayReadout), so a call whose facts cannot be read is unseated and keeps today's path whole.
+export async function _kafEnter(c, name, args) {
   if (!_KAF.kafOn()) return null;
   try {
     const seat = _kafSeatFor(name, c);
     c._kafSeat = seat ? { ...seat, tool: name } : undefined;
     c._kafRepeatKey = undefined;
+    c._kafFacts = undefined;
     if (!seat || !_KAF.kafServes(seat)) return null;
+    const q = _KAF.factsQuery(name, args);
+    const F = q ? await _kafFacts(q) : null;
+    if (!F) { c._kafSeat = undefined; return null; }
+    c._kafFacts = F;
     const k = _KAF.repeatKey(seat.identity, name, args);
     c._kafRepeatKey = k || undefined;
     const hit = _KAF.repeatHit(k);
@@ -28964,9 +28971,7 @@ export async function _keylessAnswerFirstStep(result, name, args, c) {
     if (!seat || seat.tool !== name) return result;
     if (!_KAF.kafServes(seat)) { _kafTagRows(c, name, { arm: seat.arm }); return result; }
     if (!_KAF.replaceable(name, result, c._wallStatus)) return result;
-    const q = _KAF.factsQuery(name, args);
-    if (!q) return result;
-    const F = await _kafFacts(q);
+    const F = c._kafFacts;
     if (!F) return result;
     const out = _KAF.answerFirstResult(name, args, result, F);
     if (!out) return result;
@@ -28992,7 +28997,7 @@ function _sourceLineCb(name, fn) {
     let _final;
     try {
       // Fix 1 (DCHUB_KEYLESS_ANSWER_FIRST, default OFF): a repeat of the same answered call is served from the cache.
-      const _kafRepeat = _kafEnter(c, name, args);
+      const _kafRepeat = _KAF.kafOn() ? await _kafEnter(c, name, args) : null;
       if (_kafRepeat) { _final = _kafRepeat; return _final; }
       const _done = planFreeFieldsStep(leanResponseStep(_sourceLineStep(await _wallOuterStep(fn, args, extra, name, { deferRow: true }), name, args), name,
         { skip: leanSkip }), name, { skip: !!c.loopback_step, ownScrub });
