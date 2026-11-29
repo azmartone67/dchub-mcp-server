@@ -69,6 +69,7 @@ test/bench-names-place-1129.test.mjs
 test/bench-no-contradiction-1129.test.mjs
 test/bench-routing-1129.test.mjs
 test/bench-sides-1129.test.mjs
+test/bench-x02-energy-1129.test.mjs
 test/bench-x04-metros-1129.test.mjs
 test/bind-copy-preview-only.test.mjs
 test/bind-email-rejected-email-not-claimed.test.mjs
