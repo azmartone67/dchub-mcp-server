@@ -61,8 +61,8 @@ test/b1-free-key-daily-allowance.test.mjs
 test/b2-analyze-site-keyless-headline.test.mjs
 test/backend-breaker-keyed-handshake.test.mjs
 test/band-matches-verdict.test.mjs
-test/bench-names-place-1129.test.mjs
 test/bench-grounded-1129.test.mjs
+test/bench-names-place-1129.test.mjs
 test/bind-copy-preview-only.test.mjs
 test/bind-email-rejected-email-not-claimed.test.mjs
 test/bind-midcall-facility-mask.test.mjs
