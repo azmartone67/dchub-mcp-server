@@ -128,7 +128,7 @@ describe('planner 5.63 facility lead end to end (real server.mjs on loopback)', 
     it('P4 with market:"Ashburn" keeps market_ranking and planner_version 5.63; the count wording is 5.62', async () => {
       const o = await plan(H, P4, { market: 'Ashburn' });
       expect(o.intent_class).toBe('market_ranking');
-      expect(o.replay.planner_version).toBe('5.63');
+      expect(o.replay.planner_version).toBe('5.67');
       const p = await plan(H, P4);
       expect(p.intent_class).toBe('facility_search');
       expect(p.intent_answer.headline).toMatch(/^2 facilities in Ashburn on record/);

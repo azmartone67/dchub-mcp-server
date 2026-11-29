@@ -31,6 +31,11 @@ const ROWS = Array.from({ length: 400 }, (_, i) => ({
 }));
 
 let S, G, PORT, httpServer, stub, prevBase;
+// Decision E (2026-11-28, DCHUB_LEAN_LIST_DEFAULT, default ON) is pinned in test/lean-list-default-1128.test.mjs. This
+// file pins every other light rule, so it runs with that switch thrown: opencode, GitHub Copilot (VS Code) and unnamed
+// clients then get exactly what they got before it.
+const prevLeanDefault = process.env.DCHUB_LEAN_LIST_DEFAULT;
+process.env.DCHUB_LEAN_LIST_DEFAULT = '0';
 
 beforeAll(async () => {
   await new Promise((resolve) => {
@@ -68,6 +73,7 @@ afterAll(async () => {
   if (prevBase === undefined) delete process.env.DCHUB_API_BASE;
   else process.env.DCHUB_API_BASE = prevBase;
   net.Socket.prototype.connect = realConnect;
+  if (prevLeanDefault === undefined) delete process.env.DCHUB_LEAN_LIST_DEFAULT; else process.env.DCHUB_LEAN_LIST_DEFAULT = prevLeanDefault;
 });
 
 async function post(path, body, headers = {}) {
@@ -402,6 +408,10 @@ describe('Cursor and opencode: full catalog on /mcp, like an unmatched client (o
   it('lightForRequest is false for Cursor and opencode, true for the named short-list clients', () => {
     for (const id of [{ clientName: 'cursor' }, { clientName: 'cursor-vscode' }, { clientName: 'opencode' },
       { userAgent: 'opencode/0.15.3/cli' }]) {
+      // With Decision E's switch thrown (opencode is light by default since 2026-11-28; Cursor is not).
+      expect(G.lightForRequest({ path: '/mcp', ...id, env: { DCHUB_LEAN_LIST_DEFAULT: '0' } }), JSON.stringify(id)).toBe(false);
+    }
+    for (const id of [{ clientName: 'cursor' }, { clientName: 'cursor-vscode' }]) {
       expect(G.lightForRequest({ path: '/mcp', ...id, env: {} }), JSON.stringify(id)).toBe(false);
     }
     for (const id of [{ userAgent: 'copilot-cli/1.0.34' }, { clientName: 'codex-mcp-client' }, { clientName: 'gemini-cli-mcp-client' },
