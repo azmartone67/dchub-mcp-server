@@ -115,7 +115,7 @@ export const AGENT_SURFACES = [
   {
     // Capabilities messaging (2026-11-26): the initialize text moved to its own module.
     path: 'lib/capabilities-instructions.mjs',
-    why: 'the MCP initialize `instructions` paragraph ("Do not ask the user for an email", "Do not invent withheld numbers"); an agent reads it, a directory page does not',
+    why: 'the MCP initialize `instructions` paragraph ("with an email only if given", "Do not invent withheld numbers"); an agent reads it, a directory page does not',
     pick: (f) => f.split('\n').filter((l) => l.includes('export const CAPABILITIES_INSTRUCTIONS')),
   },
   {
