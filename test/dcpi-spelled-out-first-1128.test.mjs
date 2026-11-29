@@ -33,11 +33,15 @@ const offenders = (tools) => (tools || [])
 const FROZEN = ['/mcp/chatgpt', '/mcp/chatgpt/oauth', '/mcp/claude', '/mcp/muse'];
 // sha256 of JSON.stringify({instructions, tools: [{name, title, description, annotations}]}) served on
 // origin/main 7c9058f1 (2026-11-28), stub backend, no client user agent.
+// /mcp/claude and /mcp/muse re-pinned 2026-11-29 at 367ea479 (#1847, owner-chosen: report_finding and
+// request_enhancement say readOnlyHint false + destructiveHint true on /mcp/claude). #1847 merged at
+// 03:55Z, before this file landed in #1848 at 04:20Z, so the d181793b136b1480 pin was taken before it.
+// Measured: 964cd31 (before #1847) serves d181793b136b1480; 367ea479 and 74725b1~1 serve 3aa3cf1a9b72e016.
 const FROZEN_SHA256 = {
   '/mcp/chatgpt': '047f965335e0496b',
   '/mcp/chatgpt/oauth': '047f965335e0496b',
-  '/mcp/claude': 'd181793b136b1480',
-  '/mcp/muse': 'd181793b136b1480',
+  '/mcp/claude': '3aa3cf1a9b72e016',
+  '/mcp/muse': '3aa3cf1a9b72e016',
 };
 
 let S, httpServer, stub, PORT, prevBase;
