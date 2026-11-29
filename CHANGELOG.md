@@ -10,6 +10,10 @@ detail. The hosted server changes when `main` deploys. The npm launcher changes 
 when a new version is published, so a version is cut only when tools, tool behaviour
 or the launcher change (see "How releases are cut" at the end).
 
+## 2.12.67 (2026-11-29)
+
+- Tool catalog and listing metadata sync; no behaviour change.
+
 ## 2.12.66 (2026-11-28)
 
 - `execute_plan`: a market-ranking answer shown as a preview now leads with one markdown table: market, DCPI verdict, composite, time to power, confidence, inputs modeled, geo precision and as_of. It is built only from what that caller's own steps returned. A field the ranking step held back reads `withheld`, and a field not in the answer or not measured reads `unavailable`. Neither is ever 0 (#1834, #1835, #1838).
