@@ -1,0 +1,380 @@
+{
+ "l_keyless": [
+  {
+   "step": 1,
+   "tool": "get_water_risk",
+   "args": {
+    "lat": 39.04,
+    "lon": -77.49
+   },
+   "status": "executed",
+   "result": {
+    "current_drought_pct": null,
+    "dominant_severity": "Severe (D2)",
+    "latest_week": {
+     "d0_pct": null,
+     "d1_pct": null,
+     "d2_pct": null,
+     "d3_pct": null,
+     "d4_pct": null,
+     "date": "2026-11-24T00:00:00",
+     "none_pct": null
+    },
+    "source": "US Drought Monitor (NDMC/USDA/NOAA/NASA)",
+    "state": "VA"
+   }
+  },
+  {
+   "step": 2,
+   "tool": "get_climate_intel",
+   "args": {
+    "lat": 39.04,
+    "lon": -77.49
+   },
+   "status": "executed",
+   "result": {
+    "climate_normals_noaa": {
+     "cooling_design_metrics": {
+      "cooling_degree_days_annual": 1586,
+      "data_vintage": "2024",
+      "extreme_max_dry_bulb_f": 101,
+      "extreme_max_wet_bulb_f": null
+     },
+     "note": "Annual values, latest available year at the nearest first-order NOAA station (else the nearest station holding temperature). Wet-bulb null (not in source; never estimated).",
+     "reference_station": {
+      "distance_km": 12.3,
+      "first_order": true,
+      "id": "93738",
+      "name": "WASHINGTON DULLES INTL AP"
+     },
+     "source": "NOAA (ACIS/NCEI)",
+     "status": "available"
+    },
+    "seismic_hazard_usgs": {
+     "hazard_class": "low",
+     "peak_ground_acceleration_g": 0.07,
+     "reference": "ASCE 7-16, Risk Category III, Site Class D",
+     "s1": 0.044,
+     "seismic_design_category": "B",
+     "source": "USGS ASCE 7-16 (earthquake.usgs.gov)",
+     "ss": 0.136,
+     "status": "available"
+    }
+   }
+  },
+  {
+   "step": 3,
+   "tool": "get_disaster_risk",
+   "args": {
+    "lat": 39.04,
+    "lon": -77.49
+   },
+   "status": "executed",
+   "result": {
+    "flood_zone_at_point": {
+     "firm_panel": "51107C0261E",
+     "grain": "point",
+     "panel_effective_date": "2017-02-17",
+     "source": "FEMA National Flood Hazard Layer (NFHL), hazards.fema.gov",
+     "special_flood_hazard_area": false,
+     "status": "measured",
+     "zone": "X",
+     "zone_subtype": "AREA OF MINIMAL FLOOD HAZARD"
+    },
+    "disaster_risk": {
+     "composite_score": null,
+     "_composite_score_withheld": true,
+     "composite_score_band": "BUILD",
+     "national_percentile": 78.11704834605598,
+     "rating": "Relatively Low"
+    },
+    "location": {
+     "county": "Loudoun",
+     "lat": 39.04,
+     "lng": -77.49,
+     "state": "Virginia"
+    },
+    "meta": {
+     "timestamp": "2026-11-29T01:17:01.651304",
+     "version": "v1.0"
+    },
+    "source": "FEMA National Risk Index (NRI), county-level"
+   }
+  }
+ ],
+ "l_keyed": [
+  {
+   "step": 1,
+   "tool": "get_water_risk",
+   "args": {
+    "lat": 39.04,
+    "lon": -77.49
+   },
+   "status": "executed",
+   "result": {
+    "current_drought_pct": 84.7,
+    "dominant_severity": "Severe (D2)",
+    "latest_week": {
+     "d0_pct": 84.7,
+     "d1_pct": 67.19,
+     "d2_pct": 20.88,
+     "d3_pct": 8.13,
+     "d4_pct": 0,
+     "date": "2026-11-24T00:00:00",
+     "none_pct": 15.3
+    },
+    "source": "US Drought Monitor (NDMC/USDA/NOAA/NASA)",
+    "state": "VA"
+   }
+  },
+  {
+   "step": 2,
+   "tool": "get_climate_intel",
+   "args": {
+    "lat": 39.04,
+    "lon": -77.49
+   },
+   "status": "executed",
+   "result": {
+    "climate_normals_noaa": {
+     "cooling_design_metrics": {
+      "cooling_degree_days_annual": 1586,
+      "data_vintage": "2024",
+      "extreme_max_dry_bulb_f": 101,
+      "extreme_max_wet_bulb_f": null
+     },
+     "note": "Annual values, latest available year at the nearest first-order NOAA station (else the nearest station holding temperature). Wet-bulb null (not in source; never estimated).",
+     "reference_station": {
+      "distance_km": 12.3,
+      "first_order": true,
+      "id": "93738",
+      "name": "WASHINGTON DULLES INTL AP"
+     },
+     "source": "NOAA (ACIS/NCEI)",
+     "status": "available"
+    },
+    "seismic_hazard_usgs": {
+     "hazard_class": "low",
+     "peak_ground_acceleration_g": 0.07,
+     "reference": "ASCE 7-16, Risk Category III, Site Class D",
+     "s1": 0.044,
+     "seismic_design_category": "B",
+     "source": "USGS ASCE 7-16 (earthquake.usgs.gov)",
+     "ss": 0.136,
+     "status": "available"
+    }
+   }
+  },
+  {
+   "step": 3,
+   "tool": "get_disaster_risk",
+   "args": {
+    "lat": 39.04,
+    "lon": -77.49
+   },
+   "status": "executed",
+   "result": {
+    "flood_zone_at_point": {
+     "firm_panel": "51107C0261E",
+     "grain": "point",
+     "panel_effective_date": "2017-02-17",
+     "source": "FEMA National Flood Hazard Layer (NFHL), hazards.fema.gov",
+     "special_flood_hazard_area": false,
+     "status": "measured",
+     "zone": "X",
+     "zone_subtype": "AREA OF MINIMAL FLOOD HAZARD"
+    },
+    "disaster_risk": {
+     "composite_score": 78.11704834605598,
+     "national_percentile": 78.11704834605598,
+     "rating": "Relatively Low"
+    },
+    "location": {
+     "county": "Loudoun",
+     "lat": 39.04,
+     "lng": -77.49,
+     "state": "Virginia"
+    },
+    "meta": {
+     "timestamp": "2026-11-29T01:17:24.306221",
+     "version": "v1.0"
+    },
+    "source": "FEMA National Risk Index (NRI), county-level"
+   }
+  }
+ ],
+ "k_keyless": [
+  {
+   "step": 1,
+   "tool": "get_market_dcpi_rank",
+   "args": {
+    "market_slug": "atlanta"
+   },
+   "status": "executed",
+   "result": {
+    "verdict": "AVOID",
+    "composite_score": 20.7,
+    "market_slug": "atlanta",
+    "computed_at": "2026-11-29T00:42:47.205827+00:00",
+    "provenance": {
+     "as_of": "2026-11-29T00:42:47.205827+00:00",
+     "completeness": "partial_preview",
+     "preview_warning": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total.",
+     "see": "provenance.evidence.layers[step_index=0] of this plan (source, as_of basis, licence)"
+    }
+   }
+  },
+  {
+   "step": 2,
+   "tool": "search_facilities",
+   "args": {
+    "query": "Atlanta",
+    "state": "GA",
+    "limit": 10
+   },
+   "status": "executed",
+   "result": {
+    "data": [
+     {
+      "as_of": "2026-03-30",
+      "as_of_basis": "the last time a DC Hub job wrote this row. No scheduled job re-checks this row's source, so this is not a verification date. It dates this DC Hub row, not the physical facility; a building can have twin rows and /api/v1/facility/<slug> answers with the most complete twin, which can carry a different date",
+      "as_of_kind": "last_written",
+      "city": "Atlanta",
+      "country": "US",
+      "id": 7947,
+      "name": "Atlanta, GA",
+      "provider": "Flexential",
+      "slug": "flexential-atlanta-ga-3ae10fe1",
+      "state": "GA",
+      "v": "verified",
+      "verification": "verified"
+     },
+     {
+      "as_of": "2026-11-27",
+      "as_of_basis": "this row was checked against OpenStreetMap on this date and agreed with it. It dates this DC Hub row, not the physical facility",
+      "as_of_kind": "verified",
+      "city": "Alpharetta",
+      "country": "US",
+      "id": 8331,
+      "name": "Flexential Atlanta - Alpharetta Data Center",
+      "provider": "Flexential",
+      "slug": "flexential-atlanta-alpharetta-data-center-alpharetta-fe35c7dd",
+      "state": "GA",
+      "v": "tracked",
+      "verification": "tracked",
+      "verified_at": "2026-11-27"
+     },
+     {
+      "as_of": "2026-11-27",
+      "as_of_basis": "this row was checked against OpenStreetMap on this date and agreed with it. It dates this DC Hub row, not the physical facility",
+      "as_of_kind": "verified",
+      "city": "Suwanee",
+      "country": "US",
+      "id": 8517,
+      "name": "QTS Suwanee Data Center 1",
+      "provider": "QTS Realty",
+      "slug": "qts-realty-qts-suwanee-data-center-1-1ea7b552",
+      "state": "GA",
+      "v": "verified",
+      "verification": "verified",
+      "verified_at": "2026-11-27"
+     }
+    ],
+    "total_matching": null
+   }
+  },
+  {
+   "step": 3,
+   "tool": "get_power_availability_timeline",
+   "args": {
+    "state": "GA"
+   },
+   "status": "executed",
+   "result": {}
+  },
+  {
+   "step": 4,
+   "tool": "get_facility",
+   "args": {
+    "slug": "flexential-atlanta-alpharetta-data-center-alpharetta-fe35c7dd"
+   },
+   "status": "executed",
+   "result": {}
+  }
+ ],
+ "i_search_keyed": {
+  "results": [
+   {
+    "as_of": "2026-03-17T00:00:00+00:00",
+    "cite": {
+     "last_updated": "2026-03-17",
+     "title": "Virginia data-center incentives",
+     "url": null
+    }
+   },
+   {
+    "as_of": "2026-08-31T06:33:00+00:00",
+    "cite": {
+     "published_at": "2026-08-31 06:33:00+00:00",
+     "source": "Virginia Business",
+     "title": "Demand for data center land remains high in Virginia",
+     "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE95MVVVMXNWbVJqNkVkRFFpT2hraTB4cmxjcjZ2ZzBCa0UzS19mek9QcmZFckxNUkF5cjlqNkVhSG1vdllWaXRLQUY2YmEzQktTak1oVjlLTQ?oc=5"
+    }
+   },
+   {
+    "as_of": "2026-11-24T23:05:00+00:00",
+    "cite": {
+     "published_at": "2026-11-24T23:05:00",
+     "source": "WDBJ7",
+     "title": "Virginia data center deals face transparency tests",
+     "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNb0pEaWFwbXBtSEFmalJTczdzREZaczBqZVZwcDhsM2pwb29jNkNWcU1ZM3lTd1E3MDVJb1Z0SERpYmNNalpNalNoc0xBNGNwajE1WFgzVWhxT0JBclFzcDFzb2ZhNWMweDFuemxLcFZNMXVoVTZIbVBlaVc1dHBUS9IBlAFBVV95cUxNelNhUjN4STNkaXFwbXdwVDVJQ0IxNUNiZmxla1I4NWl1U19zVWNFY3pabFp3R3VtcWR6X2Vta18xYVpneWhJRXlDTW14RTMyQUNwaFZSa3phV3VTOTd4VVRpN3ZWbkxwbU16UTF0SzRwWjBYR0xGRjE0YjlaWTVhWkxaeDNKUlllaHZtMWZTLWtoQmJs?oc=5"
+    }
+   },
+   {
+    "as_of": "2026-10-14T17:01:21+00:00",
+    "cite": {
+     "published_at": "2026-10-14T17:01:21",
+     "source": "Data Center Frontier",
+     "title": "Virginia\u2019s New Data Center Bargain: Power, Permits and the Right to Build",
+     "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQOWxNVFdDZmtyYW5XYzlNNnY2a3FDRFpnT0d1WjBSY2x5UU1RODlZS3B6dkNianQtWDVWNHI3SEpPNWRmSUZIczRxNGxpS1V6N05UeUJMN2lGTEtvN0l4WXBQaC1hSXdFUkczM0Vmc21wVXBsMG9ETG9GWm9ENGk5VlJhWXRHdFhhVnFhWjNiekYtQ3JFV29PQjh6VmVDQ0hyeFM5YmZoUi1QWUxsOU1Ca21iQU1Pckxadzl2ZVQtOGlpTXMwbVI3VDA0akxUNV8yU0c4?oc=5"
+    }
+   },
+   {
+    "as_of": "2026-10-14T07:00:00+00:00",
+    "cite": {
+     "published_at": "2026-10-14 07:00:00+00:00",
+     "source": "Richmond Times-Dispatch",
+     "title": "State senator calls for data center moratorium in Virginia",
+     "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxPMHc5c2hjMUpvbFFWT2locWpqbnhRWnRES0lHMHpWTmxzSVBVZ28xcmtranAzZmd2clhjc2ZFd1J1VmdmXzA2eEdCRzFtYlUtOHB5ZzZKVkVHLWo4SUc1cl81ZGlySDltRVo5LXFOT3pWb21IaF9UOTJneXAtbFFsX1ZJM3NNNHFJamk0ZU91UUgtd1RjbGdJMVByaHNtcTVNNUhjbWxDM3otZnJXdmFN?oc=5"
+    }
+   },
+   {
+    "as_of": "2026-11-11T01:50:03+00:00",
+    "cite": {
+     "published_at": "2026-11-11T01:50:03",
+     "source": "Potomac Local News",
+     "title": "Virginia data center tax break returns 22 cents per $1",
+     "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNX3R4VTFLQVNoYnUtZ0lxU3dBUjdVVUQtWGFfYjYwRkN3cW5INVYyWksyVG95UkNIZ1NGeWsxaVdmYzhIV0dMR0N0aFlDelQtb2ZqeEoxcHVYdFJ1ZmowbV93SmNEekVvaHA3MnRUTUpyay05U21pYk83clVCR2hsRUJVbmwtZWxHVFFuWkV2TmlDWllRZ3V4a0dB?oc=5"
+    }
+   },
+   {
+    "as_of": "2026-10-01T08:15:00+00:00",
+    "cite": {
+     "published_at": "2026-10-01 08:15:00+00:00",
+     "source": "Cardinal News",
+     "title": "Taxes from data center electricity helps lower health insurance rates for 200,000 Virginians. There may be a catch to this revenue stream, though.",
+     "url": "https://news.google.com/rss/articles/CBMiiwJBVV95cUxNSW9NbFhHOHBqOUZRZk9VSDBqdVJ5dUdKUTVTZW0yOVNXN21rSS1nYkhtcFRabF9WUVMzeW5XLVNGd0VITGt3eWNtcDh0MXZGTnRSdG9rX05Ia1hNY0pCR1hvRTlDcmRJN2RYWkR2SXBXcTZreUttTkRxR1lNSHBORWFmM0p3azctZnlPaXlmYkNEZzdJekZHOTByQldZVVhDMUZsNFVJd3l2a0xzY3pGbmVHM2xaZ2ZtZXQ5R24xU055U1F5dUVEcmQ1MGRnV0VoZmNDaE9YQ3VSY2g4Q3hseTVUOU5QU0l6OV9hdVlPZWpIN1c0WXJ6aEwyN2l2cjFwSHJrUXktbFlWTjg?oc=5"
+    }
+   },
+   {
+    "as_of": "2026-08-31T07:08:17+00:00",
+    "cite": {
+     "published_at": "2026-08-31 07:08:17+00:00",
+     "source": "Virginia Business",
+     "title": "Will public backlash kill Virginia\u2019s data center boom?",
+     "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxPRkRMc21KQzRhSEhsVmprdmRSVTU2ZVNGYU9DbnZzdjdYSldBckE1N3VYbWM2Q216RkxFbDY0LTBiMnpNQmxPYjFMWkgyN25uNWNrWlRlNTF3cG5mcjl1WTNMc0pJV29rampsWkpFQ0pYTUtQRzJCcGlEckJ6NGl4YWtkNkI?oc=5"
+    }
+   }
+  ]
+ }
+}

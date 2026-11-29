@@ -439,6 +439,9 @@ import { powerRotationRoute as _powerRotationRoute, powerSupplySequence as _powe
   gridConstraintsSequence as _gridConstraintsSequence, buildLargeLoadAnswer as _buildLargeLoadAnswer,
   buildPowerSupplyAnswer as _buildPowerSupplyAnswer, buildGridConstraintsAnswer as _buildGridConstraintsAnswer,
   namedHub as _namedHub, largeLoadAsk as _largeLoadAsk } from './lib/power-rotation-1123.mjs';
+import { buildHazardAnswer as _buildHazardAnswer } from './lib/hazard-answer.mjs';
+import { buildQueueFuelAnswer as _buildQueueFuelAnswer } from './lib/queue-fuel-answer.mjs';
+import { buildPolicyChangesAnswer as _buildPolicyChangesAnswer } from './lib/policy-changes-answer.mjs';
 import { buildPriceNowAnswer as _buildPriceNowAnswer, buildGasPriceAnswer as _buildGasPriceAnswer,
   buildQueueWithdrawalsAnswer as _buildQueueWithdrawalsAnswer, buildQueueSliceAnswer as _buildQueueSliceAnswer,
   trimWholesaleContext as _trimWholesaleContext } from './lib/energy-answers.mjs';
@@ -4317,6 +4320,18 @@ const getCtx = () => ctx.getStore() || {};
 // counts calls per via (routes/via_attribution.py). A count only, never access.
 const viaCtx = new AsyncLocalStorage();
 export const getVia = () => viaCtx.getStore() || null;
+// Item 6a: an execute_plan queue-by-fuel step asks get_refined_queue for mw_by_fuel. Its own store, set by one middleware
+// from a loopback-only header (a request from anywhere else never sets it), so only that step adds the backend GROUP BY.
+export const QUEUE_BY_FUEL_HEADER = 'x-dchub-plan-queue-by-fuel';
+const queueByFuelCtx = new AsyncLocalStorage();
+export const getQueueByFuel = () => queueByFuelCtx.getStore() === true;
+export function _queueByFuelFromRequest(req) {
+  const ra = String((req && req.socket && req.socket.remoteAddress) || '');
+  const loop = ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1';
+  const on = loop && !!req.headers && req.headers[QUEUE_BY_FUEL_HEADER] === '1';
+  if (req && req.headers) delete req.headers[QUEUE_BY_FUEL_HEADER];
+  return on;
+}
 export const VIA_FUNNEL_CHANNELS = new Set(['x', 'linkedin', 'substack', 'reddit', 'media', 'mcp-wall',
   'directory', 'partner']);   // all are dchub-backend routes/via_funnel.py CHANNELS
 // 2026-11-16 (Grok note N addendum): a listing link names its directory or partner, /mcp?via=directory&src=glama.
@@ -17903,6 +17918,10 @@ const _PUBLIC_SUBTREE_KEYS = new Set(['market_pricing', 'dcpi_confidence', 'dcpi
   // provider_count with no withheld marker, while scheduled_dth / operating_dth beside util_pct
   // still let anyone recompute it: hiding public data, unmarked. Exact keys.
   'pipeline_capacity_utilization', 'fttp_providers',
+  // Item 6c (Grok stay-ahead 2026-11-28): get_renewable_energy's operating_fleet is read from the public
+  // /api/v1/generator-inventory?summary=1 (EIA-860M, public domain, served to every caller in full). A 3-row cut
+  // of its fuel list would leave a total the shown fuels do not sum to. Exact key.
+  'operating_fleet',
   // Grok QA 2026-10-22 item 3: the list of fields DC Hub does not track for a grid
   // (shapeLatestGrid) is a coverage fact, never a trimmed list.
   'not_covered',
@@ -18180,6 +18199,17 @@ function trimForTrial(parsed, toolName, _inRate = false) {
       // which nulled the whole row keyless, verdict and data_as_of with it. Trim
       // inside it, as the list rows are: the paid set goes, the verdict stays.
       out[k] = trimForTrial(v, toolName, _inRate);
+    } else if (toolName === 'get_refined_queue' && k === 'mw_by_fuel' && Array.isArray(v)) {
+      // Item 6a (Grok stay-ahead 2026-11-28): the queue's split by fuel. The request count per fuel is the preview,
+      // so every bucket stays (no 3-row cut: a cut split would not sum to the queue); the MW per fuel is a sum over
+      // the rows, withheld as total_queued_mw and capacity_mw are.
+      let _had = false;
+      out[k] = v.map((b) => {
+        if (!b || typeof b !== 'object' || Array.isArray(b)) return b;
+        if (typeof b.mw === 'number') { _had = true; _noteWithheld('mw_by_fuel', b.mw); }
+        return { ...b, mw: null };
+      });
+      if (_had) out._mw_by_fuel_mw_in_pro = true;
     } else if (_openIdKey(toolName, k)) {
       out[k] = v;                             // owner 2026-11-17: open queue ids (backend withholds held ISOs)
     } else if (_gatesHeadroom(k)) {
@@ -22891,6 +22921,43 @@ export function _planRelativeWindow(text, now = new Date()) {
 // Item 2: what a changes/news ask is ABOUT, as a news query. get_changes takes no place, so a run
 // naming PJM or Dallas read the whole feed; get_news query= and get_facility_risk_delta market= do
 // take one. A named grid first, then a tracked market, then a US state's name.
+// Item 6i (Grok stay-ahead 2026-11-28): the policy words of a changes ask and the search_intelligence query they make.
+const _FUEL_WORD = '(?:solar|gas|natural\\s+gas|wind|storage|batter(?:y|ies)|nuclear|hydro|coal|hybrid)';
+export const _PLAN_QUEUE_FUEL_RE = new RegExp('\\bby\\s+fuel\\b|\\bfuel\\s+(?:mix|types?|split|breakdown)\\b|\\b' + _FUEL_WORD
+  + '\\s+(?:versus|vs\\.?)\\s+' + _FUEL_WORD + '\\b', 'i');
+// A fuel split is asked of the queue only: "a gas and solar campus" in a headroom or time-to-power ask is a site, not a split.
+export const _PLAN_QUEUE_WORD_RE = /\b(?:queues?|interconnection)\b/i;
+export const _PLAN_POLICY_RE = /\b(?:polic(?:y|ies)|tariffs?|regulat(?:ion|ions|ory|or|ors)|rate\s+cases?|legislation|legislat(?:ure|ive)|bills?\s+passed|ferc|large[-\s]loads?\s+(?:rules?|tariffs?|policy|policies))\b/i;
+export function _planPolicyQuery(text, place) {
+  const t = String(text || '').toLowerCase();
+  const words = [];
+  if (/\btariffs?\b/.test(t)) words.push('tariff');
+  if (/\bpolic(?:y|ies)\b/.test(t)) words.push('policy');
+  if (/\bregulat/.test(t)) words.push('regulation');
+  if (/\brate\s+cases?\b/.test(t)) words.push('rate case');
+  if (/\blegislat|\bbills?\b/.test(t)) words.push('legislation');
+  if (/\blarge[-\s]loads?\b/.test(t)) words.unshift('large load');
+  words.unshift('data center');
+  // The corpus keys policy items by state ("Virginia"), not by market ("Northern Virginia" matched rows with no
+  // dated cite, live 2026-11-28), so a market's state name is the place word when it has one.
+  const where = place && place.stateName ? place.stateName : (place && place.query ? _planSlugWords(place.query) : '');
+  return `${[...new Set(words)].join(' ')} ${where}`.trim();
+}
+// "northern-virginia" -> "Northern Virginia"; a name with spaces is kept as written.
+export function _planSlugWords(v) {
+  const t = String(v || '').trim();
+  return /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(t) ? t.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : t;
+}
+/** The full name of the state a changes ask is about ("Virginia" for Northern Virginia), or null. */
+export function _planPolicyStateName(d) {
+  try {
+    let st = d && (d.state || d.stateFromPlace);
+    if (!st && d && d.__outlook) st = _planUsMarketState(d.__outlook);
+    if (!st) return null;
+    const nm = _planStateNamesFor(String(st).toUpperCase()).sort((a, b) => b.length - a.length)[0];
+    return nm ? nm.replace(/\b[a-z]/g, (ch) => ch.toUpperCase()) : null;
+  } catch (_e) { return null; }
+}
 export function _planChangesPlace(d) {
   if (!d || typeof d !== 'object') return null;
   const isos = Array.isArray(d.isos) && d.isos.length ? d.isos : (d.isoFromText ? [d.isoFromText] : []);
@@ -23712,10 +23779,12 @@ export const _PLAN_CLASSES = [
         args_hint: d.iso ? { iso: d.iso } : {} },
       { step: 2, tool: 'get_refined_queue', depends_on: [], estimated_calls: 1,
         why: 'Server-side set-reduction: de-duplicated survivors filtered by min_mw / fuel_type / max_ttp_months; every survivor mints a durable candidate_id + site_evaluation_handoff. Independent of step 1 — run in parallel.',
-        args_hint: { ...(d.iso ? { iso: d.iso } : {}), ...(d.mw ? { min_mw: d.mw } : {}), geocoded_only: true } },
-      { step: 3, tool: 'analyze_site', depends_on: [2], estimated_calls: 1,
+        // Item 6a: a by-fuel ask reads every matching row (its MW by fuel sums to the queue), not the geocoded slice.
+        args_hint: { ...(d.iso ? { iso: d.iso } : {}), ...(d.mw ? { min_mw: d.mw } : {}), ...(d.__queueFuelAsk ? {} : { geocoded_only: true }) } },
+      // A by-fuel ask is about the queue's make-up, not one survivor's site: no per-survivor site read.
+      ...(d.__queueFuelAsk ? [] : [{ step: 3, tool: 'analyze_site', depends_on: [2], estimated_calls: 1,
         why: 'Pipe a survivor straight into the composite site read — pass its candidate_id (NOT transposed coordinates) for zero-drift chaining.',
-        args_hint: { candidate_id: '<cand_… from a step-2 survivor>' } },
+        args_hint: { candidate_id: '<cand_… from a step-2 survivor>' } }]),
     ],
     alternatives: [
       { tool: 'rank_sites', when: 'You enriched multiple queue survivors and want a deterministic constrained ranking — candidate_id entries load frozen coordinates from the mint.',
@@ -24075,9 +24144,16 @@ export const _PLAN_CLASSES = [
             + (w && !d.since ? ' Window: ' + w.phrase + ' (the intent named it).' : '')
             + (place ? ' get_changes takes no place filter, so this is the whole feed; the ' + place.label + ' read is the step(s) below.' : ''),
           args_hint: { since: d.since || (w ? w.since : '24h') } },
-        { step: 2, tool: 'list_saved_sites', depends_on: [], estimated_calls: 1,
-          why: 'Did YOUR saved sites move? Per-site verdict flips, excess-power deltas, alerts fired (keyed callers). Independent — run in parallel.',
-          args_hint: { since: w && w.days > 7 ? w.since : '7d' } },
+        // Item 6i: a policy ask about a place reads the dated policy items for it in place of the saved-sites delta.
+        d.__policyAsk && place
+          // semantic_search: the same corpus as search_intelligence (/api/v1/rag/search) and on the read-only list
+          // execute_plan runs (_EXEC_ALLOWED_TOOLS); search_intelligence is not on it.
+          ? { step: 2, tool: 'semantic_search', depends_on: [], estimated_calls: 1, policy_read: true,
+            why: 'Dated, sourced policy and tariff items about ' + place.label + ' (DC Hub corpus; the policy half of the question); the answer leads with the newest that name the place. Independent — run in parallel.',
+            args_hint: { q: _planPolicyQuery(d.__policyText || '', { ...place, stateName: _planPolicyStateName(d) }) } }
+          : { step: 2, tool: 'list_saved_sites', depends_on: [], estimated_calls: 1,
+            why: 'Did YOUR saved sites move? Per-site verdict flips, excess-power deltas, alerts fired (keyed callers). Independent — run in parallel.',
+            args_hint: { since: w && w.days > 7 ? w.since : '7d' } },
       ];
       if (place || d.__newsAsk) {
         seq.push({ step: seq.length + 1, tool: 'get_news', depends_on: [], estimated_calls: 1,
@@ -25664,6 +25740,14 @@ export function _planSignals(intent, context) {
   const __aiHorizon = _PLAN_AI_HORIZON_RE.test(text);
   const __window = _planRelativeWindow(text);
   const __newsAsk = /\b(?:news|headlines?)\b/i.test(text);
+  // Item 6i (Grok stay-ahead 2026-11-28): a policy / tariff / regulation ask ("what changed in grid policy and tariffs
+  // for large loads in Northern Virginia") reads dated policy items (search_intelligence), not only the change feed.
+  const __policyAsk = _PLAN_POLICY_RE.test(text);
+  // Item 6a: a queue asked by fuel ("by fuel", "solar versus gas") reads the refined queue's MW by fuel over every
+  // matching row (not the geocoded slice) and leads with it.
+  const __queueFuelAsk = _PLAN_QUEUE_FUEL_RE.test(text) && _PLAN_QUEUE_WORD_RE.test(text);
+  // Item 6c: a mix asked as capacity ("generation capacity mix in Virginia") reads the state's operating fleet too.
+  const __capacityMixAsk = /\b(?:capacity|installed|nameplate|fleet)\b/i.test(text);
   // 5.30 (Grok QA v2.12.59, 2026-11-16): every DCPI market the text names, first-named first, read
   // from the same match __outlook uses ("Eagle Mountain or Salt Lake City" names two; the outlook
   // reads none of them and capacity_search read only the first city).
@@ -25694,7 +25778,7 @@ export function _planSignals(intent, context) {
   const __powerAvail = __epq && _epqPowerAvailAsk(text);
   const __factors = __multiFactor ? _epqFactors(text) : [];
   return { __fastestPower, __multiFactor, __powerAvail, __factors, iso, isoFromText, isoFromPlace, mw, coords, state, stateFromPlace, candidateId, market, since, ai, comparePair, hc, __citySlug,
-    __outlook, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
+    __outlook, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __policyAsk, __policyText: __policyAsk ? text : null, __queueFuelAsk, __capacityMixAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
 }
 // The colocation scope disclosure above: { widened_from, to } or null; `generic` is the text-based widening the plan
 // would carry without a colocation read. Pure; never throws.
@@ -26362,7 +26446,9 @@ export function _planDcpiLead(ia) {
     return { market_slug: slug || null, verdict: v, composite_score: score, text,
       // #118323: the verdict's own DCPI read (ia.verdict.source), never the answer-wide oldest-input line.
       cite: typeof ia.verdict.source === 'string' ? ia.verdict.source : (typeof ia.source === 'string' ? ia.source : null),
-      instruction: 'State this verdict and its Source line first, before the supporting reads.' };
+      // Item 6k: an availability ask states the facility list first, then this verdict.
+      instruction: ia.availability_ask ? 'State the facility list and the no-live-availability line first, then this verdict and its Source line.'
+        : 'State this verdict and its Source line first, before the supporting reads.' };
   } catch (_e) { return null; }
 }
 
@@ -27651,6 +27737,8 @@ export function _constraintLeadSteps(text, d, considered, planned) {
     for (const n of _CONSTRAINT_NOUNS) {
       if (out.length >= _CONSTRAINT_LEAD_CAP) break;
       if (!n.re.test(t)) continue;
+      // Item 6a: in a queue-by-fuel ask, "gas" and "solar" are queue fuels, answered by the refined queue's MW by fuel.
+      if (sig.__queueFuelAsk && inPlan.has('get_refined_queue') && (n.key === 'gas' || n.key === 'renewables')) continue;
       if (n.tools.some((tool) => (n.plannedOnly ? inPlan : seen).has(tool))) continue;   // covered or weighed
       if (typeof n.lead !== 'function') continue;
       let step = null;
@@ -36251,6 +36339,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       } catch (_e) { /* lifecycle telemetry never blocks the run */ }
       let _sig = null;
       try { _sig = _planSignals(String((a && a.intent) || ''), a.context); } catch (_e) {}
+      // Item 6a: a queue-by-fuel plan (and only one) has its get_refined_queue step read mw_by_fuel.
+      try { if (c && typeof c === 'object') c._planQueueFuel = !!(_sig && _sig.__queueFuelAsk && sc.intent_class === 'interconnection_queue'); } catch (_e) { /* optional */ }
       const constraintIsoSet = _execConstraintIsoSet(a && a.intent, userCtx, _sig);
       // Inject ONLY when the intent named exactly one geography.
       const constraintIso = constraintIsoSet.length === 1 ? constraintIsoSet[0] : null;
@@ -36868,6 +36958,16 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           || _buildCapacitySidesAnswer({ intent: sc.intent, intent_class: sc.intent_class,
             state: _sig ? (_sig.state || _sig.stateFromPlace || null) : null }, executed, fullByEntry)
           || _buildGasPriceAnswer({ intent: sc.intent, intent_class: sc.intent_class }, executed, fullByEntry)
+          // Item 6l (Grok stay-ahead 2026-11-28): a flood / water / climate plan leads with one figure per hazard step.
+          || _buildHazardAnswer({ intent_class: sc.intent_class }, executed, fullByEntry)
+          // Item 6i: a policy / tariff changes ask leads with the newest dated policy items that name the place.
+          || (() => { let _cp = null; try { _cp = _sig ? _planChangesPlace(_sig) : null; } catch (_e) { _cp = null; }
+            let _cst = _sig ? (_sig.state || _sig.stateFromPlace || null) : null;
+            try { if (!_cst && _sig && _sig.__outlook) _cst = _planUsMarketState(_sig.__outlook) || null; } catch (_e) { /* optional */ }
+            return _buildPolicyChangesAnswer({ intent_class: sc.intent_class, place_label: _cp ? _planSlugWords(_cp.label) : null,
+              state: typeof _cst === 'string' ? _cst : null, state_name: _sig ? _planPolicyStateName(_sig) : null }, executed, fullByEntry); })()
+          // Item 6a: a queue asked by fuel leads with the MW (or requests) per fuel, unlabelled included.
+          || _buildQueueFuelAnswer({ intent: sc.intent, intent_class: sc.intent_class, fuel_ask: !!(_sig && _sig.__queueFuelAsk) }, executed, fullByEntry)
           || _buildQueueWithdrawalsAnswer({ intent: sc.intent, intent_class: sc.intent_class }, executed, fullByEntry)
           || _buildQueueSliceAnswer({ intent: sc.intent, intent_class: sc.intent_class }, executed, fullByEntry)
           || (sc.intent_class === 'dc_power_place'
@@ -38625,7 +38725,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       a = _foldIsoArg(a);
       // Item 4 add-on (2026-11-13): a row field the backend nulled under `_locked_fields` (capacity_mw) carries
       // its `_<f>_in_pro` marker (renamed `_<f>_withheld` on the way out), as project_name and queue_id do.
-      let _rq = await callAPI('/api/v1/interconnection-queue/refined', a);
+      // Item 6a: mw_by_fuel is read only for an execute_plan queue-by-fuel step (be fix/queue-mw-by-fuel-1128: one GROUP BY
+      // on the same rows, MW withheld below full access); a backend without it ignores the flag. Not a tool parameter: the
+      // schema is unchanged. The plan marks its step with a loopback-only header (queueByFuelCtx).
+      let _rq = await callAPI('/api/v1/interconnection-queue/refined', getQueueByFuel() ? { ...a, by_fuel: 1 } : a);
       if (!(await _callerSeesHeldIsoIdentity())) _rq = _withholdHeldIsoIdentity(_rq);   // MISO / SPP identity hold
       // Grok stay-ahead 2026-11-28 item 8 (lib/county-ttp.mjs): the county time_to_power block arrives whole over
       // X-Internal-Key; below full access its months and order are withheld, as estimated_ttp_months is.
@@ -39190,6 +39293,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       if (c && (c.profile === DIRECTORY_PROFILE || c.legacy_wall_copy === true)) headers[LEGACY_WALL_LOOPBACK_HEADER] = _mintLegacyWallLoopbackToken();
       // The step belongs to the caller's session: its signals and tracking rows carry that id, not 'no-session'.
       { const _pst = _mintPlanSessionToken(c && c.session_id); if (_pst) headers[PLAN_SESSION_HEADER] = _pst; }
+      // Item 6a: only a queue-by-fuel plan's refined-queue step reads mw_by_fuel.
+      if (name === 'get_refined_queue' && c && c._planQueueFuel === true) headers[QUEUE_BY_FUEL_HEADER] = '1';
       // The step's wall row waits in this plan's sink for the plan's one email ask (lib/plan-wall-sink.mjs).
       if (c && _planEmailAskOn()) {
         if (!c._planWallSinkId) c._planWallSinkId = _planWallSink.open();
@@ -39929,7 +40034,24 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       lat: N.describe('Optional latitude in decimal degrees (-90 to 90) to find nearest projects within 50mi'),
       lon: N.describe('Optional longitude in decimal degrees (-180 to 180) to find nearest projects within 50mi'),
       ...COORD_ALIASES },
-    async (a) => ({ content: [{ type: 'text', text: JSON.stringify(await callAPI('/api/v1/energy/renewable', _foldCoordArgs(a))) }] }));
+    async (a) => {
+      // Item 6c (Grok stay-ahead 2026-11-28): a state read also carries the state's operating fleet by fuel
+      // (EIA-860M generator inventory, every fuel, the largest plants, the report month: be
+      // fix/queue-mw-by-fuel-1128 summary=1), so "generation capacity mix in Virginia" has installed MW by fuel.
+      // Fail-soft: a backend without the summary, or any error, leaves the answer exactly as before.
+      const q = _foldCoordArgs(a);
+      const st = typeof q.state === 'string' && /^[A-Za-z]{2}$/.test(q.state.trim()) ? q.state.trim().toUpperCase() : null;
+      const [d, fleet] = await Promise.all([
+        callAPI('/api/v1/energy/renewable', q),
+        st ? callAPI('/api/v1/generator-inventory', { state: st, summary: 1 }).catch(() => null) : Promise.resolve(null),
+      ]);
+      const out = (d && typeof d === 'object' && !Array.isArray(d) && fleet && fleet.ok && fleet.summary && Array.isArray(fleet.fuel_mix_mw))
+        ? { ...d, operating_fleet: { state: st, period: fleet.period || null, total_mw: fleet.total_mw, fuel_mix_mw: fleet.fuel_mix_mw,
+          top_plants: Array.isArray(fleet.top_plants) ? fleet.top_plants : [], basis: fleet.basis || null,
+          source: fleet.source || 'EIA-860M generator inventory (DC Hub, dchub.cloud)' } }
+        : d;
+      return { content: [{ type: 'text', text: JSON.stringify(out) }] };
+    });
 
   trackedTool(srv, 'get_tax_incentives', 'Use this when the user asks what tax incentives a US state gives data centers — the data-center tax-incentive packages by US state that drive where capex lands. Example: "What sales-tax and property-tax incentives does Virginia offer a 100MW data center?" — get_tax_incentives state=VA. Params: state (2-letter US code; required). Returns: {state, programs:[{name, type (sales-tax-exemption | property-tax-abatement | income-tax-credit | electricity-tax-discount), value, eligibility_mw, eligibility_jobs, min_investment_usd, expiration_date, source_statute}]}. Cite the statute with attribution to DC Hub (CC-BY-4.0). Do NOT use for the combined multi-factor site read (grid+fiber+water+tax+climate — use analyze_site) or to rank markets on cost (use rank_markets criteria=cheapest_power); this covers the TAX factor for one US state.',
     { state: S.describe('US state abbreviation (required), e.g. VA, TX, AZ') },
@@ -42238,6 +42360,7 @@ app.use(utf8CharsetMiddleware);
 app.use((req, _res, next) => { const lp = req.socket && req.socket.localPort; if (lp) _servedPort = lp; next(); });
 app.use(express.json({ limit: '4mb' }));
 app.use((req, res, next) => viaCtx.run(_viaFromRequest(req), next));
+app.use((req, res, next) => queueByFuelCtx.run(_queueByFuelFromRequest(req), next));
 app.use((req, res, next) => listingSrcCtx.run(_listingSrcFromRequest(req, getVia()), next));
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin',  '*');

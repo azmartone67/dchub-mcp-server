@@ -447,6 +447,9 @@ test/invalid-key-notice-wall-copy-v2-1127.test.mjs
 test/invalid-key-visible.test.mjs
 test/invalid-param-hint.test.mjs
 test/item1-wall-neutral-line.test.mjs
+test/item6-a-queue-fuel-1128.test.mjs
+test/item6-ikl-1128.test.mjs
+test/item6-ikl-e2e-1128.test.mjs
 test/key-never-worse-than-anon.test.mjs
 test/key-path-next-1120.test.mjs
 test/keyed-budget-per-key-826.test.mjs

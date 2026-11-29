@@ -24,9 +24,11 @@ describe('gap 1: generation mix', () => {
   it('Virginia: generation_mix, reads PJM (compare_isos needs two grids, so a neighbour rides as context)', () => {
     const p = _planQuery('What is the generating capacity mix in Virginia for data center power planning?', { state: 'VA' });
     expect(p.intent_class).toBe('generation_mix');
-    expect(tools(p)).toEqual(['compare_isos', 'get_grid_data']);
+    // Item 6c (2026-11-28): a capacity-worded mix also reads the state's EIA-860M operating fleet (get_renewable_energy).
+    expect(tools(p)).toEqual(['compare_isos', 'get_grid_data', 'get_renewable_energy']);
     expect(args(p, 'compare_isos')[0].isos).toBe('PJM,MISO');
     expect(args(p, 'get_grid_data')[0]).toEqual({ iso: 'PJM', metric: 'fuel_mix' });
+    expect(args(p, 'get_renewable_energy')[0]).toEqual({ state: 'VA' });
   });
   it('a non-RTO state reads its balancing authority; two grids are compared as asked', () => {
     expect(args(_planQuery('What is the fuel mix in Georgia?', {}), 'get_grid_data')[0].iso).toBe('SOCO');
