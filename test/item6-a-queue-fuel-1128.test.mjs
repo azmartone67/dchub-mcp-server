@@ -20,7 +20,7 @@ const fleetSeen = [];
 const VA_FLEET = [{ fuel: 'Natural gas', mw: 15095.2, generators: 120 }, { fuel: 'Solar', mw: 5308.0, generators: 300 },
   { fuel: 'Nuclear', mw: 3654.0, generators: 4 }, { fuel: 'Hydro', mw: 3500.0, generators: 40 }, { fuel: 'Coal', mw: 1600.0, generators: 8 },
   { fuel: 'Oil', mw: 1200.0, generators: 60 }, { fuel: 'Biomass', mw: 900.0, generators: 20 }, { fuel: 'Wind', mw: 342.8, generators: 2 }];
-let stub, httpServer, PORT, _planQuery;
+let stub, httpServer, PORT, _planQuery, _queueByFuelFromRequest;
 const freePort = () => new Promise((resolve) => {
   const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
 });
@@ -73,6 +73,7 @@ beforeAll(async () => {
   process.env.PORT = String(await freePort());
   const S = await import('../server.mjs');
   _planQuery = S._planQuery;
+  _queueByFuelFromRequest = S._queueByFuelFromRequest;
   await new Promise((resolve) => { httpServer = S.app.listen(Number(process.env.PORT), '127.0.0.1', resolve); });
   PORT = httpServer.address().port;
 }, 60_000);
@@ -120,6 +121,47 @@ describe('6a: the plan', () => {
   });
 });
 
+// Review of mcp#1851 (2026-11-28): "<fuel> and <fuel>" in a headroom, time-to-power or site ask names a site, not a
+// queue split. These plan exactly as on origin/main (read from main's _planQuery, 2026-11-28).
+const PH = '<2-letter US state, e.g. VA>';
+const SAME_AS_MAIN = [
+  ['Evaluate 100 MW power headroom in PJM for a gas and solar campus', 'grid_headroom', [['get_grid_intelligence', { iso: 'PJM' }],
+    ['get_interconnection_queue', { iso: 'PJM' }], ['get_refined_queue', { iso: 'PJM', min_mw: 100 }], ['get_gas_index', { state: PH }],
+    ['get_renewable_energy', { state: PH }]]],
+  ['How soon can a 200 MW solar and storage project get power in ERCOT?', 'grid_headroom', [['get_grid_intelligence', { iso: 'ERCOT' }],
+    ['get_interconnection_queue', { iso: 'ERCOT' }], ['get_refined_queue', { iso: 'ERCOT', min_mw: 200 }], ['get_renewable_energy', { state: PH }]]],
+  ['Find ERCOT interconnection queue projects over 100 MW for a solar and storage site', 'interconnection_queue', [
+    ['get_interconnection_queue', { iso: 'ERCOT' }], ['get_refined_queue', { iso: 'ERCOT', min_mw: 100, geocoded_only: true }],
+    ['analyze_site', { candidate_id: '<cand_… from a step-2 survivor>', capacity_mw: 100 }], ['get_renewable_energy', { state: PH }]]],
+];
+describe('6a: a bare "<fuel> and <fuel>" is not a fuel split', () => {
+  for (const [q, cls, steps] of SAME_AS_MAIN) {
+    it(`plans as main: ${q}`, () => {
+      const p = _planQuery(q, {});
+      expect(p.intent_class).toBe(cls);
+      expect(p.recommended_sequence.map((s) => [s.tool, s.args_hint])).toEqual(steps);
+    });
+  }
+  it('a fuel split asked without the queue is not a queue-by-fuel ask', () => {
+    const p = _planQuery('PJM power headroom for 100 MW, solar versus gas', {});
+    expect(p.recommended_sequence.map((s) => s.tool)).toContain('get_gas_index');
+  });
+  it('a headroom plan never answers with the queue split, even with mw_by_fuel in hand', () => {
+    const ex = [{ step: 3, tool: 'get_refined_queue', status: 'executed', args: { iso: 'PJM' },
+      result: { count_total_matching: 994, filters_applied: { iso: 'PJM' }, mw_by_fuel: MISO_FUEL } }];
+    expect(buildQueueFuelAnswer({ intent: SAME_AS_MAIN[0][0], intent_class: 'grid_headroom', fuel_ask: true }, ex, null)).toBeNull();
+  });
+  it('the by-fuel header counts only from loopback, and is removed from the request', () => {
+    const req = (ra, v) => ({ socket: { remoteAddress: ra }, headers: { 'x-dchub-plan-queue-by-fuel': v } });
+    const r1 = req('127.0.0.1', '1');
+    expect(_queueByFuelFromRequest(r1)).toBe(true);
+    expect(r1.headers['x-dchub-plan-queue-by-fuel']).toBeUndefined();
+    expect(_queueByFuelFromRequest(req('::ffff:127.0.0.1', '1'))).toBe(true);
+    expect(_queueByFuelFromRequest(req('203.0.113.9', '1'))).toBe(false);
+    expect(_queueByFuelFromRequest(req('127.0.0.1', 'true'))).toBe(false);
+  });
+});
+
 describe('6a: the answer', () => {
   const ex = (rows, extra = {}) => [{ step: 2, tool: 'get_refined_queue', status: 'executed', args: { iso: 'MISO' },
     result: { count_total_matching: 994, total_queued_mw: 250136.4, filters_applied: { iso: 'MISO' },
@@ -156,6 +198,23 @@ describe('6a: through execute_plan', () => {
     expect(sc.intent_answer && sc.intent_answer.kind).toBe('queue_by_fuel');
     expect(lead).toMatch(/MISO active interconnection queue by fuel \(MISO queue file, as of 2026-11-28\): Solar 44\.9 GW \(236 requests\), Gas 24\.4 GW/);
     expect(sc.executed.filter((e) => e.status === 'skipped_unresolved')).toEqual([]);
+  }, 120_000);
+  it('a refined read outside a queue-by-fuel plan sends no by_fuel (no extra GROUP BY)', async () => {
+    const n0 = refinedSeen.length;
+    const { sc } = await plan({ intent: SAME_AS_MAIN[0][0] }, { 'x-api-key': K_PRO });
+    const mine = refinedSeen.slice(n0);
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.some((q) => /by_fuel/.test(q))).toBe(false);
+    expect(sc.intent_answer && sc.intent_answer.kind).not.toBe('queue_by_fuel');
+  }, 120_000);
+  it('a headroom plan that names the queue and a fuel split still sends no by_fuel (the split is a queue-class answer)', async () => {
+    const q = 'Evaluate 100 MW power headroom in PJM and its interconnection queue, solar versus gas';
+    expect(_planQuery(q, {}).intent_class).toBe('grid_headroom');
+    const n0 = refinedSeen.length;
+    await plan({ intent: q }, { 'x-api-key': K_PRO });
+    const mine = refinedSeen.slice(n0);
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.some((x) => /by_fuel/.test(x))).toBe(false);
   }, 120_000);
   it('keyless: the tier preview carries no per-fuel MW, and no unresolved steps', async () => {
     const { sc, lead } = await plan({ intent: Q });

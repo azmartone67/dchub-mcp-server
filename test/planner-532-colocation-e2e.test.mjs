@@ -211,6 +211,12 @@ describe('colocation head-to-head eval (planner 5.32, real server, stub backend)
           expect(ia.headline).toMatch(/^Equinix DC2 \(.*\) vs CoreSite VA1 \(/);
           expect(ia.headline).toContain(`Data Center Power Index (DCPI) for ${q.lead}:`);
           expect(ia.side_by_side.map((x) => x.name)).toEqual(['Equinix DC2', 'CoreSite VA1']);
+        } else if (/\bavailable\b/i.test(q.args.intent)) {
+          // Item 6k (2026-11-28): an availability ask leads with the facilities on record, says DC Hub has no live
+          // availability feed, then the market's DCPI.
+          expect(ia.headline.startsWith(`Facilities on record for "${q.query}":`)).toBe(true);
+          expect(ia.headline).toContain('DC Hub has no live availability feed');
+          expect(ia.headline).toContain(`Data Center Power Index (DCPI) for ${q.lead}:`);
         } else expect(ia.headline.startsWith(`Data Center Power Index (DCPI) for ${q.lead}:`)).toBe(true);
         expect(ia.headline).not.toMatch(/Culpeper|Aldie|Chester|Fayetteville|Social Circle|Marietta/);
         if (q.cls === 'colocation' && !q.pair) expect(o.dcpi_verdict && o.dcpi_verdict.text).toMatch(new RegExp(`^Data Center Power Index \\(DCPI\\): ${q.dcpiName || q.lead}`));

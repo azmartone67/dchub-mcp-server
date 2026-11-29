@@ -4307,6 +4307,18 @@ const getCtx = () => ctx.getStore() || {};
 // counts calls per via (routes/via_attribution.py). A count only, never access.
 const viaCtx = new AsyncLocalStorage();
 export const getVia = () => viaCtx.getStore() || null;
+// Item 6a: an execute_plan queue-by-fuel step asks get_refined_queue for mw_by_fuel. Its own store, set by one middleware
+// from a loopback-only header (a request from anywhere else never sets it), so only that step adds the backend GROUP BY.
+export const QUEUE_BY_FUEL_HEADER = 'x-dchub-plan-queue-by-fuel';
+const queueByFuelCtx = new AsyncLocalStorage();
+export const getQueueByFuel = () => queueByFuelCtx.getStore() === true;
+export function _queueByFuelFromRequest(req) {
+  const ra = String((req && req.socket && req.socket.remoteAddress) || '');
+  const loop = ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1';
+  const on = loop && !!req.headers && req.headers[QUEUE_BY_FUEL_HEADER] === '1';
+  if (req && req.headers) delete req.headers[QUEUE_BY_FUEL_HEADER];
+  return on;
+}
 export const VIA_FUNNEL_CHANNELS = new Set(['x', 'linkedin', 'substack', 'reddit', 'media', 'mcp-wall',
   'directory', 'partner']);   // all are dchub-backend routes/via_funnel.py CHANNELS
 // 2026-11-16 (Grok note N addendum): a listing link names its directory or partner, /mcp?via=directory&src=glama.
@@ -22888,7 +22900,9 @@ export function _planRelativeWindow(text, now = new Date()) {
 // Item 6i (Grok stay-ahead 2026-11-28): the policy words of a changes ask and the search_intelligence query they make.
 const _FUEL_WORD = '(?:solar|gas|natural\\s+gas|wind|storage|batter(?:y|ies)|nuclear|hydro|coal|hybrid)';
 export const _PLAN_QUEUE_FUEL_RE = new RegExp('\\bby\\s+fuel\\b|\\bfuel\\s+(?:mix|types?|split|breakdown)\\b|\\b' + _FUEL_WORD
-  + '\\s+(?:versus|vs\\.?|or|and)\\s+' + _FUEL_WORD + '\\b', 'i');
+  + '\\s+(?:versus|vs\\.?)\\s+' + _FUEL_WORD + '\\b', 'i');
+// A fuel split is asked of the queue only: "a gas and solar campus" in a headroom or time-to-power ask is a site, not a split.
+export const _PLAN_QUEUE_WORD_RE = /\b(?:queues?|interconnection)\b/i;
 export const _PLAN_POLICY_RE = /\b(?:polic(?:y|ies)|tariffs?|regulat(?:ion|ions|ory|or|ors)|rate\s+cases?|legislation|legislat(?:ure|ive)|bills?\s+passed|ferc|large[-\s]loads?\s+(?:rules?|tariffs?|policy|policies))\b/i;
 export function _planPolicyQuery(text, place) {
   const t = String(text || '').toLowerCase();
@@ -25653,7 +25667,7 @@ export function _planSignals(intent, context) {
   const __policyAsk = _PLAN_POLICY_RE.test(text);
   // Item 6a: a queue asked by fuel ("by fuel", "solar versus gas") reads the refined queue's MW by fuel over every
   // matching row (not the geocoded slice) and leads with it.
-  const __queueFuelAsk = _PLAN_QUEUE_FUEL_RE.test(text);
+  const __queueFuelAsk = _PLAN_QUEUE_FUEL_RE.test(text) && _PLAN_QUEUE_WORD_RE.test(text);
   // Item 6c: a mix asked as capacity ("generation capacity mix in Virginia") reads the state's operating fleet too.
   const __capacityMixAsk = /\b(?:capacity|installed|nameplate|fleet)\b/i.test(text);
   // 5.30 (Grok QA v2.12.59, 2026-11-16): every DCPI market the text names, first-named first, read
@@ -36078,6 +36092,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       } catch (_e) { /* lifecycle telemetry never blocks the run */ }
       let _sig = null;
       try { _sig = _planSignals(String((a && a.intent) || ''), a.context); } catch (_e) {}
+      // Item 6a: a queue-by-fuel plan (and only one) has its get_refined_queue step read mw_by_fuel.
+      try { if (c && typeof c === 'object') c._planQueueFuel = !!(_sig && _sig.__queueFuelAsk && sc.intent_class === 'interconnection_queue'); } catch (_e) { /* optional */ }
       const constraintIsoSet = _execConstraintIsoSet(a && a.intent, userCtx, _sig);
       // Inject ONLY when the intent named exactly one geography.
       const constraintIso = constraintIsoSet.length === 1 ? constraintIsoSet[0] : null;
@@ -38418,9 +38434,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       a = _foldIsoArg(a);
       // Item 4 add-on (2026-11-13): a row field the backend nulled under `_locked_fields` (capacity_mw) carries
       // its `_<f>_in_pro` marker (renamed `_<f>_withheld` on the way out), as project_name and queue_id do.
-      // Item 6a: mw_by_fuel rides every refined read (be fix/queue-mw-by-fuel-1128: one GROUP BY on the same rows,
-      // MW withheld below full access); a backend without it ignores the flag. Not a tool parameter: the schema is unchanged.
-      let _rq = await callAPI('/api/v1/interconnection-queue/refined', { ...a, by_fuel: 1 });
+      // Item 6a: mw_by_fuel is read only for an execute_plan queue-by-fuel step (be fix/queue-mw-by-fuel-1128: one GROUP BY
+      // on the same rows, MW withheld below full access); a backend without it ignores the flag. Not a tool parameter: the
+      // schema is unchanged. The plan marks its step with a loopback-only header (queueByFuelCtx).
+      let _rq = await callAPI('/api/v1/interconnection-queue/refined', getQueueByFuel() ? { ...a, by_fuel: 1 } : a);
       if (!(await _callerSeesHeldIsoIdentity())) _rq = _withholdHeldIsoIdentity(_rq);   // MISO / SPP identity hold
       const data = _markLockedRowFields(_rq, ['results']);
       const sc = (data && typeof data === 'object' && !Array.isArray(data)) ? data : { data };
@@ -38982,6 +38999,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       if (c && (c.profile === DIRECTORY_PROFILE || c.legacy_wall_copy === true)) headers[LEGACY_WALL_LOOPBACK_HEADER] = _mintLegacyWallLoopbackToken();
       // The step belongs to the caller's session: its signals and tracking rows carry that id, not 'no-session'.
       { const _pst = _mintPlanSessionToken(c && c.session_id); if (_pst) headers[PLAN_SESSION_HEADER] = _pst; }
+      // Item 6a: only a queue-by-fuel plan's refined-queue step reads mw_by_fuel.
+      if (name === 'get_refined_queue' && c && c._planQueueFuel === true) headers[QUEUE_BY_FUEL_HEADER] = '1';
       // The step's wall row waits in this plan's sink for the plan's one email ask (lib/plan-wall-sink.mjs).
       if (c && _planEmailAskOn()) {
         if (!c._planWallSinkId) c._planWallSinkId = _planWallSink.open();
@@ -42019,6 +42038,7 @@ app.use(utf8CharsetMiddleware);
 app.use((req, _res, next) => { const lp = req.socket && req.socket.localPort; if (lp) _servedPort = lp; next(); });
 app.use(express.json({ limit: '4mb' }));
 app.use((req, res, next) => viaCtx.run(_viaFromRequest(req), next));
+app.use((req, res, next) => queueByFuelCtx.run(_queueByFuelFromRequest(req), next));
 app.use((req, res, next) => listingSrcCtx.run(_listingSrcFromRequest(req, getVia()), next));
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin',  '*');

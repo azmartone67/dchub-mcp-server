@@ -75,6 +75,12 @@ describe('6l: one dated, sourced figure per hazard step', () => {
 
 describe('6k: an availability ask leads with the facilities, then the no-feed line, then the verdict', () => {
   const metro = { label: 'Atlanta', dcpi_slug: 'atlanta', query: 'Atlanta' };
+  it('a keyed read with a total still names no facility count in the lead', () => {
+    const ex = FX.k_keyless.map((e) => (e.tool === 'search_facilities' ? { ...e, result: { ...e.result, total_matching: 64 } } : e));
+    const a = buildColocationAnswer({ intent: K_Q, intent_class: 'colocation', metro, metros: [] }, ex, null);
+    expect(a.headline.startsWith('Facilities on record for "Atlanta":')).toBe(true);
+    expect(a.headline).not.toMatch(/\b64\b|\d[\d,]* facilit/i);
+  });
   it('order: facility list, "DC Hub has no live availability feed", DCPI verdict; no price field', () => {
     const a = buildColocationAnswer({ intent: K_Q, intent_class: 'colocation', metro, metros: [] }, FX.k_keyless, null);
     const h = a.headline;
@@ -88,6 +94,7 @@ describe('6k: an availability ask leads with the facilities, then the no-feed li
     expect(a.availability_ask).toBe(true);
     expect(a.not_established).toContain(NO_AVAILABILITY_FEED);
     expect(h).not.toMatch(/\$|per kW|price|pricing|\/kW/i);
+    expect(h).not.toMatch(/\d[\d,]* facilit/i);   // no facility count in the lead (owner rule)
   });
   it('a plain colocation ask (no availability word) keeps the verdict first', () => {
     const a = buildColocationAnswer({ intent: 'Colocation options in Atlanta', intent_class: 'colocation', metro, metros: [] }, FX.k_keyless, null);
