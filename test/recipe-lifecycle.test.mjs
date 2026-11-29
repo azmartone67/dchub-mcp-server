@@ -118,7 +118,8 @@ describe('placement in the execute_plan handler (rule 4)', () => {
   });
 
   it('both events share the one minted id', () => {
-    const handlerSlice = SRC.slice(handlerAt, handlerAt + 40000);
+    // Up to the completed emission (it carries the second id use), not a fixed length the handler outgrows.
+    const handlerSlice = SRC.slice(handlerAt, completedEmit + 800);
     const mintCount = (handlerSlice.match(/randomUUID\(\)/g) || []).length;
     expect(mintCount).toBe(1);
     const idUses = (handlerSlice.match(/recipe_execution_id: _lcId/g) || []).length;

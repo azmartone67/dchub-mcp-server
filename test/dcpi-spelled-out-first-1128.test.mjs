@@ -32,12 +32,13 @@ const offenders = (tools) => (tools || [])
 
 const FROZEN = ['/mcp/chatgpt', '/mcp/chatgpt/oauth', '/mcp/claude', '/mcp/muse'];
 // sha256 of JSON.stringify({instructions, tools: [{name, title, description, annotations}]}) served on
-// origin/main 7c9058f1 (2026-11-28), stub backend, no client user agent.
+// origin/main 7c9058f1 (2026-11-28), stub backend, no client user agent. /mcp/claude and /mcp/muse are re-pinned
+// to the value after #1847 (destructiveHint on the two feedback writes), a change this pin predated.
 const FROZEN_SHA256 = {
   '/mcp/chatgpt': '047f965335e0496b',
   '/mcp/chatgpt/oauth': '047f965335e0496b',
-  '/mcp/claude': 'd181793b136b1480',
-  '/mcp/muse': 'd181793b136b1480',
+  '/mcp/claude': '3aa3cf1a9b72e016',
+  '/mcp/muse': '3aa3cf1a9b72e016',
 };
 
 let S, httpServer, stub, PORT, prevBase;
