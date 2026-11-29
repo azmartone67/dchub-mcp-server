@@ -73,3 +73,24 @@ describe('capacity_grid: state names only when they cost no other part', () => {
     expect(a.headline).toContain(`${long} One NC (PJM)`);
   });
 });
+
+// x03: "Compare Dallas and Phoenix" led "Data centers: 367 facilities ...; 246 facilities ..." with neither market named.
+describe('a two-market place answer puts each market\'s figures under its name', () => {
+  const intel = (id, name, n, mw) => ({ success: true, market: { id, name }, as_of: '2026-11-03', stats: { facility_count: n, total_power_mw: mw, mw_reporting_count: 50 } });
+  const ex = [
+    { step: 1, tool: 'get_market_intel', args: { market: 'dallas' }, status: 'executed', result: intel('dallas', 'Dallas', 367, 4012) },
+    { step: 1, tool: 'get_market_intel', args: { market: 'phoenix' }, status: 'executed', result: intel('phoenix', 'Phoenix', 246, 3100) },
+    { step: 2, tool: 'get_grid_intelligence', args: { iso: 'ERCOT' }, status: 'executed', result: { ok: true, iso: 'ERCOT', as_of: '2026-11-25T00:00:00Z',
+      taste: { headline: { name: 'demand_mw', value: 52574, unit: 'MW', as_of: '2026-11-25T00:00:00Z' } } } },
+  ];
+  it('Dallas and Phoenix each lead their own figures', () => {
+    const a = buildCrossDomainAnswer({ intent: 'Compare Dallas and Phoenix for data center capacity and grid headroom', intent_class: 'market_comparison' },
+      ex, new Map(ex.map((e) => [e, e.result])));
+    expect(a.headline).toContain('Data centers: Dallas 367 facilities, 4,012 MW tracked (as of 2026-11-03); Phoenix 246 facilities, 3,100 MW tracked (as of 2026-11-03).');
+  });
+  it('one market: unchanged (no name prefix)', () => {
+    const one = [ex[0], ex[2]];
+    const a = buildCrossDomainAnswer({ intent: 'Dallas data center capacity and grid headroom', intent_class: 'market_outlook' }, one, new Map(one.map((e) => [e, e.result])));
+    expect(a.headline).toContain('Data centers: 367 facilities, 4,012 MW tracked (as of 2026-11-03).');
+  });
+});
