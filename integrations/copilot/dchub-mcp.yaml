@@ -25,215 +25,376 @@ auth:
       header: Authorization
       header_format: "Bearer {token}"
 
+# Generated from toolspec.json (live tool names and arguments). tools/list on /mcp returns the full catalog.
 tools:
-  - name: search_facilities
-    description: >
-      Search data center facilities by country, region, provider, or query.
-      Returns facility metadata including location, capacity, operator, and IDs.
-    method: GET
-    path: /api/v1/facilities
+  - name: execute_plan
+    description: "Start here for any data center or energy question."
     params:
-      country:
+      intent:
         type: string
         required: true
-        description: ISO 2-letter country code (e.g., US, DE, SG).
-      region:
+        description: "The user's infrastructure question, passed through UNCHANGED. Examples: \"how soon can a 100 MW load get power in ERCOT\" · \"evaluate 100 MW power headroom for a GPU training cluster in PJM\" · \"interconnection queue and energy prices in MISO…"
+      context:
+        type: object
+        required: false
+        description: "Optional structured hints AND step-arg overrides: {lat, lon, iso, market, capacity_mw, candidate_id, state, since} — user-supplied values beat minted ones. The typed top-level params below are merged into this and WIN on conflict."
+      market:
         type: string
         required: false
-        description: Optional region/metro filter (e.g., "Northern Virginia", "Frankfurt").
-      provider:
+        description: "Metro slug or name to pin the analysis to, e.g. \"ashburn\". Beats any market the planner would mint."
+      capacity_mw:
+        type: number
+        required: false
+        description: "Target capacity in MW, e.g. 100."
+      iso:
         type: string
         required: false
-        description: Optional provider/operator name filter.
+        description: "ISO/RTO code to pin geography, e.g. \"PJM\", \"ERCOT\"."
+      state:
+        type: string
+        required: false
+        description: "US state code, e.g. \"VA\"."
+      lat:
+        type: number
+        required: false
+        description: "Latitude for a specific site."
+      lon:
+        type: number
+        required: false
+        description: "Longitude for a specific site."
+      max_steps:
+        type: integer
+        required: false
+        description: "Max plan steps to execute, 1-8 (default 6)"
+      max_fanout:
+        type: integer
+        required: false
+        description: "Max per-finalist fan-out calls for one step, 1-3 (default 2)"
+      compact:
+        type: boolean
+        required: false
+        description: "true (default) puts fact_header first in the answer: three lines, SOURCE and AS_OF, ENTITY, SUMMARY with the DCPI verdict when the answer carries one. false returns the answer without it."
+      detail:
+        type: string
+        required: false
+        description: "\"compact\": the answer, each step's status, dated facts, citations and replay ids, without step bodies. \"full\": every step's full result."
+      cohort:
+        type: string
+        required: false
+        description: "Optional experiment tag for adoption/retention measurement, e.g. \"cohort.front_door\". Has NO effect on routing, planning, geography or results — it is recorded only."
+
+  - name: search_facilities
+    description: "Use this when the user asks which data centers exist, or who operates in a city, state or country; filters: country, state, city, operator, MW range, tier or text."
+    params:
       query:
         type: string
         required: false
-        description: Free-text search across facility names and metadata.
+        description: "Free-text search over facility name/operator/location (mapped to the backend `q` param), e.g. \"hyperscale Ashburn\""
+      name:
+        type: string
+        required: false
+        description: "A named project or campus, e.g. \"Stargate Abilene\": returns the best matching record first (developer, county, state, status, source_url, as_of; stated MW with full access), or name_lookup.message saying no record matches"
+      country:
+        type: string
+        required: false
+        description: "ISO 3166-1 alpha-2 country code, e.g. US, GB, SG"
+      state:
+        type: string
+        required: false
+        description: "US state abbreviation or region, e.g. VA, TX"
+      city:
+        type: string
+        required: false
+        description: "City name to filter facilities, e.g. Ashburn, Dallas"
+      operator:
+        type: string
+        required: false
+        description: "Operator/provider company name, e.g. Equinix, Digital Realty"
+      min_capacity_mw:
+        type: number
+        required: false
+        description: "Minimum power capacity filter in megawatts (MW)"
+      max_capacity_mw:
+        type: number
+        required: false
+        description: "Maximum power capacity filter in megawatts (MW)"
+      tier:
+        type: integer
+        required: false
+        description: "Uptime Institute tier filter (1-4)"
       limit:
         type: integer
         required: false
-        default: 100
-        description: Maximum number of facilities to return per page.
+        description: "Max results to return (1-500; default varies by tool)"
       offset:
         type: integer
         required: false
-        default: 0
-        description: Offset for pagination.
-    responses:
-      200:
-        description: List of facilities.
-      4xx:
-        description: Client error (invalid params, rate limit, auth).
-      5xx:
-        description: Server error.
+        description: "Pagination offset, 0-based (skip this many results)"
 
   - name: get_energy_prices
-    description: >
-      Retrieve energy pricing data for a given ISO/region, including average,
-      peak, and off-peak prices and historical volatility.
-    method: GET
-    path: /api/v1/energy/prices
+    description: "Use this when the user asks what electricity or natural gas costs for a data center in a US ISO or state (\"what does power cost in ERCOT?\", \"retail rate in Virginia?\", \"ERCOT North hub LMP right now?\"); price alone does not rank sites (the cheapest ISO may have no headroom; execute_plan weighs both)."
     params:
-      region:
-        type: string
-        required: true
-        description: >
-          Grid/market region identifier (e.g., PJM, DE, SG, BR-SP, JP-TOKYO, ZA-ESKOM).
-      window:
+      data_type:
         type: string
         required: false
-        default: "12m"
-        description: >
-          Historical window for pricing data (e.g., "3m", "12m", "36m").
-    responses:
-      200:
-        description: Energy price statistics and time series.
-
-  - name: get_grid_fuel_mix
-    description: >
-      Get the grid fuel mix and renewable share for a given ISO/region,
-      including percentages by fuel type.
-    method: GET
-    path: /api/v1/energy/fuel-mix
-    params:
-      region:
+        description: "Optional price type focus, e.g. retail, wholesale, gas"
+      state:
         type: string
-        required: true
-        description: Grid/market region identifier.
-    responses:
-      200:
-        description: Fuel mix breakdown by source (gas, coal, nuclear, wind, solar, hydro, etc.).
+        required: false
+        description: "US state abbreviation for state-level pricing context, e.g. TX"
+      iso:
+        type: string
+        required: false
+        description: "ISO/RTO grid region (required for ISO pricing): ERCOT, PJM, MISO, CAISO, SPP, NYISO, ISONE"
+      hub:
+        type: string
+        required: false
+        description: "Optional ISO pricing hub for wholesale_lmp, one of wholesale_lmp.hubs_available, e.g. HB_NORTH or HB_HOUSTON (ERCOT); omit for the ISO's default hub"
 
-  - name: get_site_score
-    description: >
-      Retrieve a composite site score for given coordinates, including
-      connectivity, power, environmental, and regulatory dimensions.
-    method: GET
-    path: /api/v1/site-score
+  - name: get_grid_data
+    description: "Use this when the user asks for live electricity grid data (power demand, fuel mix) for one grid: the 7 US ISOs (PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE), TVA, BPA, 40+ US utility balancing authorities (e.g."
+    params:
+      iso:
+        type: string
+        required: false
+        description: "Grid code (required): a US ISO (ERCOT, PJM, MISO, CAISO, SPP, NYISO, ISONE), TVA, BPA, a utility BA or city (AZPS, PHOENIX), or a non-US grid (IESO, AESO, HYDROQUEBEC, NGESO, EU_DE_LU, TAIPOWER, OCCTO, KEPCO-KR, ONS, AEMO, EMA)"
+      metric:
+        type: string
+        required: false
+        description: "Optional metric focus, e.g. fuel_mix, demand, demand_curve"
+      period:
+        type: string
+        required: false
+        description: "Optional time window for the metric, e.g. 24h"
+
+  - name: get_composite_site_score
+    description: "Use this when the user wants one 0-100 data center site suitability verdict for a lat/lon WITH an explicit per-factor coverage map — which factors are actually measured vs."
     params:
       lat:
         type: number
-        format: float
-        required: true
-        description: Latitude in decimal degrees.
+        required: false
+        description: "Site latitude in decimal degrees (-90 to 90, required), e.g. 33.45"
       lon:
         type: number
-        format: float
-        required: true
-        description: Longitude in decimal degrees.
-    responses:
-      200:
-        description: Site score object with sub-scores for connectivity, power, environment, and ESG.
+        required: false
+        description: "Site longitude in decimal degrees (-180 to 180, required), e.g. -112.07"
+      latitude:
+        type: number
+        required: false
+        description: "Alias for lat — either name works"
+      lng:
+        type: number
+        required: false
+        description: "Alias for lon — either name works"
+      longitude:
+        type: number
+        required: false
+        description: "Alias for lon — either name works"
+      state:
+        type: string
+        required: false
+        description: "US state abbreviation (optional) — improves water/context lookups, e.g. AZ"
 
-  - name: get_carbon_intensity
-    description: >
-      Get the carbon intensity of grid power in a region, including historical
-      and current kgCO2e per MWh metrics.
-    method: GET
-    path: /api/v1/energy/carbon-intensity
+  - name: get_global_power
+    description: "Use this when the user asks about power plants worldwide or in a non-US country — operating AND the forward pipeline (announced / pre-construction / under-construction), across ALL fuels (coal, oil/gas, nuclear, solar, wind, hydro, bioenergy, geothermal)."
     params:
+      country:
+        type: string
+        required: false
+        description: "Country/area name to filter, e.g. Germany, India, Brazil, Japan"
+      fuel:
+        type: string
+        required: false
+        description: "Fuel/type filter, comma-separated for a union: coal, oil/gas, nuclear, solar, wind, hydro, bioenergy, geothermal"
+      status:
+        type: string
+        required: false
+        description: "Status substring filter, e.g. operating, construction, pre-construction, announced"
+      pipeline:
+        type: boolean
+        required: false
+        description: "true = ONLY the forward pipeline (announced + pre-construction + under-construction)"
+      bbox:
+        type: string
+        required: false
+        description: "Viewport filter as minLng,minLat,maxLng,maxLat"
+      min_mw:
+        type: number
+        required: false
+        description: "Minimum unit capacity in MW"
+      limit:
+        type: integer
+        required: false
+        description: "Max results to return (1-500; default varies by tool)"
+
+  - name: list_transactions
+    description: "Use this when the user asks about data center M&A, acquisitions or capital deals — tracked deals (2019-present; total_count in the result, where shown, gives the live number), each with its disclosed value where public (many private deals are undisclosed)."
+    params:
+      buyer:
+        type: string
+        required: false
+        description: "Filter by acquiring company name, e.g. Blackstone, KKR, Digital Realty"
+      seller:
+        type: string
+        required: false
+        description: "Filter by selling/target company name, e.g. CyrusOne"
+      min_value_usd:
+        type: number
+        required: false
+        description: "Minimum disclosed deal value in US dollars, e.g. 1000000000 for $1B+"
+      max_value_usd:
+        type: number
+        required: false
+        description: "Maximum disclosed deal value in US dollars"
+      deal_type:
+        type: string
+        required: false
+        description: "Deal type filter, e.g. acquisition, jv, refinance, recap"
+      date_from:
+        type: string
+        required: false
+        description: "Earliest deal date, ISO-8601 (YYYY-MM-DD)"
+      date_to:
+        type: string
+        required: false
+        description: "Latest deal date, ISO-8601 (YYYY-MM-DD)"
       region:
         type: string
-        required: true
-        description: Grid/market region identifier.
-      window:
-        type: string
         required: false
-        default: "12m"
-        description: Historical window for carbon intensity data.
-    responses:
-      200:
-        description: Carbon intensity statistics and time series.
-
-  - name: get_transactions
-    description: >
-      Retrieve recent M&A transactions and capital markets activity for data
-      centers in a given country, including pricing and cap rate indicators.
-    method: GET
-    path: /api/v1/transactions
-    params:
-      country:
-        type: string
-        required: true
-        description: ISO 2-letter country code.
-      since:
-        type: string
-        required: false
-        description: ISO 8601 date string to filter transactions since a given date.
+        description: "Geographic region filter, e.g. us, eu, apac, americas"
       limit:
         type: integer
         required: false
-        default: 100
-        description: Maximum number of transactions to return.
-    responses:
-      200:
-        description: List of transactions with pricing, MW, and cap rate proxies.
+        description: "Max results to return (1-500; default varies by tool)"
+      offset:
+        type: integer
+        required: false
+        description: "Pagination offset, 0-based (skip this many results)"
 
-  - name: get_capacity_pipeline
-    description: >
-      Retrieve capacity pipeline data for a given country, including planned,
-      under-construction, and announced MW by market.
-    method: GET
-    path: /api/v1/pipeline
+  - name: get_pipeline
+    description: "Use this when the user asks what data centers are being built, announced or permitted in a market or by an operator."
     params:
+      name:
+        type: string
+        required: false
+        description: "A named project or campus, e.g. \"Stargate Abilene\", \"Project Firecracker\" or \"Crusoe Abilene\": the best matching record comes first; when nothing matches, name_lookup.message says so"
+      status:
+        type: string
+        required: false
+        description: "Pipeline stage filter: announced, permitted, construction, or operational"
+      market:
+        type: string
+        required: false
+        description: "Market slug or name to keep projects inside, e.g. northern-virginia, dallas"
+      state:
+        type: string
+        required: false
+        description: "US state (USPS code), e.g. VA, TX"
       country:
         type: string
-        required: true
-        description: ISO 2-letter country code.
-    responses:
-      200:
-        description: Pipeline MW by status and market.
+        required: false
+        description: "ISO 3166-1 alpha-2 country code, e.g. US, DE, SG"
+      operator:
+        type: string
+        required: false
+        description: "Operator/provider company name, e.g. Equinix, Digital Realty, AWS"
+      min_capacity_mw:
+        type: number
+        required: false
+        description: "Minimum project power capacity filter in megawatts (MW), e.g. 50 for hyperscale"
+      expected_completion_before:
+        type: string
+        required: false
+        description: "Only projects with expected commissioning before this ISO-8601 date (YYYY-MM-DD), e.g. 2027-01-01"
+      limit:
+        type: integer
+        required: false
+        description: "Max results to return (1-500; default varies by tool)"
+      offset:
+        type: integer
+        required: false
+        description: "Pagination offset, 0-based (skip this many results)"
 
-  - name: get_market_report
-    description: >
-      Retrieve a summarized market report for a given country or metro,
-      including facility counts, total MW, pricing, and key trends.
-    method: GET
-    path: /api/v1/markets/report
+  - name: get_market_intel
+    description: "Use this when the user asks about a data-center market (metro supply, operators, pipeline, pricing): facility count, tracked MW, status mix, top providers, recent facilities or lease pricing."
     params:
       market:
         type: string
-        required: true
-        description: Country or metro identifier (e.g., US, DE, SG, "Northern Virginia").
-    responses:
-      200:
-        description: Market report object with key metrics and narrative.
-
-  - name: get_renewable_potential
-    description: >
-      Retrieve renewable energy potential and constraints for a given market,
-      including solar, wind, hydro, and policy context.
-    method: GET
-    path: /api/v1/energy/renewables
-    params:
-      market:
+        required: false
+        description: "Market slug (metro), e.g. northern-virginia, dallas, frankfurt, singapore — valid slugs come from rank_markets / get_market_dcpi_rank"
+      metric:
         type: string
-        required: true
-        description: Country or metro identifier.
-    responses:
-      200:
-        description: Renewable potential metrics and qualitative assessment.
+        required: false
+        description: "Optional single metric to focus on, e.g. vacancy, pricing, absorption, pipeline"
+      period:
+        type: string
+        required: false
+        description: "Optional time window for the metric, e.g. ttm, 12mo, ytd"
+      compare_to:
+        type: string
+        required: false
+        description: "Optional second market slug to compare against, e.g. dallas"
+
+  - name: get_renewable_energy
+    description: "Use this when the user asks about renewable energy for a data center (execute_plan covers renewables plus siting): siting a renewable-powered data center, sizing a PPA, reading one US state's utility-scale fuel mix, or assessing RE100/24-7-CFE feasibility."
+    params:
+      energy_type:
+        type: string
+        required: false
+        description: "Renewable type: \"solar\", \"wind\", or \"combined\"; omit for all"
+      state:
+        type: string
+        required: false
+        description: "US state abbreviation, e.g. TX, VA, AZ"
+      lat:
+        type: number
+        required: false
+        description: "Optional latitude in decimal degrees (-90 to 90) to find nearest projects within 50mi"
+      lon:
+        type: number
+        required: false
+        description: "Optional longitude in decimal degrees (-180 to 180) to find nearest projects within 50mi"
+      latitude:
+        type: number
+        required: false
+        description: "Alias for lat — either name works"
+      lng:
+        type: number
+        required: false
+        description: "Alias for lon — either name works"
+      longitude:
+        type: number
+        required: false
+        description: "Alias for lon — either name works"
 
   - name: get_news
-    description: >
-      Retrieve recent news and developments for a given market, filtered to
-      data center, energy, and ESG topics.
-    method: GET
-    path: /api/v1/news
+    description: "Use this when the user asks for data center industry news or headlines (execute_plan also pulls news inside a broader market question)."
     params:
-      market:
+      query:
         type: string
-        required: true
-        description: Country or metro identifier.
+        required: false
+        description: "Free-text keyword to filter news, e.g. \"Stargate\" or \"interconnection queue\""
+      category:
+        type: string
+        required: false
+        description: "News topic filter, e.g. deals, permits, outages, policy, AI"
+      source:
+        type: string
+        required: false
+        description: "Restrict to one trade source, e.g. DCD, \"Data Center Frontier\", \"Capacity Media\""
+      date_from:
+        type: string
+        required: false
+        description: "Earliest published date, ISO-8601 (YYYY-MM-DD)"
+      date_to:
+        type: string
+        required: false
+        description: "Latest published date, ISO-8601 (YYYY-MM-DD)"
       limit:
         type: integer
         required: false
-        default: 25
-        description: Maximum number of news items to return.
-      since:
-        type: string
+        description: "Max results to return (1-500; default varies by tool)"
+      min_relevance:
+        type: number
         required: false
-        description: Optional ISO 8601 date filter.
-    responses:
-      200:
-        description: List of news items with titles, sources, and timestamps.
+        description: "Minimum relevance score 0-1 to include an item, e.g. 0.5"
