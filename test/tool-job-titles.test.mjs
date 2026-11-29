@@ -12,7 +12,7 @@ import { JOB_TITLES, DIRECTORY_FROZEN_TITLES } from '../lib/tool-job-titles.mjs'
 
 const LEADS = {
   analyze_site: 'Use this when someone asks whether a specific site or coordinate works for a data center. Pass lat/lon (or a market name for a market-level read).',
-  get_interconnection_queue: 'Use this when someone asks how congested a grid interconnection queue is, how much data-center load is waiting, or for a queue split by fuel. Covers US ISOs; ERCOT includes the large-load (data center) queue.',
+  get_interconnection_queue: 'Use this when someone asks how congested a grid interconnection queue is or how much data-center load is waiting (for a queue split by fuel, use get_refined_queue).',
   get_grid_intelligence: "Use this when someone asks about grid capacity, power availability, headroom or time-to-power in a US ISO (PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE) or a market's grid. For live demand or fuel mix on one grid, use get_grid_data; for a price, use get_energy_prices.",
   get_energy_prices: 'Use this when someone asks what electricity or natural gas costs for a data center in a US ISO or state',
   rank_markets: 'Use this when someone asks which data center markets are best, or where a data center can get grid power',
