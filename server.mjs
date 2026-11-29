@@ -29137,9 +29137,10 @@ function _sourceLineCb(name, fn) {
       // Grok -> Brain 2026-11-28 Change 1: a gated execute_plan ranking answer leads with its ranked table, ahead of
       // the value-first lead, the withheld list and every link (lib/ranked-table-lead.mjs). After every copy rewrite.
       _final = _rankedTableLeadStep(_final, name, c);
-      _final = _withHeldDcpiLinks(_final);
-      // Fix 1 (DCHUB_KEYLESS_ANSWER_FIRST, default OFF): the keyless answer-first result, LAST, so no step rewrites it.
+      // Fix 1 (DCHUB_KEYLESS_ANSWER_FIRST, default OFF): the keyless answer-first result, after every copy rewrite and
+      // before the held-DCPI link step, which stays last so no answer carries a held /dcpi link.
       _final = await _keylessAnswerFirstStep(_final, name, args, c);
+      _final = _withHeldDcpiLinks(_final);
       return _final;
     } finally {
       _licenceActivatedStep(name, c, _final);   // checkout-attribution section 3 (flag OFF: no-op)
