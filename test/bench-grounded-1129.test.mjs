@@ -81,6 +81,15 @@ describe('compactPlanObject keeps the facts the lead quotes', () => {
     expect(compactPlanObject(p).facts.some((f) => f.text.includes(last))).toBe(false);
     expect(compactPlanObject(p, { lead: `M13 tracks ${last}.` }).facts.some((f) => f.text.includes(last))).toBe(true);
   });
+  it('a number copied from the question pins nothing, and pinned extras are bounded', () => {
+    const many = Array.from({ length: 40 }, (_, i) => [`N${i}`, 50, 2000 + i]);
+    const p = { _entity: 'plan_execution', ok: true, intent: 'Where can I put a 50 MW campus?', intent_class: 'market_outlook',
+      executed: many.map(([n, c, mw], i) => ({ step: i + 1, tool: 'get_market_intel', status: 'executed', args: { market: n }, result: intel(n, c, mw, 3) })) };
+    expect(leadFigureSet('50 MW: 50 facilities tracked.', null, p.intent).size).toBe(0);
+    expect(compactPlanObject(p, { lead: 'Each market tracks 50 facilities for your 50 MW.' }).facts.length).toBeLessThanOrEqual(10);
+    const q = { ...p, intent: 'Where?' };   // 50 is now a lead figure every fact carries: at most PINNED_EXTRA_MAX extra
+    expect(compactPlanObject(q, { lead: 'Each market tracks 50 facilities.' }).facts.length).toBe(20);
+  });
   it('leadFigureSet: dates, years and /100 scales are not figures; small integers are left out', () => {
     const s = leadFigureSet('DCPI 20/100 in 2027, as of 2026-11-28: 3 sites, 12.5 months, 1,687 requests', null);
     expect([...s].sort((a, b) => a - b)).toEqual([12.5, 20, 1687]);
