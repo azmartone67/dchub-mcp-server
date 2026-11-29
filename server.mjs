@@ -23488,6 +23488,10 @@ export const _PLAN_CLASSES = [
           ? { step: 3, tool: 'get_power_availability_timeline', depends_on: [], estimated_calls: 1,
               why: `The market sits on no US RTO that has its own grid read, so the power side is read for its state, ${_planUsMarketState(o)}: dated new capacity by confidence class, scheduled retirements, queue context and the grid that serves it. State-level context: it does not score the market.`,
               args_hint: { state: _planUsMarketState(o) } } : null,
+        // 2026-11-29 (QA answer bench x08): the question asked price, cost or rates: the market state's EIA retail rate.
+        (d.__outlookPriceAsk && _planUsMarketState(o)) ? { step: 4, tool: 'get_energy_prices', depends_on: [], estimated_calls: 1,
+          why: `The question asked about power price: the EIA retail electricity rate for ${_planUsMarketState(o)}, the market's state. Independent, same wave.`,
+          args_hint: { state: _planUsMarketState(o) } } : null,
       ];
     },
     alternatives: [
@@ -25580,6 +25584,11 @@ export function _planSignals(intent, context) {
   const __pipelineStatus = _pipelineStatusOf(text);
   const __capOperational = _capacityAsksOperational(text);
   const __largestCampus = _PLAN_LARGEST_CAMPUS_RE.test(text);
+  // 2026-11-29 (QA answer bench x08, `energy_side`): "How does the Atlanta data center market look ... and what are
+  // Georgia Power grid and price conditions?" read the DCPI card, the brief and the GA timeline (no queue data for
+  // SOCO), so a keyless answer held no energy figure at all. A one-market outlook that asks price, cost or rates also
+  // reads the state's EIA retail rate (market_outlook step 4). A bare "rate" (vacancy rate, growth rate) is not a price.
+  const __outlookPriceAsk = /\b(?:prices?|pricing|tariffs?|(?:power|electricity|electric|energy|utility)\s+(?:costs?|rates?|bills?))\b/i.test(text);
   // 5.27 (live QA sweep 2026-11-14): an AI ask is a deployment-HORIZON question ("where can 100 MW
   // land in the next 90 days") only when it says so; otherwise it is a ranking by suitability
   // (rank_markets criteria=ai_ready). And the relative window the text names ("this week").
@@ -25616,7 +25625,7 @@ export function _planSignals(intent, context) {
   const __powerAvail = __epq && _epqPowerAvailAsk(text);
   const __factors = __multiFactor ? _epqFactors(text) : [];
   return { __fastestPower, __multiFactor, __powerAvail, __factors, iso, isoFromText, isoFromPlace, mw, coords, state, stateFromPlace, candidateId, market, since, ai, comparePair, hc, __citySlug,
-    __outlook, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __pipelineStatus, __capOperational, __largestCampus };
+    __outlook, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
 }
 // The colocation scope disclosure above: { widened_from, to } or null; `generic` is the text-based widening the plan
 // would carry without a colocation read. Pure; never throws.
