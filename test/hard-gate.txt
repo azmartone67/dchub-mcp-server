@@ -61,6 +61,7 @@ test/b1-free-key-daily-allowance.test.mjs
 test/b2-analyze-site-keyless-headline.test.mjs
 test/backend-breaker-keyed-handshake.test.mjs
 test/band-matches-verdict.test.mjs
+test/bench-grounded-1129.test.mjs
 test/bind-copy-preview-only.test.mjs
 test/bind-email-rejected-email-not-claimed.test.mjs
 test/bind-midcall-facility-mask.test.mjs
@@ -631,6 +632,7 @@ test/plan-fact-header.test.mjs
 test/plan-free-fields.test.mjs
 test/plan-handoff-link-1125.test.mjs
 test/plan-header-phoenix-1124.test.mjs
+test/plan-header-withheld-composite-1128.test.mjs
 test/plan-loopback-port-1123.test.mjs
 test/plan-neutral-cta.test.mjs
 test/plan-proof-1116-e2e.test.mjs

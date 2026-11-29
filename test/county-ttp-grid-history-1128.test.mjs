@@ -67,7 +67,10 @@ describe('item 8: county time to power', () => {
     const b = out.time_to_power;
     expect(b.counties.map((r) => r.county)).toEqual(['Glasscock', 'Pecos', 'Wharton']);
     expect(b.counties.every((r) => r.median_months === null && r.p25_months === null && r.queued_mw === null && !('rank' in r))).toBe(true);
-    expect(b.counties_iso_fallback[0].median_months).toBe(null);
+    // the fallback list is chosen by queued MW: no member of it survives the mask, only the count
+    expect(b.counties_iso_fallback).toEqual([]);
+    expect(b.counties_iso_fallback_total).toBe(188);
+    expect(b.counties_iso_fallback_note).toContain('withheld');
     expect(b.iso_figure.median_months).toBe(null);
     expect(b.ranked_by).toBe(null);
     expect(b.ranking_note).toBe(RANKING_WITHHELD);
@@ -98,6 +101,19 @@ describe('item 9: grid history', () => {
     expect(gridHistoryArgs('CAISO daily peak load over the last 30 days', NOW)).toMatchObject({ resample: 'day', agg: 'max', start: '2026-10-30' });
   });
 
+  it('a window past the backend span limit is clamped to it, and the step says so', () => {
+    const a = gridHistoryArgs('ERCOT demand trend since 2020', NOW);
+    expect(a).toMatchObject({ metric: 'demand', resample: 'month', agg: 'mean', clamped_from: '2020-01-01', max_span_days: 1460 });
+    expect(a.start).toBe('2022-12-01');                     // 2026-11-28 less 1,459 days is 2022-11-30: next whole month
+    const days = (Date.parse('2026-11-28') - Date.parse(a.start)) / 86400000 + 1;
+    expect(days).toBeLessThanOrEqual(1460);
+    expect(gridHistoryArgs('ERCOT total demand by month since 2020', NOW)).not.toHaveProperty('clamped_from'); // sum reads the daily route: 3,650 days
+    expect(gridHistoryArgs('PJM hourly generation mix over the last 30 days', NOW)).toMatchObject({ resample: 'hour', start: '2026-11-15', max_span_days: 14 });
+    const [st] = gridHistorySequence([{ grid: 'ERCOT' }], 'ERCOT demand trend since 2020', NOW);
+    expect(st.args_hint).not.toHaveProperty('clamped_from');
+    expect(st.why).toContain('one read covers at most 1460 days');
+  });
+
   it('"right now" and plain live asks are not history', () => {
     for (const t of ['ERCOT generation mix right now', 'What is PJM demand today?', 'current CAISO load', 'Where in Texas can a 100 MW load get power fastest?']) {
       expect(gridHistoryAsk(t)).toBe(false);
@@ -120,7 +136,7 @@ describe('item 9: grid history', () => {
     expect(out.rows).toHaveLength(PREVIEW_ROWS);
     expect(out.rows[PREVIEW_ROWS - 1].period).toBe('p23');
     expect(out.rows_capped).toBe(true);
-    expect(out.cap_note).toBe('24 rows matched; the newest 6 are shown at this access level. Full access returns every row.');
+    expect(out.cap_note).toBe('24 rows in the window; the newest 6 are shown at this access level. Full access returns every row.');
     expect(out.cap_note).not.toMatch(LINE_BANNED);
     expect(capHistoryRows(p, true)).toBe(p);
   });

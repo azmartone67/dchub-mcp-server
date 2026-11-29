@@ -11,6 +11,8 @@
 //               2026-09-29 lines are retired), exact wording,
 //               no superlative ever added. TAGLINE below is the pinned value.
 //   short       one-sentence summary
+//   agentforge_short  the AgentForge search-description (at most TIGHT_MAX chars): AgentForge ranks
+//               name, then this description, then tags, so it names the search terms; short must stay == tagline.
 //   long        the Long description. Byte-equal to scripts/smithery_description.txt
 //               (trimmed), which smithery-freshness.yml pushes to Smithery, so the
 //               two cannot drift. test/listing-copy.test.mjs enforces it.
@@ -62,8 +64,8 @@ export const TIGHT_MAX = 160;
 // page (owner, MCP Ecosystem PR review 2026-11-14); test/listing-copy.test.mjs holds every text field to it.
 export const REST_URL = 'https://dchub.cloud/api/v1';
 export const MCP_URL = 'https://dchub.cloud/mcp';
-export const FIELDS = ['tagline', 'short', 'long', 'glama_400', 'tight', 'endpoints', 'capacity_blurb', 'glama_live', 'glama_setup_restrictions', 'mcpmarket_live', 'updated_at'];
-export const TEXT_FIELDS = ['tagline', 'short', 'long', 'glama_400', 'tight', 'endpoints', 'capacity_blurb', 'glama_live', 'glama_setup_restrictions', 'mcpmarket_live'];
+export const FIELDS = ['tagline', 'short', 'agentforge_short', 'long', 'glama_400', 'tight', 'endpoints', 'capacity_blurb', 'glama_live', 'glama_setup_restrictions', 'mcpmarket_live', 'updated_at'];
+export const TEXT_FIELDS = ['tagline', 'short', 'agentforge_short', 'long', 'glama_400', 'tight', 'endpoints', 'capacity_blurb', 'glama_live', 'glama_setup_restrictions', 'mcpmarket_live'];
 
 /** The owner-approved tagline, character for character (Jonathan, 2026-11-26; replaces the 2026-10-09 line).
  *  canonical/listing-copy.json `tagline` must equal it; test/listing-copy.test.mjs. */
