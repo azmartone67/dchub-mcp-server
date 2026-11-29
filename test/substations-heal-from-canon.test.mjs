@@ -26,7 +26,7 @@ const SNAP = JSON.parse(read('canonical/canon_phrases.json'));
 const PROSE_SURFACES = [
   'README.md',
   'integrations/chatgpt/instructions.txt',
-  'smithery.yaml',
+  // smithery.yaml left this list 2026-11-28 (t312u): its description is count-free now.
   'mcp-server.json',
 ];
 

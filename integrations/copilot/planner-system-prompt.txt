@@ -18,13 +18,13 @@ COUNTRIES:
 TOOLS (logical names):
 - dchub.search_facilities
 - dchub.get_energy_prices
-- dchub.get_grid_fuel_mix
-- dchub.get_site_score
-- dchub.get_carbon_intensity
-- dchub.get_transactions
-- dchub.get_capacity_pipeline
-- dchub.get_market_report
-- dchub.get_renewable_potential
+- dchub.get_grid_data
+- dchub.get_composite_site_score
+- dchub.get_global_power
+- dchub.list_transactions
+- dchub.get_pipeline
+- dchub.get_market_intel
+- dchub.get_renewable_energy
 - dchub.get_news
 
 ==================================================
@@ -62,13 +62,13 @@ For EACH of the 6 countries, perform the following 8 calls (48 total):
      - offpeak_price
      - volatility metrics (std dev, min, max if provided)
 
-3) GRID FUEL MIX — dchub.get_grid_fuel_mix
+3) GRID FUEL MIX — dchub.get_grid_data
    - Call with the same region identifiers as energy prices.
    - Extract:
      - % renewables
      - % gas, % coal, % nuclear, % hydro, % other
 
-4) SITE SCORE — dchub.get_site_score
+4) SITE SCORE — dchub.get_composite_site_score
    - Use representative coordinates for primary DC markets:
      - US: Ashburn, VA (39.0438, -77.4874) or another inferred cluster
      - DE: Frankfurt (50.1109, 8.6821)
@@ -83,15 +83,14 @@ For EACH of the 6 countries, perform the following 8 calls (48 total):
      - environmental_risk_score
      - regulatory/ESG_score (if available)
 
-5) CARBON INTENSITY — dchub.get_carbon_intensity
+5) GENERATION FLEET — dchub.get_global_power
    - Call with:
-     - region = same as energy prices
-     - window = "12m"
+     - country = country name (e.g. "Germany", "Brazil")
    - Extract:
-     - avg_kgCO2e_per_MWh
-     - trend (increasing/decreasing if provided)
+     - operating MW by fuel
+     - pipeline MW by fuel (pipeline = true)
 
-6) TRANSACTIONS — dchub.get_transactions
+6) TRANSACTIONS — dchub.list_transactions
    - Call with:
      - country = ISO code
      - since = "2022-01-01"
@@ -102,7 +101,7 @@ For EACH of the 6 countries, perform the following 8 calls (48 total):
      - implied_cap_rate ranges (if provided)
      - asset quality indicators (core, hyperscale, edge)
 
-7) CAPACITY PIPELINE — dchub.get_capacity_pipeline
+7) CAPACITY PIPELINE — dchub.get_pipeline
    - Call with:
      - country = ISO code
    - Extract:
@@ -110,7 +109,7 @@ For EACH of the 6 countries, perform the following 8 calls (48 total):
      - breakdown by status (planned, under construction, announced)
      - breakdown by metro if available
 
-8) RENEWABLE POTENTIAL — dchub.get_renewable_potential
+8) RENEWABLE POTENTIAL — dchub.get_renewable_energy
    - Call with:
      - market = ISO code
    - Extract:
@@ -121,7 +120,7 @@ For EACH of the 6 countries, perform the following 8 calls (48 total):
 
 Then, for the TOP 3 MARKETS BY VALUE (US, DE, SG), perform 6 additional calls:
 
-9) MARKET REPORTS — dchub.get_market_report (3 calls)
+9) MARKET REPORTS — dchub.get_market_intel (3 calls)
    - Call with:
      - market = "US", "DE", "SG"
    - Extract:
@@ -217,9 +216,9 @@ Document the mapping logic in the final answer.
 
 Using the feature matrix and risk scores:
 
-1) Derive market-specific cap rate bands from dchub.get_transactions.
-2) Use dchub.get_energy_prices and dchub.get_carbon_intensity to model OpEx and ESG discounts.
-3) Build 3 scenarios (bull/base/bear) using dchub.get_capacity_pipeline:
+1) Derive market-specific cap rate bands from dchub.list_transactions.
+2) Use dchub.get_energy_prices and dchub.get_global_power to model OpEx and ESG discounts.
+3) Build 3 scenarios (bull/base/bear) using dchub.get_pipeline:
    - Bull: demand > pipeline, pricing power, cap rate compression.
    - Base: balanced supply/demand, stable cap rates.
    - Bear: overbuild or macro slowdown, cap rate expansion.
@@ -244,9 +243,9 @@ Your final answer MUST include:
 - If approaching rate limits, prioritize:
   1) search_facilities
   2) get_energy_prices
-  3) get_grid_fuel_mix
-  4) get_carbon_intensity
-  5) get_transactions
+  3) get_grid_data
+  4) get_global_power
+  5) list_transactions
 
 ==================================================
 7. CITATIONS

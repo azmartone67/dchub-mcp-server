@@ -14,7 +14,7 @@ copilot plugin install dchub@dchub
 Server only, no skills:
 
 ```bash
-copilot mcp add --transport http dchub "https://dchub.cloud/mcp?via=copilot-cli"
+copilot mcp add --transport http dchub "https://dchub.cloud/mcp"
 ```
 
 `DCHUB_API_KEY` is optional. To add one, edit `~/.copilot/mcp-config.json` and set a header `"X-API-Key": "<your key>"` on the `dchub` server. Keys: https://dchub.cloud/connect.
@@ -27,7 +27,7 @@ copilot mcp add --transport http dchub "https://dchub.cloud/mcp?via=copilot-cli"
 | `dchub-time-to-power-memo` | A one-page "when, and how sure" power memo for new load in one geography |
 | `dchub-market-compare` | A side-by-side comparison of two to five markets, including the Data Center Power Index (DCPI) verdict |
 
-Every result is dated and carries a `cite_as` line, so answers can be cited as "DC Hub (dchub.cloud), as of <date>". The `?via=copilot-cli` tag on the URL only records which install path was used; it changes nothing about the answers.
+Every result is dated and carries a `cite_as` line, so answers can be cited as "DC Hub (dchub.cloud), as of <date>".
 
 ## Try
 

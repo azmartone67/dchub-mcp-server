@@ -47,12 +47,12 @@ describe('server.json packages: the npm launcher', () => {
   });
 
   it('server.json title and description stay within 100 chars and use the orchestration-layer wording', () => {
-    expect(SJ.title).toBe('DC Hub: Data Center & Energy Intelligence');
+    expect(SJ.title).toBe('DC Hub: Data Center, Energy & Power Grid Intelligence');
     expect(SJ.title.length).toBeLessThanOrEqual(100);
     expect(SJ.description.length).toBeLessThanOrEqual(100);
-    // owner 2026-11-26 capabilities messaging (owner-approved, 99 chars).
-    expect(SJ.description).toBe('The orchestration layer for data center and energy intelligence. Find power, land, fiber, capacity.');
-    expect(SJ.description.length).toBe(99);
+    // owner 2026-11-28 rank copy (t312u): execute_plan, DCPI, power grid, gas within the 100-char cap.
+    expect(SJ.description).toBe('Orchestration layer for data center and energy intelligence. execute_plan, DCPI, power grid, gas.');
+    expect(SJ.description.length).toBe(97);
     expect(SJ.description).not.toMatch(/\$|\bpro\b|\bpricing\b|\bfree tier\b/i);
   });
 });

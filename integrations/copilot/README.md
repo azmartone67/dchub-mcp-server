@@ -38,109 +38,74 @@ DC Hub documentation and connection guides:
 
 This guide uses a subset of DC Hub tools (`tools/list` on `/mcp` returns the full catalog):
 
-1. `search_facilities` — search facilities by country, region, provider, or query.
-2. `get_energy_prices` — energy pricing stats for a grid/market region.
-3. `get_grid_fuel_mix` — fuel mix and renewable share for a region.
-4. `get_site_score` — composite site score for coordinates.
-5. `get_carbon_intensity` — carbon intensity metrics for a region.
-6. `get_transactions` — M&A transactions and pricing for a country.
-7. `get_capacity_pipeline` — capacity pipeline MW by status and market.
-8. `get_market_report` — summarized market report for a country/metro.
-9. `get_renewable_potential` — renewable potential and constraints for a market.
-10. `get_news` — recent news for a market.
+1. `execute_plan` — one dated, cited answer to a multi-part question; pass the question as asked.
+2. `search_facilities` — data centers by country, state, city, operator, MW range or text.
+3. `get_energy_prices` — electricity and natural gas prices for a US ISO or state.
+4. `get_grid_data` — live demand and fuel mix for one grid.
+5. `get_composite_site_score` — one 0-100 site suitability verdict for a lat/lon, with a per-factor coverage map.
+6. `get_global_power` — power plants worldwide or in one country, operating and pipeline.
+7. `list_transactions` — data center M&A and capital deals.
+8. `get_pipeline` — data centers announced, permitted or under construction in a market.
+9. `get_market_intel` — one data center market: supply, operators, pipeline and pricing.
+10. `get_renewable_energy` — renewable resource and fuel mix for a US state or site.
+11. `get_news` — data center industry news.
 
-Each tool is defined in the YAML manifest with:
-- HTTP method and path.
-- Parameter schema (types, required flags, defaults).
-- Response description.
+Each tool is defined in the YAML manifest with its parameters (types, required flags),
+generated from `toolspec.json`.
 
 ## 4. Testing Each Tool Call Individually
 
 After registering the MCP server:
 
-1. Open a **test chat** with Copilot configured to use the `dchub` server.
-2. Use simple prompts to exercise each tool:
+### 4.1 `execute_plan`
 
-### 4.1 `search_facilities`
+> Call `execute_plan` with intent="how soon can a 100 MW load get power in ERCOT".
 
-**Prompt:**
-> Use DC Hub to list data center facilities in the United States. Call `search_facilities` with country="US", limit=10.
+### 4.2 `search_facilities`
 
-**Expected behavior:**
-- Copilot calls `GET /api/v1/facilities?country=US&limit=10&offset=0`.
-- Response: JSON array of facilities with IDs, names, locations, and capacity fields.
+> Call `search_facilities` for country="DE" and city="Frankfurt" and list operators and MW.
 
-### 4.2 `get_energy_prices`
+### 4.3 `get_energy_prices`
 
-**Prompt:**
-> Call `get_energy_prices` for region="PJM" with window="12m" and summarize average and peak prices.
+> Call `get_energy_prices` for iso="PJM" and summarize the wholesale and retail figures with their dates.
 
-**Expected behavior:**
-- Copilot calls `GET /api/v1/energy/prices?region=PJM&window=12m`.
-- Response: JSON with average, peak, off-peak, and volatility metrics.
+### 4.4 `get_grid_data`
 
-### 4.3 `get_grid_fuel_mix`
+> Call `get_grid_data` for iso="EU_DE_LU" with metric="fuel_mix" and report the renewable share.
 
-**Prompt:**
-> Call `get_grid_fuel_mix` for region="DE" and report the renewable percentage.
+### 4.5 `get_composite_site_score`
 
-**Expected behavior:**
-- Copilot calls `GET /api/v1/energy/fuel-mix?region=DE`.
-- Response: JSON with percentages by fuel type.
+> Call `get_composite_site_score` for lat=39.0438, lon=-77.4874 and list which factors were measured.
 
-### 4.4 `get_site_score`
+### 4.6 `get_global_power`
 
-**Prompt:**
-> Call `get_site_score` for Ashburn, VA (lat=39.0438, lon=-77.4874) and show connectivity and environmental scores.
+> Call `get_global_power` for country="Brazil" with pipeline=true and summarize MW by fuel.
 
-**Expected behavior:**
-- Copilot calls `GET /api/v1/site-score?lat=39.0438&lon=-77.4874`.
-- Response: JSON with overall and sub-scores.
+### 4.7 `list_transactions`
 
-### 4.5 `get_carbon_intensity`
+> Call `list_transactions` with region="eu" and date_from="2024-01-01" and list the most recent deals.
 
-**Prompt:**
-> Call `get_carbon_intensity` for region="SG" with window="12m" and summarize average kgCO2e/MWh.
+### 4.8 `get_pipeline`
 
-### 4.6 `get_transactions`
+> Call `get_pipeline` for market="northern-virginia" with status="construction".
 
-**Prompt:**
-> Call `get_transactions` for country="DE" since "2022-01-01" and list the most recent deals with price per MW.
+### 4.9 `get_market_intel`
 
-### 4.7 `get_capacity_pipeline`
+> Call `get_market_intel` for market="singapore" and summarize supply and pricing.
 
-**Prompt:**
-> Call `get_capacity_pipeline` for country="BR" and summarize total pipeline MW by status.
+### 4.10 `get_renewable_energy`
 
-### 4.8 `get_market_report`
+> Call `get_renewable_energy` for state="TX" with energy_type="combined".
 
-**Prompt:**
-> Call `get_market_report` for market="US" and summarize total facilities, total MW, and key risks.
+### 4.11 `get_news`
 
-### 4.9 `get_renewable_potential`
+> Call `get_news` and list the most recent headlines.
 
-**Prompt:**
-> Call `get_renewable_potential` for market="ZA" and describe solar and wind potential.
+## 5. Response Shape
 
-### 4.10 `get_news`
-
-**Prompt:**
-> Call `get_news` for market="SG" with limit=10 and list the most recent regulatory or ESG-related headlines.
-
-## 5. Expected Response Schemas (High-Level)
-
-While exact schemas may evolve, you can expect:
-
-- **search_facilities**: `facilities` array with `id`, `name`, `country`, `region`, `lat`, `lon`, `it_mw`, `status`, `provider`
-- **get_energy_prices**: `region`, `window`, `stats` (avg, peak, offpeak, min, max, std_dev), optional `series`
-- **get_grid_fuel_mix**: `region`, `mix` (gas, coal, nuclear, wind, solar, hydro, other as percentages)
-- **get_site_score**: `lat`, `lon`, `overall_score`, `connectivity_score`, `power_score`, `environmental_risk_score`, `regulatory_score`
-- **get_carbon_intensity**: `region`, `window`, `avg_kgCO2e_per_MWh`, optional `series`
-- **get_transactions**: `transactions` array with `id`, `country`, `date`, `price`, `mw`, `price_per_mw`, `cap_rate_estimate`, `asset_type`
-- **get_capacity_pipeline**: `country`, `total_pipeline_mw`, `by_status` (planned, under_construction, announced), optional `by_market`
-- **get_market_report**: `market`, `total_facilities`, `total_mw`, `pricing_summary`, `key_risks`, `key_opportunities`
-- **get_renewable_potential**: `market`, `solar_potential`, `wind_potential`, `hydro_potential`, `other`, `policy_context`
-- **get_news**: `market`, `items` array with `title`, `source`, `url`, `published_at`, `tags`
+Every result carries an `as_of` date and a `cite_as` line ("DC Hub (dchub.cloud), as of <date>").
+Without a key some results are previews: withheld fields carry a `_withheld` suffix and the
+result says so. Output schemas per tool are in `toolspec.json` (`outputSchema`).
 
 ## 6. Using the Planner Prompt
 
