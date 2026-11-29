@@ -64,6 +64,7 @@ test/band-matches-verdict.test.mjs
 test/bench-figure-as-of-1129.test.mjs
 test/bench-grounded-1129.test.mjs
 test/bench-names-place-1129.test.mjs
+test/bench-sides-1129.test.mjs
 test/bind-copy-preview-only.test.mjs
 test/bind-email-rejected-email-not-claimed.test.mjs
 test/bind-midcall-facility-mask.test.mjs
@@ -159,6 +160,7 @@ test/claude-wall-status-1126.test.mjs
 test/cli-returns-attribution-1118.test.mjs
 test/cli-starter.test.mjs
 test/client-config-transport-matches-canon.test.mjs
+test/client-label-without-via-1128.test.mjs
 test/client-paths.test.mjs
 test/cm4-substation-pro-only.test.mjs
 test/colocation-answer-preview-count.test.mjs
@@ -217,6 +219,7 @@ test/dcpi-market-alias-1123.test.mjs
 test/dcpi-markets-refresh.test.mjs
 test/dcpi-rank-human-line-own-block.test.mjs
 test/dcpi-rank-paid-bullets.test.mjs
+test/dcpi-spelled-out-first-1128.test.mjs
 test/dcpi-subscores-pro-only.test.mjs
 test/deal-desk-automint.test.mjs
 test/deals-tool-tied-copy-no-floor.test.mjs
@@ -538,8 +541,11 @@ test/mpp-receipt-replay.test.mjs
 test/mpp-undercap.test.mjs
 test/muse-path-1123.test.mjs
 test/named-absence.test.mjs
+test/named-campus-place-1128.test.mjs
 test/named-constraint-routing.test.mjs
 test/named-project-lookup-1118.test.mjs
+test/named-rows-lead-1128.test.mjs
+test/named-rows-lead-e2e-1128.test.mjs
 test/neiso-alias.test.mjs
 test/neutral-connect-digest-free-1119.test.mjs
 test/neutral-connect-free-tier.test.mjs
