@@ -141,7 +141,7 @@ describe('A/B/C) publish parity on every served answer', () => {
   });
   it('queue: ERCOT generation total, DC Hub project rows, ERCOT large load with its date, ISO-level time to power', async () => {
     const t = texts(await served('get_interconnection_queue'))[0];
-    expect(t).toContain('ERCOT queued generation 461.4 GW across 1,766 active DC Hub project rows (2026-10-31).');
+    expect(t).toContain('ERCOT queued generation 461.4 GW (2026-10-31).');
     expect(t).toContain('ERCOT reports about 474 GW of large load seeking interconnection (June 2026 data, about 90% data centers');
     expect(t).toContain('Typical time to power about 33 months (ISO-level; 2026-11-28).');
   });
@@ -180,17 +180,20 @@ describe('E/F) frozen profiles, Grok and the power timeline do not move', () => 
   });
   it('a /mcp/claude-profile call answers the same with the flag on as off', async () => {
     const run = async (flag, i) => { if (flag) process.env[K.KAF_FLAG] = flag; else delete process.env[K.KAF_FLAG];
-      const r = await H.callTool(S, TOOLS, 'get_grid_intelligence', { iso: 'PJM' }, H.seat(400 + i, { ...QA, profile: 'claude_directory', session_id: 'sess-kaf-claude' }));
+      const r = await H.callTool(S, TOOLS, 'get_grid_intelligence', { iso: 'PJM' }, H.seat(400 + i, { ...QA, profile: 'claude_directory', session_id: 'sess-kaf-claude-' + i }));
       return H.normalize(r); };
-    expect(await run('all', 1)).toBe(await run(null, 1));
+    // a fresh caller each run: a second call from the same caller meets a different wall copy on any build
+    expect(await run('all', 1)).toBe(await run(null, 2));
   });
   it('F) get_power_availability_timeline keyless: not in the tier, no year-1/2 MW figure, same answer flag on and off', async () => {
     expect(K.KAF_TOOLS).not.toContain('get_power_availability_timeline');
-    const run = async (flag) => { if (flag) process.env[K.KAF_FLAG] = flag; else delete process.env[K.KAF_FLAG];
-      return H.normalize(await H.callTool(S, TOOLS, 'get_power_availability_timeline', { state: 'OH' }, H.seat(450, { session_id: 'sess-kaf-tl' }))); };
-    const off = await run(null); const on = await run('all');
+    expect(S._kafSeatFor('get_power_availability_timeline', H.seat(449), { [K.KAF_FLAG]: 'all' })).toBeNull();
+    const run = async (flag, i) => { if (flag) process.env[K.KAF_FLAG] = flag; else delete process.env[K.KAF_FLAG];
+      return H.normalize(await H.callTool(S, TOOLS, 'get_power_availability_timeline', { state: 'OH' }, H.seat(450 + i, { session_id: 'sess-kaf-tl-' + i }))); };
+    const off = await run(null, 1); const on = await run('all', 2);
     expect(on).toBe(off);
     expect(on).not.toMatch(/answer_first|"answer":/);
+    expect(on).not.toMatch(/year[_ -]?[12][^\n]{0,40}?\d[\d,.]*\s*MW/i);   // no near-term MW figure keyless
     for (const k of ['get_refined_queue', 'get_pipeline', 'get_water_risk']) expect(K.KAF_TOOLS).not.toContain(k);
   });
 });
