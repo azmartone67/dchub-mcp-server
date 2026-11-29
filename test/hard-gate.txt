@@ -64,6 +64,7 @@ test/band-matches-verdict.test.mjs
 test/bench-figure-as-of-1129.test.mjs
 test/bench-grounded-1129.test.mjs
 test/bench-names-place-1129.test.mjs
+test/bench-sides-1129.test.mjs
 test/bind-copy-preview-only.test.mjs
 test/bind-email-rejected-email-not-claimed.test.mjs
 test/bind-midcall-facility-mask.test.mjs
