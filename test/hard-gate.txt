@@ -204,6 +204,7 @@ test/core-soft-defaults.test.mjs
 test/core-summary-headline.test.mjs
 test/country-scope-e2e.test.mjs
 test/country-scope-geography.test.mjs
+test/county-ttp-grid-history-1128.test.mjs
 test/coverage-counts-not-masked.test.mjs
 test/coverage-gap-log-only.test.mjs
 test/cross-domain-answer-1117.test.mjs

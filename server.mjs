@@ -90,6 +90,8 @@ import { WINDSURF_PERSIST_FILE } from './lib/windsurf-config-where.mjs';
 import { AGENT_DEMAND_TOOL, AGENT_DEMAND_PATH, AGENT_DEMAND_DESCRIPTION, agentDemandEnabled, agentDemandPayload } from './lib/agent-demand.mjs';
 import { buildHandoff, handoffEnabled, coreHandoffOn as _coreHandoffOn, planLooksWalled, boundPlaces, stripHandoffIfPointered } from './lib/handoff.mjs';
 import { buildIntentAnswer, attachIntentRelay } from './lib/intent-answers.mjs';
+import { maskCountyTtp as _maskCountyTtp } from './lib/county-ttp.mjs';
+import { capHistoryRows as _capHistoryRows, gridHistoryAsk as _gridHistoryAsk, gridHistorySequence as _gridHistorySequence } from './lib/grid-history.mjs';
 import { buildGridRanking, gridRankingGuideLine, topQueueIso, intentNamesNonUsRegion } from './lib/grid-ranking.mjs';
 import { PLAN_CALLER_IP_HEADER, mintPlanCallerIpToken, consumePlanCallerIpToken } from './lib/plan-caller-ip.mjs';
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
@@ -23310,6 +23312,20 @@ export const _PLAN_CLASSES = [
     coverage_notes: 'The mix is the hour\'s generation (EIA-930 hourly), not installed nameplate capacity. A split state reads its primary grid and the answer names the split.',
   },
   {
+    // Grok stay-ahead 2026-11-28 item 9 (lib/grid-history.mjs): "PJM peak demand by month for the last two years",
+    // "ERCOT demand trend since 2024". A series over time of a named grid reads get_grid_data with start / end /
+    // resample (EIA-930 history). Scored only in _planQuery's entity overrides; "right now" stays the live reading.
+    id: 'grid_history', recipe: null,
+    patterns: [],
+    rationale: 'A question over time is answered with the series: get_grid_data with start, end and resample reads EIA-930 history for a US ISO or EIA balancing authority, one row per hour, day or month, with its EIA series id and as_of.',
+    sequence: (d) => _gridHistorySequence(_mixGrids(d, _STATE_ISO_META), d.__historyText || ''),
+    alternatives: [
+      { tool: 'get_grid_intelligence', when: 'You want headroom and time to power for the grid, not its history.',
+        rejected_because: 'The question asked for a series over time.' },
+    ],
+    coverage_notes: 'EIA-930 history from 2019 (hourly demand and generation by fuel, and EIA\'s daily totals). Peaks come from hourly values; hourly rows roll up to days and months in UTC, EIA\'s daily rows use the grid\'s local day. Non-US grids answer their live reading only.',
+  },
+  {
     // 5.35 (gap 7): a natural-gas price ask ("Henry Hub", "$/MMBtu", "gas prices", DCGI) reads the gas index. It read
     // the electricity rate (get_energy_prices 13.04 cents/kWh) and never get_gas_index. Scored in _planQuery.
     id: 'gas_price', recipe: null,
@@ -24332,6 +24348,7 @@ export const _CLASS_WHY_LIVE = {
   dc_capacity: 'requires_facility_registry_data',
   siting_search: 'requires_current_market_scoring',
   generation_mix: 'requires_live_grid_telemetry',
+  grid_history: 'requires_live_grid_telemetry',
   gas_price: 'requires_current_market_pricing',
   named_campus: 'requires_facility_registry_data',
   project_list: 'requires_facility_registry_data',
@@ -26315,6 +26332,7 @@ export function _planSuppressNullGridSteps(executed, fullByEntry) {
       let p = (fullByEntry && fullByEntry.get && fullByEntry.get(e)) || e.result;
       if (typeof p === 'string') { try { p = JSON.parse(p); } catch (_e) { continue; } }
       if (!p || typeof p !== 'object' || p.error) continue;
+      if (p._entity === 'grid_history') continue;   // a series (lib/grid-history.mjs), not a live reading
       if (_gridReadingOf(p) || marked(p) || marked(p.metrics)) continue;
       const g = String((e.args && e.args.iso) || p.iso || 'This grid');
       e.status = 'no_data';
@@ -28010,9 +28028,9 @@ export function _planQuery(intent, context) {
     const best = (except) => { let b = null; for (const s of scored) if (!except.includes(s.cls.id) && (!b || s.score > b.score)) b = s; return b; };
     const win = (id, why) => { const w = scored.find((s) => s.cls.id === id); if (!w) return; const b = best([id]); w.score = Math.max(b ? b.score : 0, 2) + 1.5; w.hits = [why]; };
     const zero = (id) => { const z = scored.find((s) => s.cls.id === id); if (z) { z.score = 0; z.hits = []; } };
-    const top0 = best(['generation_mix', 'gas_price', 'named_campus']);
+    const top0 = best(['generation_mix', 'gas_price', 'named_campus', 'grid_history']);
     const coloTop = !!top0 && (top0.cls.id === 'colocation' || top0.cls.id === 'pricing_out_of_scope') && top0.score > 0;
-    zero('generation_mix'); zero('gas_price'); zero('named_campus');
+    zero('generation_mix'); zero('gas_price'); zero('named_campus'); zero('grid_history');
     const campus = coloTop ? null : _namedCampus(text);
     // Grok stay-ahead 2026-11-28 item 2: a list-of-projects ask (lib/named-rows-lead.mjs), after the named campus.
     const plist = (!campus && !coloTop && _namedRowsLeadOn()) ? _projectListAsk(text) : null;
@@ -28021,6 +28039,10 @@ export function _planQuery(intent, context) {
       d.__campus = campus; win('named_campus', 'a named campus (' + campus.name + ')');
     } else if (plist && (!top0 || top0.score <= 0 || ['capacity_search', 'dc_capacity', 'facility_search', 'market_outlook', 'market_ranking', 'siting_search', 'deals_ma', 'site_analysis', 'power_timeline'].includes(top0.cls.id))) {
       d.__projectList = plist; win('project_list', 'a list-of-projects ask');
+    } else if (!coloTop && _gridHistoryAsk(text) && _mixGrids(d, _STATE_ISO_META).length
+        && (!top0 || top0.score <= 0 || ['grid_headroom', 'interconnection_queue', 'power_timeline', 'generation_mix', 'price', 'iso_comparison'].includes(top0.cls.id))) {
+      d.__historyText = text;
+      win('grid_history', 'a grid series over time');
     } else if (!coloTop && _generationMixAsk(text)) {
       win('generation_mix', 'a generation / fuel mix ask');
     } else if (!coloTop && _gasPriceAsk(text) && (!top0 || top0.score <= 0 || ['price', 'grid_headroom', 'market_comparison', 'dc_capacity', 'facility_search'].includes(top0.cls.id))) {
@@ -28060,7 +28082,7 @@ export function _planQuery(intent, context) {
       if (siteHunt) { const k0 = _permittingAsk(text); if (k0) d.__siteHuntPermit = k0; }
       const kind = (userPt || addrScreen || siteHunt) ? null : _permittingAsk(text);
       let b = null; for (const s of scored) if (s !== pz && (!b || s.score > b.score)) b = s;
-      const held = !!b && b.score > 0 && ['air_permits', 'incentives_tax', 'colocation', 'pricing_out_of_scope', 'named_campus', 'generation_mix', 'gas_price'].includes(b.cls.id);
+      const held = !!b && b.score > 0 && ['air_permits', 'incentives_tax', 'colocation', 'pricing_out_of_scope', 'named_campus', 'generation_mix', 'gas_price', 'grid_history'].includes(b.cls.id);
       const open = !b || b.score <= 0 || ['facility_search', 'dc_capacity', 'market_outlook', 'market_ranking', 'site_analysis', 'deals_ma'].includes(b.cls.id);
       if (kind === 'strong' ? !held : (kind === 'weak' && open && !held)) {
         pz.score = Math.max(b ? b.score : 0, 2) + 1.5;
@@ -28089,7 +28111,7 @@ export function _planQuery(intent, context) {
     // Fiber 1124 (Grok Brain note 2026-11-24, 10b): an internet-exchange / peering / carrier-hotel ask with no colocation-space
     // wording (space, price, availability, kW) is a fiber ask; the colocation plan no longer holds it.
     const ixAsk = _fiberIxAsk(text);
-    const held = !!top0 && top0.score > 0 && ['colocation', 'pricing_out_of_scope', 'generation_mix', 'gas_price', 'named_campus'].includes(top0.cls.id)
+    const held = !!top0 && top0.score > 0 && ['colocation', 'pricing_out_of_scope', 'generation_mix', 'gas_price', 'named_campus', 'grid_history'].includes(top0.cls.id)
       && !(ixAsk && top0.cls.id === 'colocation');
     const open = (ids) => !top0 || top0.score <= 0 || ids.includes(top0.cls.id);
     const kind = held ? null : _fiberKind(text, d);
@@ -38489,6 +38511,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // its `_<f>_in_pro` marker (renamed `_<f>_withheld` on the way out), as project_name and queue_id do.
       let _rq = await callAPI('/api/v1/interconnection-queue/refined', a);
       if (!(await _callerSeesHeldIsoIdentity())) _rq = _withholdHeldIsoIdentity(_rq);   // MISO / SPP identity hold
+      // Grok stay-ahead 2026-11-28 item 8 (lib/county-ttp.mjs): the county time_to_power block arrives whole over
+      // X-Internal-Key; below full access its months and order are withheld, as estimated_ttp_months is.
+      { const _tc = getCtx() || {}; _rq = _maskCountyTtp(_rq, _isPaidDepthTier(_tc.tier) || _tc.kff_full_depth === true); }
       const data = _markLockedRowFields(_rq, ['results']);
       const sc = (data && typeof data === 'object' && !Array.isArray(data)) ? data : { data };
       let _ig = null; try { _ig = getCtx()._params_not_applied; } catch (_) { _ig = null; }
@@ -39187,9 +39212,37 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
   trackedTool(srv, 'get_grid_data', 'Use this when the user asks for live electricity grid data (power demand, fuel mix) for one grid: the 7 US ISOs (PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE), TVA, BPA, 40+ US utility balancing authorities (e.g. AZPS, SOCO, DUK, FPL, or a city: PHOENIX, ATLANTA), Canada (IESO, AESO, HYDROQUEBEC), Great Britain (NGESO), any ENTSO-E bidding zone (EU_DE_LU, EU_FR, EU_NL ...), Taiwan (TAIPOWER), Japan (OCCTO), South Korea (KEPCO-KR), Brazil (ONS), Australia (AEMO) or Singapore (EMA). US ISOs and EIA regions return EIA hourly fuel mix, demand and the 24h curve; other grids return each feed\'s newest reading per metric, each with its own timestamp. For PJM it also returns installed_capacity_mw: EIA-860M installed generating capacity (net summer MW of operating generators for the report month in installed_capacity_mw_period). That is not PJM committed capacity, which is listed in licence_withheld with no value. Raw telemetry for one grid; do NOT use for power-availability, time-to-power or interconnection-queue analysis (use get_grid_intelligence), nor for retail/gas pricing (use get_energy_prices). To rank many grids at once use get_grid_scoreboard.',
     { iso: S.describe('Grid code (required): a US ISO (ERCOT, PJM, MISO, CAISO, SPP, NYISO, ISONE), TVA, BPA, a utility BA or city (AZPS, PHOENIX), or a non-US grid (IESO, AESO, HYDROQUEBEC, NGESO, EU_DE_LU, TAIPOWER, OCCTO, KEPCO-KR, ONS, AEMO, EMA)'),
       metric: S.describe('Optional metric focus, e.g. fuel_mix, demand, demand_curve'),
-      period: S.describe('Optional time window for the metric, e.g. 24h') },
+      period: S.describe('Optional time window for the metric, e.g. 24h'),
+      start: S.describe('History: first day, YYYY-MM-DD (or YYYY-MM). Setting start, end or resample returns an EIA-930 series instead of the live reading (US ISOs and EIA balancing authorities)'),
+      end: S.describe('History: last day, YYYY-MM-DD (default today)'),
+      resample: z.enum(['hour', 'day', 'month']).optional().describe('History: one row per hour, day or month'),
+      agg: z.enum(['max', 'mean', 'min', 'sum']).optional().describe('History: what each row holds. max = peak demand (from hourly values), mean = average MW, sum = MWh. Default mean; a fuel mix sums MWh by day or month') },
     async (a) => {
       a = _foldIsoArg(a);
+      // Grok stay-ahead 2026-11-28 item 9 (lib/grid-history.mjs): start / end / resample read EIA-930 history from
+      // /api/v1/grid/history/<region> (dchub-backend routes/grid_history.py) for the US ISOs and EIA balancing
+      // authorities. The backend serves this server every row; below full access the newest rows only, said plainly.
+      if (a.start || a.end || a.resample) {
+        const _hraw = String(a.iso || 'pjm');
+        if (_gridRoute(_hraw) === 'latest') {
+          const out = { ok: false, _entity: 'error', error: 'history_not_covered',
+            detail: `History (start/end/resample) covers the US ISOs and EIA-930 balancing authorities; ${_hraw.toUpperCase()} answers its live reading only. Call get_grid_data without start, end or resample.` };
+          return { content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out, isError: true };
+        }
+        const _hm = /mix|fuel|generation/i.test(String(a.metric || '')) ? 'fuel_mix' : 'demand';
+        const _hq = { metric: _hm, resample: a.resample || 'day', agg: a.agg || (_hm === 'fuel_mix' ? 'sum' : 'mean') };
+        if (a.start) _hq.start = a.start;
+        if (a.end) _hq.end = a.end;
+        const _hc = getCtx() || {};
+        const _full = _isPaidDepthTier(_hc.tier) || _hc.kff_full_depth === true;
+        // A capped caller is served the newest rows only, so the backend reads only their window from EIA
+        // (preview=1: at most two pages on the shared EIA key, whatever span was asked).
+        if (!_full) _hq.preview = '1';
+        let _h = await callAPI(`/api/v1/grid/history/${encodeURIComponent(_hraw.toLowerCase())}`, _hq, { timeout: 45000 });
+        _h = _capHistoryRows(_h, _full);
+        const hsc = (_h && typeof _h === 'object' && !Array.isArray(_h)) ? _h : { data: _h };
+        return { content: [{ type: 'text', text: JSON.stringify(_h) }], structuredContent: hsc };
+      }
       // 2026-06-07 (Devin QA): /api/v1/grid/status has no iso-aware handler, so it
       // returned the same default (CO, lat 39.74) for EVERY iso. Repoint to the real
       // iso-aware endpoint /api/v1/grid/intelligence/<iso> (path param). Keep
