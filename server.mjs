@@ -1472,6 +1472,12 @@ export function _paywallArmFor(c) {
   } catch (_) { return null; }
 }
 // True when this caller gets the new contract (not off, not the control arm).
+// The retry hint keeps its origin/main wording ('after purchase retry the same call.') where that output is frozen:
+// Grok's G3 arm (always on this contract) and the /mcp/chatgpt seat under review. Every other arm reads the neutral
+// RETRY_HINT (copy rules, owner 2026-11-28).
+export function _legacyRetryHint(c, arm) {
+  try { return arm === 'grok' || !!_chatgptFrozenSeat(c); } catch (_) { return true; }
+}
 function _paywallContractOn(c) {
   const arm = _paywallArmFor(c === undefined ? getCtx() : c);
   return !!arm && arm !== 'v1';
@@ -1565,7 +1571,7 @@ function _paywallContractStepInner(result, name) {
     const offer = missed ? missed.rung : _paywallOffer(name, c);
     return _applyPaywallContract(result, name, {
       arm, offer, relayUrl: _pcTagUrl(url, arm), missed,
-      legacyRetry: _chatgptFrozenSeat(c),   // /mcp/chatgpt keeps its frozen retry-hint wording
+      legacyRetry: _legacyRetryHint(c, arm),
       // platform collapses Claude Desktop, Code and claude.ai to 'claude'; the raw
       // clientInfo name tells claude.ai (hosted) apart.
       hosted: _pcHosted((c.platform || '') + ' ' + (c.client_name_raw || '')),
