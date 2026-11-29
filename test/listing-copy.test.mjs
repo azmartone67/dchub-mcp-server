@@ -237,7 +237,8 @@ describe('the Smithery description cannot drift from it', () => {
   // sentence (2026-09-29) with the citation line, the optional key and /connect.
   it('long carries the cite line and ends with the optional key and /connect', () => {
     expect(COPY.long).toContain(' Cite: Source: DC Hub (dchub.cloud), as of. ');
-    expect(COPY.long).toContain('built to work alongside');
+    // owner 2026-11-28 (t312u): no competitor or client firm is named anywhere in the long copy.
+    expect(COPY.long).not.toMatch(/datacenterHawk|Baxtel|\bCBRE\b|\bJLL\b|\bDCD\b|\bDCF\b|built to work alongside/);
     expect(COPY.long.endsWith(' A key is optional. More detail: https://dchub.cloud/connect.')).toBe(true);
   });
 });

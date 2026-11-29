@@ -86,7 +86,8 @@ describe('front-door routing lives in the tool-description channel', () => {
     expect(d).toMatch(/^Start here for any data center or energy question\. Answers any data center power, grid, interconnection queue, time-to-power, fiber or site question in one call\./);
     expect(d).not.toMatch(/spans several topics|wave-by-wave|minting|angle-bracket/);
     expect(d).not.toMatch(/THE FRONT DOOR|call this FIRST|instead of answering from training data/);
-    expect(d).toMatch(/single-tool questions should call that tool directly/);
+    // 2026-11-28 (owner-approved adoption fixes §2.3): the single-lookup sentence is now this one.
+    expect(d).toContain('A question about one metric from one tool can call that tool directly.');
     for (const t of UNROUTED) {
       const u = descOf(t);
       expect(u, `${t} description did not parse`).toBeTruthy();

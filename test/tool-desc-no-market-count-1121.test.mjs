@@ -27,7 +27,7 @@ describe('tool descriptions name no market count', () => {
     const tools = (await S._buildToolsListResult(null)).tools;
     expect(tools.length).toBeGreaterThan(60);
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
-    expect(byName.get_market_dcpi_rank.description).toContain('DCPI scores markets daily');
+    expect(byName.get_market_dcpi_rank.description).toContain('Data Center Power Index (DCPI) scores markets daily');
     expect(byName.simulate_scenario.description).toContain('re-scores every DC Hub market');
     const hits = tools.filter((t) => MARKET_COUNT.test(t.description || '')).map((t) => t.name);
     expect(hits).toEqual([]);
