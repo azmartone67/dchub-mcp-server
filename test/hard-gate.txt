@@ -63,6 +63,7 @@ test/backend-breaker-keyed-handshake.test.mjs
 test/band-matches-verdict.test.mjs
 test/bench-figure-as-of-1129.test.mjs
 test/bench-grounded-1129.test.mjs
+test/bench-grounded-new-1129.test.mjs
 test/bench-names-place-1129.test.mjs
 test/bench-routing-1129.test.mjs
 test/bench-sides-1129.test.mjs
