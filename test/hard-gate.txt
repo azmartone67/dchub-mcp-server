@@ -65,6 +65,7 @@ test/bench-figure-as-of-1129.test.mjs
 test/bench-grounded-1129.test.mjs
 test/bench-grounded-new-1129.test.mjs
 test/bench-names-place-1129.test.mjs
+test/bench-no-contradiction-1129.test.mjs
 test/bench-routing-1129.test.mjs
 test/bench-sides-1129.test.mjs
 test/bench-x04-metros-1129.test.mjs
