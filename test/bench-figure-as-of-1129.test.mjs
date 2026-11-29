@@ -28,6 +28,11 @@ describe('datedHead', () => {
     expect(datedHead(h, '2026-11-20', 'where in Dallas can I site 300 MW and how fast can I get power')).toBe(h);
     expect(datedHead(h, '2026-11-20', '')).toContain('(as of 2026-11-20).');
   });
+  it('an abbreviation is not a sentence end', () => {
+    expect(datedHead('St. Louis: 12 facilities tracked. Next.', '2026-11-28')).toBe('St. Louis: 12 facilities tracked (as of 2026-11-28). Next.');
+    expect(datedHead('The U.S. market tracks 5,400 facilities.', '2026-11-28')).toBe('The U.S. market tracks 5,400 facilities (as of 2026-11-28).');
+    expect(datedHead('Dallas vs. Phoenix: 367 and 246 facilities.', '2026-11-28')).toBe('Dallas vs. Phoenix: 367 and 246 facilities (as of 2026-11-28).');
+  });
   it('a decimal point is not a sentence end', () => {
     expect(datedHead('PJM retail 12.68 cents/kWh. Next.', '2026-11-28')).toBe('PJM retail 12.68 cents/kWh (as of 2026-11-28). Next.');
   });
