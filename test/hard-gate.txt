@@ -62,6 +62,7 @@ test/b2-analyze-site-keyless-headline.test.mjs
 test/backend-breaker-keyed-handshake.test.mjs
 test/band-matches-verdict.test.mjs
 test/bench-c05-grounded-1129.test.mjs
+test/bench-capacity-grid-1129b.test.mjs
 test/bench-energy-x01-1129.test.mjs
 test/bench-figure-as-of-1129.test.mjs
 test/bench-grounded-1129.test.mjs
