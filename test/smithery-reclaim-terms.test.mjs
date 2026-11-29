@@ -82,8 +82,10 @@ function pyList(name) {
 // names no ISO and no "electricity"; PJM, ERCOT, CAISO, MISO and electricity
 // join the owner-dropped set. Any OTHER RECLAIM term dropped still fails, and
 // re-adding one of these fails until it is removed from this list.
-const DROPPED_BY_OWNER_0928 = ['natural gas', 'hyperscale',
-  'PJM', 'ERCOT', 'CAISO', 'MISO', 'electricity'];
+// owner 2026-11-28 (t312u): the rank-copy long names electricity and natural gas again,
+// so both leave the dropped set and are fenced.
+const DROPPED_BY_OWNER_0928 = ['hyperscale',
+  'PJM', 'ERCOT', 'CAISO', 'MISO'];
 
 describe('smithery canonical description keeps the terms we reclaim with it', () => {
   // owner 2026-11-26 capabilities messaging: sentence 1 is the orchestration

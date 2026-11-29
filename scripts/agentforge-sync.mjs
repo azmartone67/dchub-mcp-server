@@ -52,7 +52,7 @@ const ORIGIN = (process.env.DCHUB_ORIGIN || 'https://dchub.cloud').replace(/\/+$
 export const SELF_TAG = 'dchub-agentforge-sync-probe';
 const SELF_UA = `${SELF_TAG}/1.0 (+https://github.com/azmartone67/dchub-mcp-server)`;
 
-export const LISTING_NAME = 'DC Hub';
+export const LISTING_NAME = 'DC Hub: Data Center, Energy & Power Grid Intelligence';
 // AgentForge categories (GET /api/v1/docs): "data" is the form's Data & Analytics.
 export const CATEGORY = 'data';
 export const TAGS = ['data-center', 'datacenter', 'colocation', 'site-selection', 'power-grid', 'energy', 'electricity', 'natural-gas', 'interconnection-queue', 'fiber', 'infrastructure', 'gis', 'capacity', 'gas', 'interconnection'];
@@ -67,7 +67,7 @@ export function buildListing(copy, tools) {
   if (!Array.isArray(tools) || !tools.length) throw new Error('live tools/list returned no tools');
   return {
     name: LISTING_NAME,
-    description: copy.short,
+    description: copy.agentforge_short || copy.short,
     long_description: copy.long,
     category: CATEGORY,
     endpoint_url: MCP_URL,

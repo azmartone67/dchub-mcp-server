@@ -79,15 +79,19 @@ const GAS = FACTS.numbers.gas_pipelines;       // e.g. "33k" — no canon home y
 // so a synthetic sentence is now prose drift (rewritten whole by --fix) and no
 // longer exercises the per-quantity heal. Build the line from the committed
 // description instead and substitute only the quantities under test.
-const REAL_DESC = JSON.parse(read('smithery.yaml').match(/^description:[ \t]*(.+)$/m)[1]);
+// owner 2026-11-28 (t312u): smithery.yaml's description is count-free now, so this suite no longer
+// has figures to swap there. The same heal covers every COVERAGE file; the fixture is a prose line in
+// one of them (llms-install.md), written whole into the sandbox, naming the three asset nouns.
+const TARGET = 'llms-install.md';
+const REAL_DESC = 'Coverage: 133,000+ substations, 33,000 gas pipeline segments and 58,000 fiber routes, each dated.';
 const swap = (txt, noun, value) => {
   const rx = new RegExp(String.raw`\d{1,3}(?:,\d{3})*k?\+?(?= ${noun})`);
   if (!rx.test(txt)) throw new Error(`fixture is vacuous: no figure before "${noun}" in the committed description`);
   return txt.replace(rx, value);
 };
 const descLine = (fiber, gas = commas(qty(GAS))) =>
-  `description: ${JSON.stringify(swap(swap(swap(REAL_DESC,
-    'substations', `${commas(qty(SUBSTATIONS))}+`), 'gas pipeline segments', gas), 'fiber routes', fiber))}\n`;
+  `${swap(swap(swap(REAL_DESC,
+    'substations', `${commas(qty(SUBSTATIONS))}+`), 'gas pipeline segments', gas), 'fiber routes', fiber)}\n`;
 
 let box;
 // box.write() takes a path it can prove is inside the sandbox copy; every write
@@ -114,33 +118,33 @@ afterAll(() => box?.cleanup?.());
 describe('the registry-facing loop scans asset quantities', () => {
   it('reports a fiber-route count that differs in VALUE', () => {
     const wrong = commas(qty(FIBER) + 6000);          // the 64,000-vs-58k shape
-    w('smithery.yaml', descLine(wrong));
+    w(TARGET, descLine(wrong));
     const { out } = runScript();
     expect(out, 'a registry-ingested asset count drifted and the scan stayed green')
-      .toMatch(/smithery\.yaml:.*fiber-route count/);
+      .toMatch(/llms-install\.md:.*fiber-route count/);
     expect(out).toContain(wrong);
   });
 
   it('heals it, keeping the published notation', () => {
-    w('smithery.yaml', descLine(commas(qty(FIBER) + 6000)));
+    w(TARGET, descLine(commas(qty(FIBER) + 6000)));
     runScript(['--fix']);
-    const healed = boxRead('smithery.yaml');
+    const healed = boxRead(TARGET);
     expect(healed).toContain(`${commas(qty(FIBER))} fiber routes`);
     // comma prose must not acquire the snapshot's "k" form
     expect(healed).not.toContain(`${FIBER} fiber routes`);
   });
 
   it('keeps a trailing "+" when the copy had one', () => {
-    w('smithery.yaml', descLine(`${commas(qty(FIBER) + 6000)}+`));
+    w(TARGET, descLine(`${commas(qty(FIBER) + 6000)}+`));
     runScript(['--fix']);
-    expect(boxRead('smithery.yaml'))
+    expect(boxRead(TARGET))
       .toContain(`${commas(qty(FIBER))}+ fiber routes`);
   });
 
   it('keeps k-form when the copy was in k-form', () => {
-    w('smithery.yaml', descLine(`${qty(FIBER) / 1000 + 6}k`));
+    w(TARGET, descLine(`${qty(FIBER) / 1000 + 6}k`));
     runScript(['--fix']);
-    expect(boxRead('smithery.yaml'))
+    expect(boxRead(TARGET))
       .toContain(`${FIBER} fiber routes`);
   });
 });
@@ -148,18 +152,18 @@ describe('the registry-facing loop scans asset quantities', () => {
 describe('notation is not drift', () => {
   it('a same-value literal in the other notation is neither reported nor rewritten', () => {
     const line = descLine(commas(qty(FIBER)), commas(qty(GAS)));  // "33,000" vs canon "33k"
-    w('smithery.yaml', line);
+    w(TARGET, line);
     const { out } = runScript();
     expect(out).not.toMatch(/gas-pipeline count/);
     runScript(['--fix']);
-    expect(boxRead('smithery.yaml'),
+    expect(boxRead(TARGET),
       'a notation difference was rewritten as if it were a stale number')
       .toBe(line);
   });
 
   it('control — a genuinely wrong gas figure in that same slot IS caught', () => {
-    w('smithery.yaml', descLine(commas(qty(FIBER)), commas(qty(GAS) - 2000)));
-    expect(runScript().out).toMatch(/smithery\.yaml:.*gas-pipeline count/);
+    w(TARGET, descLine(commas(qty(FIBER)), commas(qty(GAS) - 2000)));
+    expect(runScript().out).toMatch(/llms-install\.md:.*gas-pipeline count/);
   });
 });
 
@@ -179,16 +183,16 @@ describe('substations are ruled once, not twice', () => {
       .not.toBe(qty(SUBSTATIONS));
     w('canonical/canon_phrases.json',
       `${JSON.stringify({ ...snap, substations: bumped }, null, 2)}\n`);
-    // smithery.yaml keeps the PRE-bump figure, so the canon owner can only be
+    // the fixture keeps the PRE-bump figure, so the canon owner can only be
     // seen winning if --fix actually rewrites it. Seeded with the bumped value
     // (as this test once was), "canon won" held with the registry-copy
     // substation rule deleted outright — mutation-tested 2026-09-23.
-    w('smithery.yaml', descLine(commas(qty(FIBER))));
+    w(TARGET, descLine(commas(qty(FIBER))));
 
     runScript(['--fix']);
-    const once = boxRead('smithery.yaml');
+    const once = boxRead(TARGET);
     runScript(['--fix']);
-    expect(boxRead('smithery.yaml'), 'two rules are fighting over one noun — --fix oscillates')
+    expect(boxRead(TARGET), 'two rules are fighting over one noun — --fix oscillates')
       .toBe(once);
     // and the canon_phrases owner is the one that won
     expect(once).toContain(`${bumped} substations`);
@@ -210,7 +214,7 @@ describe('the controls above can fail', () => {
     expect(mutated, 'the mutation did not land').not.toBe(src);
 
     const wrong = commas(qty(FIBER) + 6000);
-    w('smithery.yaml', descLine(wrong));
+    w(TARGET, descLine(wrong));
     w(SCRIPT, mutated);
     const { out } = runScript();
     w(SCRIPT, src);                      // restore before anything else runs
