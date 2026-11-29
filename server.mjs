@@ -28870,12 +28870,14 @@ export function _frontDeskStep(result, name, c = getCtx()) {
 }
 // ── Fix 1: the keyless answer-first tier (owner 2026-11-28, lib/keyless-answer-first.mjs). DCHUB_KEYLESS_ANSWER_FIRST,
 // default OFF: c._kafSeat is never set, no fetch is made and nothing below changes a byte of today's answer.
-// A call the tier serves is not a wall: it stays out of the relay readout, the paid-hit counter, the claim mint and the
-// offer audiences, the same exclusion /mcp/claude arrivals get (lib/claude-directory.mjs, unchanged).
+// A call whose response WAS replaced by the answer-first result is not a wall: from that point on it stays out of the
+// relay readout, the paid-hit counter, the claim mint and the offer audiences (the same exclusion /mcp/claude arrivals
+// get, lib/claude-directory.mjs, unchanged). A seated call that still gets a wall keeps every one of them.
 function _excludedFromRelayReadout(c) {
   if (_excludedFromRelayReadoutBase(c)) return true;
-  return !!(c && typeof c === 'object' && c._kafSeat && _KAF.kafServes(c._kafSeat));
+  return !!(c && typeof c === 'object' && c._kafServed === true);
 }
+export const _kafExcludedForTest = (c) => _excludedFromRelayReadout(c);
 // null = today's path; else { mode, arm, identity }. Eligibility is keylessCallerSeat's (bare /mcp only, no bot, no
 // self-test caller, a usable caller IP); QA callers are seated in every stage, and only they in the 'qa' stage.
 export function _kafSeatFor(name, c, env = process.env) {
@@ -28890,35 +28892,43 @@ export function _kafSeatFor(name, c, env = process.env) {
     identity: (x) => _MX.identityOf(x),
   });
 }
-// The published facts this call may quote (dchub-backend /api/v1/answer-first/facts), cached 10 minutes per query.
-// A failed read is null, and the call keeps today's answer.
+// The published facts this call may quote (dchub-backend /api/v1/answer-first/facts), cached 10 minutes per query. A
+// failed read is null (the call keeps today's answer) and is itself remembered for KAF_FACTS_FAIL_TTL_MS, so an outage
+// costs one bounded wait per query per replica, not one per call.
 const _kafFactsMemo = new Map();
+export const KAF_FACTS_FAIL_TTL_MS = 60000;
 export async function _kafFacts(q, now = Date.now()) {
   const key = JSON.stringify(q || {});
   const hit = _kafFactsMemo.get(key);
-  if (hit && now - hit.at < 600000) return hit.val;
+  if (hit && hit.val && now - hit.at < 600000) return hit.val;
+  if (hit && !hit.val && now - hit.at < KAF_FACTS_FAIL_TTL_MS) return null;
+  let val = null;
   try {
     const d = await callAPI(_KAF.KAF_FACTS_PATH, q || {}, { timeout: 4000, serverView: true });
-    if (d && typeof d === 'object' && !Array.isArray(d) && d.ok === true) {
-      if (_kafFactsMemo.size > 500) _kafFactsMemo.clear();
-      _kafFactsMemo.set(key, { at: now, val: d });
-      return d;
-    }
+    if (d && typeof d === 'object' && !Array.isArray(d) && d.ok === true) val = d;
   } catch (_) { /* today's answer stands */ }
-  return hit ? hit.val : null;
+  if (_kafFactsMemo.size > 500) _kafFactsMemo.delete(_kafFactsMemo.keys().next().value);
+  if (val) { _kafFactsMemo.set(key, { at: now, val }); return val; }
+  if (hit && hit.val) { _kafFactsMemo.set(key, { at: hit.at, val: hit.val }); return hit.val; }   // last good beats none
+  _kafFactsMemo.set(key, { at: now, val: null });
+  return null;
 }
 export const _kafFactsMemoForTest = _kafFactsMemo;
-// This call's held / parked rows: the arm on params (both arms), and on a served answer the answer-first status in place
-// of the wall status; its parked quota_wall_hit is dropped (an answer is not a wall). A row already sent keeps its own.
-function _kafTagRows(c, name, { status = null, arm }) {
+// Intention to treat: EVERY seated call's held / parked rows carry the arm, in both arms, whatever the answer was; the
+// arm goes FIRST in params so the writer's params clip can never drop it. The answer-first (or repeat_served) status
+// replaces the wall status only on a call whose response was actually replaced, and only then is its parked
+// quota_wall_hit dropped (an answer is not a wall). A row already sent keeps its own.
+export function _kafTagRows(c, name, { status = null, arm }) {
   try {
+    const F = _KAF.KAF_ARM_FIELD;
     for (const [list, field] of [[c._heldTrackRows, 'row'], [c._pendingWallTracks, 'payload']]) {
       if (!Array.isArray(list)) continue;
       for (const e of list) {
         const row = e && !e.sent ? e[field] : null;
         if (!row || row.tool !== name) continue;
         const p = (row.params && typeof row.params === 'object' && !Array.isArray(row.params)) ? row.params : {};
-        e[field] = { ...row, ...(status && row.status !== 'error' ? { status } : {}), params: { ...p, [_KAF.KAF_ARM_FIELD]: arm } };
+        const { [F]: _old, ...rest } = p;
+        e[field] = { ...row, ...(status && row.status !== 'error' ? { status } : {}), params: { [F]: arm, ...rest } };
       }
     }
     if (status && Array.isArray(c._pendingWallHits)) {
@@ -28928,55 +28938,42 @@ function _kafTagRows(c, name, { status = null, arm }) {
     }
   } catch (_) { /* telemetry never touches a response */ }
 }
-// The repeat-served call's own row (the tool did not run, so no other row exists for it).
-function _kafRepeatRow(c, name, args, seat) {
-  try {
-    _trackRowSend(c, {
-      timestamp: new Date().toISOString(), tool: name,
-      params: { ...paramsForTrack(args, c.session_id, name), [_KAF.KAF_ARM_FIELD]: seat.arm },
-      platform: c.platform || 'unknown', client_name: c.client_name_raw || c.platform || null, api_key: null,
-      tier: c.tier || 'free', session_id: c.session_id || null, status: _KAF.KAF_REPEAT_STATUS, duration_ms: 0,
-      referer: c.referer || null, user_agent: c.user_agent || null, ip_address: c.client_ip || null, source: c.source || null,
-      ...(_isQaCaller(c) ? { is_qa: true } : {}),
-    });
-  } catch (_) { /* telemetry never touches a response */ }
-}
-// Entry: seat the call and serve a repeat from the cache. Returns the cached result, or null to run the call.
-// The published facts are read HERE, before the call runs: a served seat leaves the relay / claim / paid-hit lanes
-// (_excludedFromRelayReadout), so a call whose facts cannot be read is unseated and keeps today's path whole.
-export async function _kafEnter(c, name, args) {
-  if (!_KAF.kafOn()) return null;
+// Entry: seat the call (the arm is fixed here, before anything runs). Nothing is served from here: a repeat is answered
+// only after the gate has run (_keylessAnswerFirstStep), so a blocked or hard-walled caller never gets one.
+export function _kafEnter(c, name, args) {
   try {
     const seat = _kafSeatFor(name, c);
     c._kafSeat = seat ? { ...seat, tool: name } : undefined;
-    c._kafRepeatKey = undefined;
-    c._kafFacts = undefined;
-    if (!seat || !_KAF.kafServes(seat)) return null;
-    const q = _KAF.factsQuery(name, args);
-    const F = q ? await _kafFacts(q) : null;
-    if (!F) { c._kafSeat = undefined; return null; }
-    c._kafFacts = F;
-    const k = _KAF.repeatKey(seat.identity, name, args);
-    c._kafRepeatKey = k || undefined;
-    const hit = _KAF.repeatHit(k);
-    if (hit) { _kafRepeatRow(c, name, args, seat); return hit; }
-  } catch (_) { /* today's path */ }
-  return null;
+    c._kafServed = false;
+    c._kafServedStatus = undefined;
+  } catch (_) { c._kafSeat = undefined; }
 }
-// Exit: the LAST rewrite of the result. The holdout keeps today's answer (its row carries the arm); a served preview
-// becomes the answer-first result when the published facts answer it; anything else is returned as it came.
+// Exit (finally, before the rows flush): the arm on every seated call; the served status only when served.
+export function _kafFinish(c, name) {
+  const seat = c && c._kafSeat;
+  if (!seat || seat.tool !== name) return;
+  _kafTagRows(c, name, { status: c._kafServed === true ? c._kafServedStatus : null, arm: seat.arm });
+}
+// The LAST rewrite of the result before the held-DCPI link step. The holdout keeps today's answer; a served preview the
+// gate let through becomes the answer-first result when the published facts answer it (a repeat past the daily limit
+// is answered from the cache); anything else is returned as it came.
 export async function _keylessAnswerFirstStep(result, name, args, c) {
   try {
     const seat = c && c._kafSeat;
-    if (!seat || seat.tool !== name) return result;
-    if (!_KAF.kafServes(seat)) { _kafTagRows(c, name, { arm: seat.arm }); return result; }
+    if (!seat || seat.tool !== name || !_KAF.kafServes(seat)) return result;
     if (!_KAF.replaceable(name, result, c._wallStatus)) return result;
-    const F = c._kafFacts;
+    const k = _KAF.repeatKey(seat.identity, name, args);
+    const hit = _KAF.repeatHit(k);
+    if (hit) { c._kafServed = true; c._kafServedStatus = _KAF.KAF_REPEAT_STATUS; return hit; }
+    const q = _KAF.factsQuery(name, args);
+    if (!q) return result;
+    const F = await _kafFacts(q);
     if (!F) return result;
     const out = _KAF.answerFirstResult(name, args, result, F);
     if (!out) return result;
-    _kafTagRows(c, name, { status: _KAF.KAF_STATUS, arm: seat.arm });
-    if (c._kafRepeatKey) _KAF.repeatStore(c._kafRepeatKey, out);
+    c._kafServed = true;
+    c._kafServedStatus = _KAF.KAF_STATUS;
+    _KAF.repeatStore(k, out);
     return out;
   } catch (_) { return result; }
 }
@@ -28996,9 +28993,8 @@ function _sourceLineCb(name, fn) {
     const ownScrub = c.profile === DIRECTORY_PROFILE || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE;
     let _final;
     try {
-      // Fix 1 (DCHUB_KEYLESS_ANSWER_FIRST, default OFF): a repeat of the same answered call is served from the cache.
-      const _kafRepeat = _KAF.kafOn() ? await _kafEnter(c, name, args) : null;
-      if (_kafRepeat) { _final = _kafRepeat; return _final; }
+      // Fix 1 (DCHUB_KEYLESS_ANSWER_FIRST, default OFF): the call's arm is fixed before anything runs.
+      if (_KAF.kafOn()) _kafEnter(c, name, args);
       const _done = planFreeFieldsStep(leanResponseStep(_sourceLineStep(await _wallOuterStep(fn, args, extra, name, { deferRow: true }), name, args), name,
         { skip: leanSkip }), name, { skip: !!c.loopback_step, ownScrub });
       // Brain block 2026-10-28 (item 4): every data answer names the next call (lib/next-call.mjs), in block 0's
@@ -29155,6 +29151,7 @@ function _sourceLineCb(name, fn) {
       if (_aqMarksOn()) _aqMarkHeldRows(c, name, _aqMarks(name, _final, { startedAt: _aqT0 }));
       // Change 5: the call row of the answer that carried the feedback line says so (params._feedback_ask = 1, asks shown).
       if (c && c._feedbackAskShown === name) _FA.markHeldRowsAsked(c, name);
+      if (c && c._kafSeat) _kafFinish(c, name);   // Fix 1: the arm on every seated call (flag OFF: never set)
       _flushTrackRows(c, name, _final);
     }
   };

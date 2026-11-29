@@ -84,7 +84,7 @@ describe('D) flag off: byte-identical to origin/main', () => {
   it('the step returns the very same result object when the call is not seated', async () => {
     const r = { content: [{ type: 'text', text: 'x' }] };
     expect(await S._keylessAnswerFirstStep(r, 'get_grid_intelligence', { iso: 'PJM' }, {})).toBe(r);
-    expect(await S._kafEnter({}, 'get_grid_intelligence', { iso: 'PJM' })).toBeNull();
+    expect(S._kafEnter({}, 'get_grid_intelligence', { iso: 'PJM' })).toBeUndefined();
   });
 });
 
@@ -166,16 +166,56 @@ describe('A/B/C) publish parity on every served answer', () => {
     const r = await served('get_grid_intelligence', QA, { iso: 'MISO' });
     expect(r.structuredContent.answer).toBeUndefined();
   });
-  it('the facts endpoint missing: the call is unseated before it runs (relay, claim and paid-hit lanes as today)', async () => {
+  it('B2/B3) facts endpoint down: the treatment call keeps its wall AND its relay lanes, and its row still carries the arm', async () => {
     process.env[K.KAF_FLAG] = 'all';
-    const c = keyless(QA);
-    facts = null;
-    expect(await S._kafEnter(c, 'get_grid_intelligence', { iso: 'NYISO' })).toBeNull();
-    expect(c._kafSeat).toBeUndefined();
-    facts = H.FACTS; S._kafFactsMemoForTest.clear();
-    const c2 = keyless(QA);
-    expect(await S._kafEnter(c2, 'get_grid_intelligence', { iso: 'NYISO' })).toBeNull();
-    expect(c2._kafSeat).toMatchObject({ arm: 'qa', tool: 'get_grid_intelligence' });
+    facts = null; log.track.length = 0;
+    const c = keyless({ client_ip: '198.18.120.4' });
+    const r = await H.callTool(S, TOOLS, 'get_grid_intelligence', { iso: 'NYISO' }, c);
+    await settle();
+    expect(r.structuredContent.answer).toBeUndefined();
+    const row = log.track.find((x) => x.tool === 'get_grid_intelligence' && x.ip_address === '198.18.120.4');
+    expect(row.params[K.KAF_ARM_FIELD]).toBe('treatment');          // intention to treat: tagged though not served
+    expect(Object.keys(row.params)[0]).toBe(K.KAF_ARM_FIELD);       // first, so the params clip cannot drop it
+    expect(row.status).not.toBe(K.KAF_STATUS);
+  });
+  it('B3) exclusion from the relay / claim / paid-hit lanes follows the replaced response, not the seat', async () => {
+    process.env[K.KAF_FLAG] = 'all';
+    const seated = { ...keyless(), _kafSeat: { arm: 'treatment', tool: 'get_grid_intelligence' } };
+    expect(S._kafExcludedForTest(seated)).toBe(false);              // a seat alone (a wall may still follow) is not excluded
+    const r = { isError: true, content: [{ type: 'text', text: 'wall' }], structuredContent: { preview_is_partial: true, iso: 'PJM' } };
+    seated._kafSeat = { ...S._kafSeatFor('get_grid_intelligence', seated), tool: 'get_grid_intelligence' };
+    const out = await S._keylessAnswerFirstStep(r, 'get_grid_intelligence', { iso: 'PJM' }, seated);
+    expect(out.structuredContent.answer).toBeTruthy();
+    expect(S._kafExcludedForTest(seated)).toBe(true);
+    const walled = { ...keyless(), _wallStatus: 'anon_hard_wall' };
+    walled._kafSeat = { ...S._kafSeatFor('get_grid_intelligence', walled), tool: 'get_grid_intelligence' };
+    expect(await S._keylessAnswerFirstStep(r, 'get_grid_intelligence', { iso: 'PJM' }, walled)).toBe(r);
+    expect(S._kafExcludedForTest(walled)).toBe(false);
+  });
+  it('B2) holdout and treatment rows are tagged in both arms whether or not an answer was built', async () => {
+    process.env[K.KAF_FLAG] = 'holdout';
+    const tIp = ipIn('treatment', '198.18.121'); const hIp = ipIn('holdout', '198.18.122');
+    for (const f of [null, H.FACTS]) {
+      facts = f; S._kafFactsMemoForTest.clear(); log.track.length = 0;
+      await H.callTool(S, TOOLS, 'rank_markets', { criteria: 'ai_ready' }, keyless({ client_ip: tIp }));
+      await H.callTool(S, TOOLS, 'rank_markets', { criteria: 'ai_ready' }, keyless({ client_ip: hIp }));
+      await settle();
+      const rows = log.track.filter((x) => x.tool === 'rank_markets');
+      expect(rows.find((x) => x.ip_address === tIp).params[K.KAF_ARM_FIELD], String(!!f)).toBe('treatment');
+      expect(rows.find((x) => x.ip_address === hIp).params[K.KAF_ARM_FIELD], String(!!f)).toBe('holdout');
+      expect(rows.find((x) => x.ip_address === tIp).status === K.KAF_STATUS, String(!!f)).toBe(!!f);
+    }
+  });
+  it('a failed facts read is remembered briefly: an outage costs one wait per query, not one per call', async () => {
+    process.env[K.KAF_FLAG] = 'all';
+    facts = null; S._kafFactsMemoForTest.clear();
+    const q = { iso: 'CAISO' };
+    log.urls.length = 0;
+    expect(await S._kafFacts(q)).toBeNull();
+    expect(await S._kafFacts(q)).toBeNull();
+    expect(log.urls.filter((u) => u.startsWith(K.KAF_FACTS_PATH)).length).toBe(1);
+    facts = H.FACTS;
+    expect(await S._kafFacts(q, Date.now() + S.KAF_FACTS_FAIL_TTL_MS + 1)).toBeTruthy();
   });
 });
 
@@ -250,7 +290,7 @@ describe('stages, arms, rows and the repeat cache', () => {
       expect(d[k], k).toMatch(/DCHUB_API_KEY is optional/);
     }
   });
-  it('repeat cache: past the limit the same call is served from the cache, logged repeat_served, the tool not re-run', async () => {
+  it('repeat cache: past the limit the same call is answered from the cache after the gate, logged repeat_served', async () => {
     process.env[K.KAF_FLAG] = 'qa'; process.env[K.KAF_REPEAT_ENV] = '2';
     const s = keyless({ ...QA, client_ip: '198.18.99.9' });
     const call = () => H.callTool(S, TOOLS, 'get_grid_intelligence', { iso: 'NYISO' }, { ...s });
@@ -259,9 +299,9 @@ describe('stages, arms, rows and the repeat cache', () => {
     const r3 = await call();
     await settle();
     expect(texts(r3)).toEqual(texts(r1));
-    expect(log.urls.some((u) => u.startsWith('/api/v1/grid/intelligence/'))).toBe(false);
     const rows = log.track.filter((x) => x.tool === 'get_grid_intelligence');
     expect(rows.map((x) => x.status)).toEqual([K.KAF_REPEAT_STATUS]);
+    expect(rows[0].params[K.KAF_ARM_FIELD]).toBe('qa');
     expect(K.kafRepeatLimit({})).toBe(K.KAF_REPEAT_DEFAULT);
     expect(K.kafRepeatLimit({ [K.KAF_REPEAT_ENV]: '0' })).toBe(K.KAF_REPEAT_DEFAULT);
   });
@@ -272,6 +312,58 @@ describe('stages, arms, rows and the repeat cache', () => {
     expect(K.replaceable('get_grid_intelligence', partial, 'trial_used')).toBe(true);
     expect(K.replaceable('get_grid_intelligence', { isError: true, structuredContent: { error: 'x' } }, 'ok')).toBe(false);
     expect(K.replaceable('get_grid_intelligence', { structuredContent: { ok: true } }, 'ok')).toBe(false);
+  });
+  it('repeat cache: a blocked or hard-walled caller is never served a repeat (the gate runs first)', async () => {
+    process.env[K.KAF_FLAG] = 'all'; process.env[K.KAF_REPEAT_ENV] = '1';
+    const base = keyless({ client_ip: '198.18.123.5' });
+    const seat = { ...S._kafSeatFor('get_grid_intelligence', base), tool: 'get_grid_intelligence' };
+    const r = { isError: true, content: [{ type: 'text', text: 'wall' }], structuredContent: { preview_is_partial: true } };
+    const ok1 = await S._keylessAnswerFirstStep(r, 'get_grid_intelligence', { iso: 'PJM' }, { ...base, _kafSeat: seat });
+    expect(ok1.structuredContent.answer).toBeTruthy();                 // cached now, and the limit is 1
+    for (const st of ['blocked_scraper', 'anon_hard_wall']) {
+      const blocked = { ...base, _kafSeat: seat, _wallStatus: st };
+      expect(await S._keylessAnswerFirstStep(r, 'get_grid_intelligence', { iso: 'PJM' }, blocked), st).toBe(r);
+      expect(blocked._kafServed, st).not.toBe(true);
+    }
+    const again = { ...base, _kafSeat: seat };
+    await S._keylessAnswerFirstStep(r, 'get_grid_intelligence', { iso: 'PJM' }, again);
+    expect(again._kafServedStatus).toBe(K.KAF_REPEAT_STATUS);
+  });
+  it('repeat cache is an LRU with an entry cap; an oversized result is counted, never stored', () => {
+    K._repeatResetForTest();
+    const small = { content: [{ type: 'text', text: 'x' }] };
+    const keys = Array.from({ length: K.KAF_REPEAT_MAX_ENTRIES + 5 }, (_, i) => K.repeatKey('ip-lru', 't', { i }));
+    K.repeatStore(keys[0], small);
+    for (const k of keys.slice(1)) { K.repeatHit(keys[0]); K.repeatStore(k, small); }   // keys[0] stays recently used
+    expect(K._repeatSizeForTest()).toBe(K.KAF_REPEAT_MAX_ENTRIES);
+    expect(K._repeatHasForTest(keys[0])).toBe(true);
+    expect(K._repeatHasForTest(keys[1])).toBe(false);                   // the least recently used went first
+    const big = { content: [{ type: 'text', text: 'y'.repeat(K.KAF_REPEAT_MAX_RESULT_BYTES + 10) }] };
+    const kb = K.repeatKey('ip-big', 't', {});
+    K.repeatStore(kb, big);
+    expect(K.repeatHit(kb, { [K.KAF_REPEAT_ENV]: '1' })).toBeNull();
+    expect(K.repeatHit(kb, { [K.KAF_REPEAT_ENV]: '1' })).toBeNull();
+  });
+  it('B1) a keyless plan with an answer keeps every step and LEADS with the parity headline; only a plan with no answer is replaced', () => {
+    const plan = { content: [{ type: 'text', text: 'ERCOT large-load interconnection: 474 GW queued; fiber and water below.' },
+      { type: 'text', text: '{"executed":[1,2,3]}' }, { type: 'text', text: 'Cite as: DC Hub' }],
+      structuredContent: { ok: true, intent: 'how soon can a 100 MW load get power in ERCOT, with fiber and water risk',
+        executed: [{ tool: 'get_grid_intelligence' }, { tool: 'get_fiber_intel' }, { tool: 'get_water_risk' }], answer_guide: 'DATED.' } };
+    const args = { intent: plan.structuredContent.intent };
+    expect(K.replaceable('execute_plan', plan, 'ok')).toBe(true);
+    const out = K.answerFirstResult('execute_plan', args, plan, H.FACTS);
+    expect(out.content.length).toBe(plan.content.length + 2);
+    expect(out.content.slice(2)).toEqual(plan.content);                // every block kept, in order
+    expect(out.content[0].text).toMatch(/ERCOT/);
+    expect(out.content[1].text).toMatch(/^Source: DC Hub \(dchub\.cloud\), as of \d{4}-\d{2}-\d{2}$/);
+    expect(out.structuredContent.executed).toEqual(plan.structuredContent.executed);
+    expect(out.structuredContent.answer_guide).toBe('DATED.');
+    expect(out.structuredContent.answer.facts.length).toBeGreaterThan(0);
+    expect(out.structuredContent.answer_first.mode).toBe('lead');
+    const nodata = { content: [{ type: 'text', text: 'x' }], structuredContent: { ok: true, answer_guide: 'NO DATA: no step returned data in this run.' } };
+    expect(K.planHasNoAnswer(nodata)).toBe(true);
+    expect(K.answerFirstResult('execute_plan', args, nodata, H.FACTS).structuredContent.answer_first.mode).toBe('answer');
+    expect(K.planHasNoAnswer(plan)).toBe(false);
   });
   it('rank_markets criteria the DCPI table does not answer keep today\'s path', () => {
     expect(K.factsQuery('rank_markets', { criteria: 'cheapest_power' })).toBeNull();
