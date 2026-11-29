@@ -1312,6 +1312,33 @@
           "description": "Optional time window for the metric, e.g. 24h",
           "type": "string"
         },
+        "start": {
+          "description": "History: first day, YYYY-MM-DD (or YYYY-MM). Setting start, end or resample returns an EIA-930 series instead of the live reading (US ISOs and EIA balancing authorities)",
+          "type": "string"
+        },
+        "end": {
+          "description": "History: last day, YYYY-MM-DD (default today)",
+          "type": "string"
+        },
+        "resample": {
+          "description": "History: one row per hour, day or month",
+          "type": "string",
+          "enum": [
+            "hour",
+            "day",
+            "month"
+          ]
+        },
+        "agg": {
+          "description": "History: what each row holds. max = peak demand (from hourly values), mean = average MW, sum = MWh. Default mean; a fuel mix sums MWh by day or month",
+          "type": "string",
+          "enum": [
+            "max",
+            "mean",
+            "min",
+            "sum"
+          ]
+        },
         "mpp_pay": {
           "description": "Per-call payment quote (Stripe MPP): true returns a signed payment challenge instead of the preview; no money moves. Set it only after your human has explicitly approved paying for this call.",
           "type": "boolean"
