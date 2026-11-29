@@ -179,7 +179,7 @@ import { unboundKeyLine as _unboundKeyLine, claudePlatformLine as _claudePlatfor
 import { CLAUDE_PATH, CLAUDE_PROFILE, CLAUDE_SOURCE, MUSE_PATH, MUSE_SOURCE, CLAUDE_PRM, CLAUDE_RESOURCE, isClaudeTool as _isClaudeTool,
          installClaudeResponseFilter as _installClaudeFilter, claudeToolsList as _claudeToolsList,
          applyClaudeArgDefaults as _applyClaudeArgDefaults,
-         excludedFromRelayReadout as _excludedFromRelayReadout,
+         excludedFromRelayReadout as _excludedFromRelayReadoutBase,
          claudePromptListing as _claudePromptListing, claudePromptText as _claudePromptText,
          CLAUDE_INVALID_TOKEN_CHALLENGE, CLAUDE_INVALID_TOKEN_MESSAGE,
          claudeLazyAuthEligible as _claudeLazyAuthEligible,
@@ -341,6 +341,8 @@ import { parcelFallbackOn as _parcelFallbackOn, isParcelNotCovered as _isParcelN
 import { offersShown as _offersShown, offersShownOn as _offersShownOn, finalAskMark as _finalAskMark, askedForEmailInProse as _askedForEmailInProse } from './lib/offers-shown.mjs';
 import { LAND_SITE_TOOLS as _LAND_SITE_TOOLS, keylessEmailFirstOn as _keylessEmailFirstOn, quotaWallEventOn as _quotaWallEventOn, keylessTrialOfferOn as _keylessTrialOfferOn, realSession as _realSession, sessionIdentity as _sessionIdentity, withKeylessWallQuota as _withKeylessWallQuota, keylessCapEmailResult as _keylessCapEmailResult, keylessSoftCapEmailUpgrade as _keylessSoftCapEmailUpgrade, quotaWallEventBody as _quotaWallEventBody, markEmailAsk as _markEmailAsk, QUOTA_WALL_STATUSES as _QUOTA_WALL_STATUSES, capExitShown as _capExitShown, capWallIdentity as _capWallIdentity, wallAlertLineOn as _wallAlertLineOn, wallMarketSlug as _wallMarketSlug, WALL_MARKET_SLUG_RE as _WALL_MARKET_SLUG_RE } from './lib/keyless-wall.mjs';
 import { PACK_PRICE, PACK_NAME, PRO_NAME, PRO_PRICE } from './lib/wall-upgrade-offer.mjs';
+import { keylessCallerSeat as _kafCallerSeat } from './lib/keyless-full-trial.mjs';
+import * as _KAF from './lib/keyless-answer-first.mjs';   // Fix 1 keyless answer-first (DCHUB_KEYLESS_ANSWER_FIRST, default OFF)
 import { keylessFullTrialSeat as _kftSeatFor, keylessFullTrialCap as _keylessFullTrialCap, KEYLESS_FULL_TRIAL_STATUS, KEYLESS_FULL_TRIAL_ID_PREFIX, keylessSiteFullSeat as _ksfSeatFor, keylessSiteFullCap as _keylessSiteFullCap, isKeylessSiteRun as _isKeylessSiteRun, keylessSiteFullOn as _wfnSiteFullOn } from './lib/keyless-full-trial.mjs';
 import { stampServingGrid as _stampServingGrid } from './lib/state-queue-coverage.mjs';
 import { SITE_VERDICT_LABEL, marketVerdictFromRow as _marketVerdictFromRow, verdictContext as _verdictContext, withSiteScoreMarket as _withSiteScoreMarket } from './lib/site-verdict.mjs';
@@ -28866,6 +28868,114 @@ export function _frontDeskStep(result, name, c = getCtx()) {
     return out;
   } catch (_) { return result; }
 }
+// ── Fix 1: the keyless answer-first tier (owner 2026-11-28, lib/keyless-answer-first.mjs). DCHUB_KEYLESS_ANSWER_FIRST,
+// default OFF: c._kafSeat is never set, no fetch is made and nothing below changes a byte of today's answer.
+// A call the tier serves is not a wall: it stays out of the relay readout, the paid-hit counter, the claim mint and the
+// offer audiences, the same exclusion /mcp/claude arrivals get (lib/claude-directory.mjs, unchanged).
+function _excludedFromRelayReadout(c) {
+  if (_excludedFromRelayReadoutBase(c)) return true;
+  return !!(c && typeof c === 'object' && c._kafSeat && _KAF.kafServes(c._kafSeat));
+}
+// null = today's path; else { mode, arm, identity }. Eligibility is keylessCallerSeat's (bare /mcp only, no bot, no
+// self-test caller, a usable caller IP); QA callers are seated in every stage, and only they in the 'qa' stage.
+export function _kafSeatFor(name, c, env = process.env) {
+  if (!_KAF.kafOn(env)) return null;
+  return _KAF.kafSeat(name, c, {
+    env,
+    isQa: (x) => _isQaCaller(x) || x.qa_header === true,
+    excluded: (x) => _excludedFromRelayReadoutBase(x) || _pcIsGrok(x.platform) || x.legacy_wall_copy === true
+      || /chatgpt|openai/i.test(String(x.platform || '')) || _isCleanPlatform(),
+    eligible: (x) => _kafCallerSeat(x, { directoryProfile: DIRECTORY_PROFILE, allowedProfiles: [],
+      isQa: (y) => !!_selfTestTelemetryTag(y), isBot: isBotOrInternalCtxForSiteLane }),
+    identity: (x) => _MX.identityOf(x),
+  });
+}
+// The published facts this call may quote (dchub-backend /api/v1/answer-first/facts), cached 10 minutes per query.
+// A failed read is null, and the call keeps today's answer.
+const _kafFactsMemo = new Map();
+export async function _kafFacts(q, now = Date.now()) {
+  const key = JSON.stringify(q || {});
+  const hit = _kafFactsMemo.get(key);
+  if (hit && now - hit.at < 600000) return hit.val;
+  try {
+    const d = await callAPI(_KAF.KAF_FACTS_PATH, q || {}, { timeout: 4000, serverView: true });
+    if (d && typeof d === 'object' && !Array.isArray(d) && d.ok === true) {
+      if (_kafFactsMemo.size > 500) _kafFactsMemo.clear();
+      _kafFactsMemo.set(key, { at: now, val: d });
+      return d;
+    }
+  } catch (_) { /* today's answer stands */ }
+  return hit ? hit.val : null;
+}
+export const _kafFactsMemoForTest = _kafFactsMemo;
+// This call's held / parked rows: the arm on params (both arms), and on a served answer the answer-first status in place
+// of the wall status; its parked quota_wall_hit is dropped (an answer is not a wall). A row already sent keeps its own.
+function _kafTagRows(c, name, { status = null, arm }) {
+  try {
+    for (const [list, field] of [[c._heldTrackRows, 'row'], [c._pendingWallTracks, 'payload']]) {
+      if (!Array.isArray(list)) continue;
+      for (const e of list) {
+        const row = e && !e.sent ? e[field] : null;
+        if (!row || row.tool !== name) continue;
+        const p = (row.params && typeof row.params === 'object' && !Array.isArray(row.params)) ? row.params : {};
+        e[field] = { ...row, ...(status && row.status !== 'error' ? { status } : {}), params: { ...p, [_KAF.KAF_ARM_FIELD]: arm } };
+      }
+    }
+    if (status && Array.isArray(c._pendingWallHits)) {
+      for (const e of c._pendingWallHits) {
+        if (e && !e.sent && e.name === name) { e.sent = true; try { if (e.timer) clearTimeout(e.timer); } catch (_) { /* ignore */ } }
+      }
+    }
+  } catch (_) { /* telemetry never touches a response */ }
+}
+// The repeat-served call's own row (the tool did not run, so no other row exists for it).
+function _kafRepeatRow(c, name, args, seat) {
+  try {
+    _trackRowSend(c, {
+      timestamp: new Date().toISOString(), tool: name,
+      params: { ...paramsForTrack(args, c.session_id, name), [_KAF.KAF_ARM_FIELD]: seat.arm },
+      platform: c.platform || 'unknown', client_name: c.client_name_raw || c.platform || null, api_key: null,
+      tier: c.tier || 'free', session_id: c.session_id || null, status: _KAF.KAF_REPEAT_STATUS, duration_ms: 0,
+      referer: c.referer || null, user_agent: c.user_agent || null, ip_address: c.client_ip || null, source: c.source || null,
+      ...(_isQaCaller(c) ? { is_qa: true } : {}),
+    });
+  } catch (_) { /* telemetry never touches a response */ }
+}
+// Entry: seat the call and serve a repeat from the cache. Returns the cached result, or null to run the call.
+export function _kafEnter(c, name, args) {
+  if (!_KAF.kafOn()) return null;
+  try {
+    const seat = _kafSeatFor(name, c);
+    c._kafSeat = seat ? { ...seat, tool: name } : undefined;
+    c._kafRepeatKey = undefined;
+    if (!seat || !_KAF.kafServes(seat)) return null;
+    const k = _KAF.repeatKey(seat.identity, name, args);
+    c._kafRepeatKey = k || undefined;
+    const hit = _KAF.repeatHit(k);
+    if (hit) { _kafRepeatRow(c, name, args, seat); return hit; }
+  } catch (_) { /* today's path */ }
+  return null;
+}
+// Exit: the LAST rewrite of the result. The holdout keeps today's answer (its row carries the arm); a served preview
+// becomes the answer-first result when the published facts answer it; anything else is returned as it came.
+export async function _keylessAnswerFirstStep(result, name, args, c) {
+  try {
+    const seat = c && c._kafSeat;
+    if (!seat || seat.tool !== name) return result;
+    if (!_KAF.kafServes(seat)) { _kafTagRows(c, name, { arm: seat.arm }); return result; }
+    if (!_KAF.replaceable(name, result, c._wallStatus)) return result;
+    const q = _KAF.factsQuery(name, args);
+    if (!q) return result;
+    const F = await _kafFacts(q);
+    if (!F) return result;
+    const out = _KAF.answerFirstResult(name, args, result, F);
+    if (!out) return result;
+    _kafTagRows(c, name, { status: _KAF.KAF_STATUS, arm: seat.arm });
+    if (c._kafRepeatKey) _KAF.repeatStore(c._kafRepeatKey, out);
+    return out;
+  } catch (_) { return result; }
+}
+
 function _sourceLineCb(name, fn) {
   // QA B P1 (2026-10-19): the plan-free field names are the LAST rewrite of the result, outside
   // _flagUpstreamError (which stays the arrow's outermost call): lib/plan-free-fields.mjs.
@@ -28881,6 +28991,9 @@ function _sourceLineCb(name, fn) {
     const ownScrub = c.profile === DIRECTORY_PROFILE || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE;
     let _final;
     try {
+      // Fix 1 (DCHUB_KEYLESS_ANSWER_FIRST, default OFF): a repeat of the same answered call is served from the cache.
+      const _kafRepeat = _kafEnter(c, name, args);
+      if (_kafRepeat) { _final = _kafRepeat; return _final; }
       const _done = planFreeFieldsStep(leanResponseStep(_sourceLineStep(await _wallOuterStep(fn, args, extra, name, { deferRow: true }), name, args), name,
         { skip: leanSkip }), name, { skip: !!c.loopback_step, ownScrub });
       // Brain block 2026-10-28 (item 4): every data answer names the next call (lib/next-call.mjs), in block 0's
@@ -29020,6 +29133,8 @@ function _sourceLineCb(name, fn) {
       // the value-first lead, the withheld list and every link (lib/ranked-table-lead.mjs). After every copy rewrite.
       _final = _rankedTableLeadStep(_final, name, c);
       _final = _withHeldDcpiLinks(_final);
+      // Fix 1 (DCHUB_KEYLESS_ANSWER_FIRST, default OFF): the keyless answer-first result, LAST, so no step rewrites it.
+      _final = await _keylessAnswerFirstStep(_final, name, args, c);
       return _final;
     } finally {
       _licenceActivatedStep(name, c, _final);   // checkout-attribution section 3 (flag OFF: no-op)
@@ -29421,6 +29536,8 @@ function trackedTool(srv, name, description, schema, handler) {
   const _ov = _activeDescOverrides && _activeDescOverrides[name];
   // A3 rule: a description never promises what the gate does not serve.
   description = _descFollowsSwitches(name, description);
+  // Fix 1: the three access sentences of plan section 2.3, at stage 'all' only (lib/keyless-answer-first.mjs descriptionFor).
+  description = _KAF.descriptionFor(name, description);
   description = _withHygieneTail(name, description);
   // Agent outreach: ten topic front doors open with a routing line (lib/agent-outreach.mjs).
   // Directory profiles serve their own reviewed descriptions, so they never see it.

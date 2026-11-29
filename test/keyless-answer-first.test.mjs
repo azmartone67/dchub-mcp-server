@@ -1,0 +1,268 @@
+// keyless-answer-first.test.mjs — Fix 1, the keyless answer-first publish-parity tier (lib/keyless-answer-first.mjs,
+// DCHUB_KEYLESS_ANSWER_FIRST, default OFF).
+//
+//   D) flag off = byte for byte what origin/main serves (test/fixtures/kaf-flag-off-baseline.json was captured from
+//      origin/main by test/helpers/kaf-snapshot.mjs; that helper's normalizer only masks per-run tokens and clocks).
+//      Runs FIRST in this file, on a fresh server module, exactly as the capture did.
+//   A) every emitted fact has an as_of date;  B) no fact outside the parity list;  C) at most 10 rows.
+//   E) the frozen / review profiles (/mcp/chatgpt, /mcp/claude, /mcp/muse, /mcp/core) and Grok are never seated, and
+//      their answers do not move with the flag on.
+//   F) get_power_availability_timeline is not in the tier: keyless, flag on, it answers exactly as flag off.
+//   plus: block order and size targets, no bare null / "None", copy rules, stages qa / holdout / all, the holdout arm
+//   keeps today's answer, call rows carry the arm and the answer-first status, the repeat cache, and the descriptions.
+import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import * as K from '../lib/keyless-answer-first.mjs';
+import { armFor } from '../lib/monetization-experiments.mjs';
+import { createHash } from 'node:crypto';
+import * as H from './helpers/kaf-snapshot.mjs';
+
+const BASELINE = JSON.parse(readFileSync(new URL('./fixtures/kaf-flag-off-baseline.json', import.meta.url), 'utf8'));
+const log = { urls: [], track: [] };
+let S, TOOLS, restore;
+const ENV_KEYS = ['DCHUB_API_BASE', 'DCHUB_INTERNAL_KEY', 'DCHUB_QUOTA_HINT', K.KAF_FLAG, K.KAF_REPEAT_ENV];
+const prev = {};
+let facts = H.FACTS;
+
+beforeAll(async () => {
+  for (const k of ENV_KEYS) prev[k] = process.env[k];
+  process.env.DCHUB_INTERNAL_KEY = 'kaf-snapshot-key-not-real';
+  process.env.DCHUB_API_BASE = H.KAF_BASE;
+  process.env.DCHUB_QUOTA_HINT = '1';
+  delete process.env[K.KAF_FLAG];
+  restore = H.installFetch(log, null);
+  // the facts mock is swappable per test
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input && input.url ? input.url : input);
+    if (url.startsWith(H.KAF_BASE + K.KAF_FACTS_PATH)) {
+      log.urls.push(new URL(url).pathname + new URL(url).search);
+      return facts ? new Response(JSON.stringify(structuredClone(facts)), { status: 200, headers: { 'content-type': 'application/json' } })
+        : new Response('{"error":"not_found"}', { status: 404 });
+    }
+    return inner(input, init);
+  };
+  S = await import('../server.mjs');
+  TOOLS = S.createServer()._registeredTools;
+}, 60_000);
+afterAll(() => {
+  if (restore) restore();
+  for (const k of ENV_KEYS) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; }
+});
+afterEach(() => { delete process.env[K.KAF_FLAG]; delete process.env[K.KAF_REPEAT_ENV]; facts = H.FACTS; K._repeatResetForTest(); S._kafFactsMemoForTest.clear(); });
+
+const settle = () => new Promise((r) => setTimeout(r, 30));
+const texts = (r) => (r.content || []).map((b) => b.text || '');
+const bytes = (v) => Buffer.byteLength(typeof v === 'string' ? v : JSON.stringify(v), 'utf8');
+const ipArm = (ip) => armFor('ip-' + createHash('sha256').update(ip).digest('hex'), K.KAF_TEST);
+function ipIn(arm, base) { for (let i = 1; i < 250; i++) { const ip = `${base}.${i}`; if (ipArm(ip) === arm) return ip; } throw new Error('no ip'); }
+let n = 100;
+const keyless = (over = {}) => { n += 1; return H.seat(n, over); };
+const QA = { user_agent: 'cursor/1.0 dchub-qa-readonly' };
+const CASES = Object.fromEntries(H.CASES);
+
+describe('D) flag off: byte-identical to origin/main', () => {
+  it('the five tools, keyless and QA-marked, normalized, equal the origin/main capture', async () => {
+    // Same order and seats as the capture (fresh module, first calls of the process).
+    const snap = await H.snapshot(S, TOOLS);
+    const qa = await H.snapshot(S, TOOLS, { seatOver: QA, offset: 20 });
+    expect(snap).toEqual(BASELINE.keyless);
+    expect(qa).toEqual(BASELINE.qa);
+    expect(log.urls.some((u) => u.startsWith(K.KAF_FACTS_PATH)), 'no facts read with the flag off').toBe(false);
+  });
+  it('the five descriptions equal origin/main with the flag off, and with stages qa and holdout', () => {
+    expect(H.descriptions(S)).toEqual(BASELINE.descriptions);
+    for (const v of ['qa', 'holdout', '1', 'on', 'true']) {
+      process.env[K.KAF_FLAG] = v;
+      expect(H.descriptions(S), v).toEqual(BASELINE.descriptions);
+    }
+  });
+  it('unknown flag values are off', () => {
+    for (const v of ['', '1', 'on', 'true', 'yes', 'QAX', 'holdout50']) expect(K.kafMode({ [K.KAF_FLAG]: v }), v).toBe('off');
+    expect(K.kafMode({ [K.KAF_FLAG]: ' QA ' })).toBe('qa');
+  });
+  it('the step returns the very same result object when the call is not seated', async () => {
+    const r = { content: [{ type: 'text', text: 'x' }] };
+    expect(await S._keylessAnswerFirstStep(r, 'get_grid_intelligence', { iso: 'PJM' }, {})).toBe(r);
+    expect(S._kafEnter({}, 'get_grid_intelligence', { iso: 'PJM' })).toBeNull();
+  });
+});
+
+async function served(name, over = QA, args = CASES[name]) {
+  process.env[K.KAF_FLAG] = 'qa';
+  return H.callTool(S, TOOLS, name, args, keyless(over));
+}
+
+describe('A/B/C) publish parity on every served answer', () => {
+  for (const name of K.KAF_TOOLS) {
+    it(`${name}: facts dated, parity-only, <= 10 rows, sizes, block order, no null`, async () => {
+      const r = await served(name);
+      const a = r.structuredContent.answer;
+      expect(a, 'answer object').toBeTruthy();
+      expect(a.facts.length).toBeGreaterThan(0);
+      for (const f of a.facts) {
+        expect(f.as_of, f.name).toMatch(/^\d{4}-\d{2}-\d{2}$/);                       // A
+        expect(Object.keys(K.PARITY_FACTS), f.name).toContain(f.name);               // B
+        expect(f.source.startsWith('https://dchub.cloud/'), f.source).toBe(true);
+        expect(typeof f.value).toBe('number');
+      }
+      expect((a.rows || []).length).toBeLessThanOrEqual(K.KAF_MAX_ROWS);              // C
+      for (const row of a.rows || []) expect(row.as_of).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const t = texts(r);
+      expect(t[1]).toMatch(/^Source: DC Hub \(dchub\.cloud\), as of \d{4}-\d{2}-\d{2}$/);
+      expect(t[t.length - 1]).toBe(K.OFFER_LINE);
+      expect(t[0]).toBe(a.headline);
+      for (const x of t) expect(bytes(x)).toBeLessThanOrEqual(K.KAF_TEXT_BUDGET);
+      expect(bytes(r.structuredContent)).toBeLessThanOrEqual(K.KAF_SC_BUDGET);
+      const all = JSON.stringify(r);
+      expect(all).not.toMatch(/:null\b|\bNone\b/);
+      // copy rules
+      expect(t.join(' ')).not.toMatch(/\bfree\b|\$\d+\s*\/\s*mo|\b(Developer|Pro|Starter|Enterprise|Founding)\b|\b\d+ tools\b/);
+      if (/DCPI/.test(t[0])) expect(t[0].indexOf('Data Center Power Index (DCPI)')).toBe(t[0].indexOf('DCPI') - 'Data Center Power Index ('.length);
+      expect(a.cite_as).toBe(t[1]);
+      expect(a.parity_source.length).toBeGreaterThan(0);
+    });
+  }
+  it('the parity guard drops a fact that is not on the list, undated, or valueless', () => {
+    const ok = K.fact('dcpi_markets_build', 3, 'markets', '2026-11-28', 'x');
+    expect(K.parityOnly([ok, { ...ok, name: 'dcpi_excess_power_score' }, { ...ok, as_of: null }, { ...ok, value: null },
+      { ...ok, source: 'https://evil.example/x' }])).toEqual([ok]);
+    expect(K.fact('capacity_auction_price', 3, 'x', '2026-11-28', '')).toBeNull();
+    expect(K.fact('demand_mw', 3, 'MW', null, '')).toBeNull();
+  });
+  it('rank_markets: 12 published rows in, 10 out, and the rest is held back with its count', async () => {
+    const r = await served('rank_markets');
+    expect(r.structuredContent.answer.rows).toHaveLength(10);
+    expect(texts(r)[2]).toContain('markets beyond the top 10 (257)');
+  });
+  it('grid: the example sentence shape (demand, verdict split, ISO-level time to power, generation queue)', async () => {
+    const t = texts(await served('get_grid_intelligence'))[0];
+    expect(t).toBe("PJM demand 93,825 MW (EIA hour 2026-11-14 14:00 UTC). DC Hub's Data Center Power Index (DCPI) rates 62 of PJM's 63 markets AVOID and 1 CAUTION (2026-11-28). Typical time to power is about 50 months (ISO-level, filings-derived, not a promise for any site; 2026-11-28). Generation queue 373 GW (2026-11-28).");
+  });
+  it('queue: ERCOT generation total, DC Hub project rows, ERCOT large load with its date, ISO-level time to power', async () => {
+    const t = texts(await served('get_interconnection_queue'))[0];
+    expect(t).toContain('ERCOT queued generation 461.4 GW across 1,766 active DC Hub project rows (2026-10-31).');
+    expect(t).toContain('ERCOT reports about 474 GW of large load seeking interconnection (June 2026 data, about 90% data centers');
+    expect(t).toContain('Typical time to power about 33 months (ISO-level; 2026-11-28).');
+  });
+  it('energy: state industrial + commercial, footprint average, Henry Hub with its own date', async () => {
+    const t = texts(await served('get_energy_prices'))[0];
+    expect(t).toContain('Texas industrial electricity averaged 6.99 cents/kWh, commercial 8.96 in September 2026 (EIA monthly; not a data center tariff).');
+    expect(t).toContain('ERCOT-footprint all-sector average 7.71 cents/kWh (EIA, 2026-09-30).');
+    expect(t).toContain('Henry Hub gas spot $3.12/MMBtu (EIA daily, 2026-11-26).');
+  });
+  it('execute_plan "which ISO ..." with no geography: all seven ISOs from the published table', async () => {
+    const t = texts(await served('execute_plan'))[0];
+    expect(t).toMatch(/^Shortest typical time to power: SPP, about 24 months \(ISO-level, 2026-11-28\); then NYISO 31, ERCOT 33, MISO 34, ISO-NE 34, CAISO 40, PJM 50\./);
+  });
+  it('an unmeasured value is named with its reason, never left null', async () => {
+    facts = { ...H.FACTS, time_to_power: { rows: [] } };
+    const r = await served('get_grid_intelligence', QA, { iso: 'PJM' });
+    expect(r.structuredContent.answer.unmeasured.map((u) => u.name)).toContain('iso_typical_time_to_power_months');
+    expect(texts(r)[2]).toMatch(/Unmeasured here: iso typical time to power months \(no dated ISO-level figure for PJM was readable\)/);
+  });
+  it('the facts endpoint missing: today\'s answer stands (no answer object)', async () => {
+    facts = null;
+    const r = await served('get_grid_intelligence', QA, { iso: 'MISO' });
+    expect(r.structuredContent.answer).toBeUndefined();
+  });
+});
+
+describe('E/F) frozen profiles, Grok and the power timeline do not move', () => {
+  it('no seat on any profile, on Grok, on a clean platform, a loopback step or a keyed call', () => {
+    process.env[K.KAF_FLAG] = 'all';
+    const base = keyless(QA);
+    for (const over of [{ profile: 'chatgpt_directory' }, { profile: 'claude_directory' }, { profile: 'core_profile' }, { profile: 'grok' },
+      { platform: 'grok' }, { platform: 'chatgpt' }, { loopback_step: true }, { api_key: 'dch_x' }, { legacy_wall_copy: true }]) {
+      for (const t of K.KAF_TOOLS) expect(S._kafSeatFor(t, { ...base, ...over }), JSON.stringify(over) + t).toBeNull();
+    }
+    expect(S._kafSeatFor('get_grid_intelligence', base)).toMatchObject({ arm: 'qa' });
+  });
+  it('a /mcp/claude-profile call answers the same with the flag on as off', async () => {
+    const run = async (flag, i) => { if (flag) process.env[K.KAF_FLAG] = flag; else delete process.env[K.KAF_FLAG];
+      const r = await H.callTool(S, TOOLS, 'get_grid_intelligence', { iso: 'PJM' }, H.seat(400 + i, { ...QA, profile: 'claude_directory', session_id: 'sess-kaf-claude' }));
+      return H.normalize(r); };
+    expect(await run('all', 1)).toBe(await run(null, 1));
+  });
+  it('F) get_power_availability_timeline keyless: not in the tier, no year-1/2 MW figure, same answer flag on and off', async () => {
+    expect(K.KAF_TOOLS).not.toContain('get_power_availability_timeline');
+    const run = async (flag) => { if (flag) process.env[K.KAF_FLAG] = flag; else delete process.env[K.KAF_FLAG];
+      return H.normalize(await H.callTool(S, TOOLS, 'get_power_availability_timeline', { state: 'OH' }, H.seat(450, { session_id: 'sess-kaf-tl' }))); };
+    const off = await run(null); const on = await run('all');
+    expect(on).toBe(off);
+    expect(on).not.toMatch(/answer_first|"answer":/);
+    for (const k of ['get_refined_queue', 'get_pipeline', 'get_water_risk']) expect(K.KAF_TOOLS).not.toContain(k);
+  });
+});
+
+describe('stages, arms, rows and the repeat cache', () => {
+  it('qa stage: an ordinary keyless caller keeps today\'s answer', async () => {
+    process.env[K.KAF_FLAG] = 'qa';
+    const r = await H.callTool(S, TOOLS, 'get_grid_intelligence', { iso: 'PJM' }, keyless({ client_ip: '198.18.95.7' }));
+    expect(r.structuredContent.answer).toBeUndefined();
+  });
+  it('holdout stage: treatment is served and its row says keyless_answer_first; holdout keeps today\'s answer, row tagged', async () => {
+    process.env[K.KAF_FLAG] = 'holdout';
+    const tIp = ipIn('treatment', '198.18.96'); const hIp = ipIn('holdout', '198.18.97');
+    log.track.length = 0;
+    const rt = await H.callTool(S, TOOLS, 'get_interconnection_queue', { iso: 'ERCOT' }, keyless({ client_ip: tIp }));
+    const rh = await H.callTool(S, TOOLS, 'get_interconnection_queue', { iso: 'ERCOT' }, keyless({ client_ip: hIp }));
+    await settle();
+    expect(rt.structuredContent.answer).toBeTruthy();
+    expect(rh.structuredContent.answer).toBeUndefined();
+    const rows = log.track.filter((x) => x.tool === 'get_interconnection_queue');
+    const tr = rows.find((x) => x.ip_address === tIp); const hr = rows.find((x) => x.ip_address === hIp);
+    expect(tr.status).toBe(K.KAF_STATUS);
+    expect(tr.params[K.KAF_ARM_FIELD]).toBe('treatment');
+    expect(hr.status).not.toBe(K.KAF_STATUS);
+    expect(hr.params[K.KAF_ARM_FIELD]).toBe('holdout');
+  });
+  it('the holdout split is the shared 50/50 assignment', () => {
+    let t = 0; for (let i = 0; i < 2000; i++) if (armFor('ip-' + i, K.KAF_TEST) === 'treatment') t += 1;
+    expect(t).toBeGreaterThan(900); expect(t).toBeLessThan(1100);
+  });
+  it('all stage: every eligible keyless caller is served; descriptions switch to the plan section 2.3 text', () => {
+    process.env[K.KAF_FLAG] = 'all';
+    expect(S._kafSeatFor('rank_markets', keyless({ client_ip: ipIn('holdout', '198.18.98') }))).toMatchObject({ arm: 'treatment' });
+    const d = H.descriptions(S);
+    expect(d.get_grid_intelligence).toContain("Without a key you get a dated answer: current demand, the ISO's DCPI verdict split, its ISO-level typical time to power and its generation queue, each with as_of; detail rows are listed as held back. DCHUB_API_KEY is optional.");
+    expect(d.get_interconnection_queue).toContain(K.DESC_QUEUE_NEW);
+    expect(d.get_interconnection_queue).not.toContain(K.DESC_QUEUE_OLD);
+    expect(d.get_energy_prices).toContain(K.DESC_ENERGY_ADD);
+    expect(d.rank_markets).toBe(BASELINE.descriptions.rank_markets);
+    expect(d.execute_plan).toBe(BASELINE.descriptions.execute_plan);
+    for (const k of ['get_grid_intelligence', 'get_interconnection_queue', 'get_energy_prices']) {
+      expect(d[k]).not.toMatch(/\bfree\b/);
+      expect(d[k], k).toMatch(/DCHUB_API_KEY is optional/);
+    }
+  });
+  it('repeat cache: past the limit the same call is served from the cache, logged repeat_served, the tool not re-run', async () => {
+    process.env[K.KAF_FLAG] = 'qa'; process.env[K.KAF_REPEAT_ENV] = '2';
+    const s = keyless({ ...QA, client_ip: '198.18.99.9' });
+    const call = () => H.callTool(S, TOOLS, 'get_grid_intelligence', { iso: 'NYISO' }, { ...s });
+    const r1 = await call(); await call();
+    log.track.length = 0; log.urls.length = 0;
+    const r3 = await call();
+    await settle();
+    expect(texts(r3)).toEqual(texts(r1));
+    expect(log.urls.some((u) => u.startsWith('/api/v1/grid/intelligence/'))).toBe(false);
+    const rows = log.track.filter((x) => x.tool === 'get_grid_intelligence');
+    expect(rows.map((x) => x.status)).toEqual([K.KAF_REPEAT_STATUS]);
+    expect(K.kafRepeatLimit({})).toBe(K.KAF_REPEAT_DEFAULT);
+    expect(K.kafRepeatLimit({ [K.KAF_REPEAT_ENV]: '0' })).toBe(K.KAF_REPEAT_DEFAULT);
+  });
+  it('a cap that blocks (anon_hard_wall) or a full answer is never replaced', () => {
+    const partial = { isError: true, structuredContent: { preview_is_partial: true } };
+    expect(K.replaceable('get_grid_intelligence', partial, 'anon_hard_wall')).toBe(false);
+    expect(K.replaceable('get_grid_intelligence', partial, 'credits_full')).toBe(false);
+    expect(K.replaceable('get_grid_intelligence', partial, 'trial_used')).toBe(true);
+    expect(K.replaceable('get_grid_intelligence', { isError: true, structuredContent: { error: 'x' } }, 'ok')).toBe(false);
+    expect(K.replaceable('get_grid_intelligence', { structuredContent: { ok: true } }, 'ok')).toBe(false);
+  });
+  it('rank_markets criteria the DCPI table does not answer keep today\'s path', () => {
+    expect(K.factsQuery('rank_markets', { criteria: 'cheapest_power' })).toBeNull();
+    expect(K.factsQuery('execute_plan', { intent: 'tax incentives for data centers in Ohio' })).toBeNull();
+    expect(K.factsQuery('execute_plan', { intent: 'which ISO has the shortest time-to-power', state: 'TX' })).toBeNull();
+    expect(K.factsQuery('execute_plan', { intent: 'how soon can 100 MW get power in ERCOT' })).toEqual({ iso: 'ERCOT' });
+  });
+});
