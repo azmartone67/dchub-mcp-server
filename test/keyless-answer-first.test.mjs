@@ -342,6 +342,24 @@ describe('stages, arms, rows; no repeat cache', () => {
     expect(K.answerFirstResult('execute_plan', args, nodata, H.FACTS).structuredContent.answer_first.mode).toBe('answer');
     expect(K.planHasNoAnswer(plan)).toBe(false);
   });
+  it('B2) a plan whose own builder answered the ask (intent_answer kind + headline) keeps its lead; no parity lead over it', () => {
+    const fuelHead = 'PJM active interconnection queue by fuel, in requests (PJM queue file, as of 2026-11-29): Solar 446, Storage 351.';
+    const plan = { content: [{ type: 'text', text: fuelHead }, { type: 'text', text: '{"executed":[1,2]}' }],
+      structuredContent: { ok: true, intent: 'PJM interconnection queue by fuel', intent_class: 'interconnection_queue',
+        intent_answer: { kind: 'queue_by_fuel', headline: fuelHead }, executed: [{ tool: 'get_refined_queue' }], answer_guide: 'DATED.' } };
+    const args = { intent: plan.structuredContent.intent };
+    expect(K.factsQuery('execute_plan', args)).toEqual({ iso: 'PJM' });   // the facts DO answer the ISO, so only the new rule holds it back
+    expect(K.planHasOwnAnswer(plan)).toBe(true);
+    expect(K.answerFirstResult('execute_plan', args, plan, H.FACTS)).toBeNull();
+    // A generic plan (no kind, or a kind with no headline) still gets the parity lead.
+    for (const ia of [undefined, { headline: 'x' }, { kind: 'queue_by_fuel', headline: '' }]) {
+      const g = { ...plan, structuredContent: { ...plan.structuredContent, intent_answer: ia } };
+      expect(K.planHasOwnAnswer(g), JSON.stringify(ia)).toBe(false);
+      expect(K.answerFirstResult('execute_plan', args, g, H.FACTS).structuredContent.answer_first.mode, JSON.stringify(ia)).toBe('lead');
+    }
+    // Other tools are unaffected by an intent_answer key.
+    expect(K.planHasOwnAnswer({ structuredContent: {} })).toBe(false);
+  });
   it('rank_markets criteria the DCPI table does not answer keep today\'s path', () => {
     expect(K.factsQuery('rank_markets', { criteria: 'cheapest_power' })).toBeNull();
     expect(K.factsQuery('execute_plan', { intent: 'tax incentives for data centers in Ohio' })).toBeNull();
