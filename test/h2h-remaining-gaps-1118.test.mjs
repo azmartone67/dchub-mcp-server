@@ -115,9 +115,9 @@ describe('3 xd-a: 50 MW with power in 24 months', () => {
       ex(5, 'source_capacity', { min_mw: 50 }, { items: [] }),
     ], null);
     // 5.57 (Grok daily 2026-11-20 item 8): the asked queue GW now fits beside the firm supply, each finalist short.
-    expect(a.headline).toMatch(/Midland–Odessa TX \(ERCOT; firm 16,796 MW\)/);
-    expect(a.headline).toMatch(/Upper Peninsula MI \(MISO; firm 2,100 MW\)/);
-    expect(a.headline).toMatch(/Williston ND \(MISO; firm 640 MW\)/);
+    expect(a.headline).toMatch(/Midland–Odessa, Texas \(ERCOT; firm 16,796 MW\)/);
+    expect(a.headline).toMatch(/Upper Peninsula, Michigan \(MISO; firm 2,100 MW\)/);
+    expect(a.headline).toMatch(/Williston, North Dakota \(MISO; firm 640 MW\)/);
     expect(a.headline).toMatch(/Firm: EIA-860M state supply, as of 2026-09-30\./);
     expect(a.headline).toMatch(/Queue: ERCOT 461\.4 GW/);
     expect(a.headline).toMatch(/24-month cut not applied/);
