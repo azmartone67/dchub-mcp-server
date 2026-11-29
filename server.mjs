@@ -321,6 +321,8 @@ import { parcelGpsHint as _parcelGpsHint } from './lib/parcel-gps-hint.mjs';
 import { daedalmapWildfireHint as _daedalmapWildfireHint } from './lib/daedalmap-wildfire-hint.mjs';
 import { mapledgerHint as _mapledgerHint } from './lib/mapledger-hint.mjs';
 import { gridReadingOf as _gridReadingOf } from './lib/plan-step-facts.mjs';
+import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlySteps, namedRowsLeadOn as _namedRowsLeadOn, buildProjectListAnswer as _buildProjectListAnswer } from './lib/named-rows-lead.mjs';
+import { factsFromStep as _factsFromStepNR } from './lib/plan-step-facts.mjs';
 import { GENERATION_MIX_RE as _GENERATION_MIX_RE, generationMixAsk as _generationMixAsk, generationMixSequence as _generationMixSequence,
   mixGrids as _mixGrids, buildGenerationMixAnswer as _buildGenerationMixAnswer, marketSlugGuard as _marketSlugGuardFor, marketSlugProblem as _marketSlugProblem,
   entityIsos as _entityIsos, stateComparisonSequence as _stateComparisonSequence, namedCampus as _namedCampus,
@@ -23316,6 +23318,35 @@ export const _PLAN_CLASSES = [
     coverage_notes: 'A campus DC Hub does not hold by name returns no facility row; the pipeline and corpus reads still run.',
   },
   {
+    // Grok stay-ahead 2026-11-28, item 2 (lib/named-rows-lead.mjs): a list-of-projects question ("which data center
+    // projects over 500 MW are planned in Texas", "largest Virginia campuses under construction") is the construction
+    // pipeline, held to the place, stage and size floor it names, and the answer leads with the named rows. It routed
+    // to a siting read (a queue count) or to the capacity sides (counts). "Data center pipeline in Ohio" keeps
+    // dc_capacity, whose answer now names the rows too. Scored in _planQuery.
+    id: 'project_list', recipe: null,
+    patterns: [],
+    rationale: 'A question that asks which data-center projects exist is answered from the construction pipeline by name: each project with its company, stage, MW (or why it is not shown), source and date. A queue or facility count does not answer it.',
+    sequence: (d) => {
+      const ask = d.__projectList || {};
+      const st = _planStateScope(d);
+      const floor = ask.min_mw != null ? ask.min_mw : null;
+      return [{ step: 1, tool: 'get_pipeline', depends_on: [], estimated_calls: 1, project_list: true,
+        why: 'The named projects the question asks for'
+          + (ask.status === 'construction' ? ', under construction' : ask.status === 'announced' ? ', planned or announced' : '')
+          + (floor != null ? `, ${floor} MW or more${ask.floor_basis === 'largest' ? ' (the largest campuses; largest first)' : ' (largest first)'}` : '')
+          + (st ? `, in ${st}` : '') + ': each with company, stage, MW where served, source_url and as_of.',
+        args_hint: { ...(st ? { country: 'US', state: st } : {}), ...(ask.status ? { status: ask.status } : {}),
+          ...(floor != null ? { min_capacity_mw: floor } : {}), limit: 25 } }];
+    },
+    alternatives: [
+      { tool: 'get_refined_queue', when: 'You want generation interconnection requests, not data-center projects.',
+        rejected_because: 'The question asked for data-center projects by name; a queue request count is not one.' },
+      { tool: 'search_facilities', when: 'You want facilities already operating.',
+        rejected_because: 'The question asked about the pipeline (planned or under construction).' },
+    ],
+    coverage_notes: 'Rows are DC Hub\'s curated pipeline plus projects named in a linked article (their MW as the article states it, never summed with curated MW). DC Hub does not estimate MW: a row with no figure says so.',
+  },
+  {
     // 5.42 (Grok LAND head-to-head 2026-11-18, L3): moratoriums, land-use / zoning restrictions and data-center bills
     // (lib/permitting-answer.mjs). "Which US states, counties or cities have data center moratoriums ...?" matched no
     // class and ran discover_tools alone. Scored in _planQuery.
@@ -24281,6 +24312,7 @@ export const _CLASS_WHY_LIVE = {
   generation_mix: 'requires_live_grid_telemetry',
   gas_price: 'requires_current_market_pricing',
   named_campus: 'requires_facility_registry_data',
+  project_list: 'requires_facility_registry_data',
   subsea_cables: 'requires_current_infrastructure_layers',
   point_infrastructure: 'requires_current_infrastructure_layers',
   permitting: 'requires_current_statute_data',
@@ -27914,8 +27946,13 @@ export function _planQuery(intent, context) {
     const coloTop = !!top0 && (top0.cls.id === 'colocation' || top0.cls.id === 'pricing_out_of_scope') && top0.score > 0;
     zero('generation_mix'); zero('gas_price'); zero('named_campus');
     const campus = coloTop ? null : _namedCampus(text);
+    // Grok stay-ahead 2026-11-28 item 2: a list-of-projects ask (lib/named-rows-lead.mjs), after the named campus.
+    const plist = (!campus && !coloTop && _namedRowsLeadOn()) ? _projectListAsk(text) : null;
+    zero('project_list');
     if (campus && (!top0 || top0.score <= 0 || ['deals_ma', 'facility_search', 'dc_capacity', 'market_outlook', 'market_ranking', 'site_analysis'].includes(top0.cls.id))) {
       d.__campus = campus; win('named_campus', 'a named campus (' + campus.name + ')');
+    } else if (plist && (!top0 || top0.score <= 0 || ['capacity_search', 'dc_capacity', 'facility_search', 'market_outlook', 'market_ranking', 'siting_search', 'deals_ma', 'site_analysis', 'power_timeline'].includes(top0.cls.id))) {
+      d.__projectList = plist; win('project_list', 'a list-of-projects ask');
     } else if (!coloTop && _generationMixAsk(text)) {
       win('generation_mix', 'a generation / fuel mix ask');
     } else if (!coloTop && _gasPriceAsk(text) && (!top0 || top0.score <= 0 || ['price', 'grid_headroom', 'market_comparison', 'dc_capacity', 'facility_search'].includes(top0.cls.id))) {
@@ -28416,7 +28453,8 @@ export function _planQuery(intent, context) {
   } catch (_e) { /* routing must never throw */ }
   // 5.26: a town that is no tracked market reads its state (find_sites) instead of skipping.
   let _placeFb = null;
-  try { _placeFb = _planPlaceFallback(seq, text, d); } catch (_e) { _placeFb = null; }
+  // Grok stay-ahead 2026-11-28 item 2: a project list reads the pipeline only; "Largest" is not a town to search.
+  try { _placeFb = d.__projectList && top && top.cls.id === 'project_list' ? null : _planPlaceFallback(seq, text, d); } catch (_e) { _placeFb = null; }
   // 5.29: several named states and no market: each state is searched and the market steps read its candidates.
   let _multiFb = null;
   try { _multiFb = _placeFb ? null : _planMultiStateFallback(seq, d); } catch (_e) { _multiFb = null; }
@@ -35962,6 +36000,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         }
       }
       const sc = _planQuery(a && a.intent, a.context);
+      // Grok stay-ahead 2026-11-28 item 5: a keyless run carries no key-only step (list_saved_sites answered 401 and
+      // showed a failed step on "what changed this week"). lib/named-rows-lead.mjs dropKeyOnlySteps.
+      try { if (_namedRowsLeadOn()) _dropKeyOnlySteps(sc, !!(c && c.api_key), KEY_REQUIRED_TOOLS); } catch (_e) { /* never blocks the run */ }
       // 5.39: a capacity_grid plan names three markets and reads each one's grid twice (queue, headroom), so unless the
       // caller set them it runs three finalists and up to 8 steps (1 shortlist + 3 queues + 3 headroom + Capacity Source).
       if (sc.intent_class === 'capacity_grid') {
@@ -36571,6 +36612,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           // projects, and a data-center capacity ask with its operational and build sides (power context after them).
           || _buildNamedFacilityAnswer({ intent: sc.intent, intent_class: sc.intent_class,
             facility: _sig && _sig.__facName ? _sig.__facName : null }, executed, fullByEntry)
+          // Grok stay-ahead 2026-11-28 item 2: a list-of-projects ask leads with the named rows (lib/named-rows-lead.mjs).
+          || _buildProjectListAnswer({ intent: sc.intent, intent_class: sc.intent_class }, executed, fullByEntry,
+            { countFact: (p, args) => _factsFromStepNR('get_pipeline', p, args)[0] || null })
           || _buildPipelineStatusAnswer({ intent: sc.intent, intent_class: sc.intent_class,
             status: _sig && !(_sig.__facName) ? _sig.__pipelineStatus : null }, executed, fullByEntry)
           // 5.62 (Grok answer-quality note 2026-11-23, P4): a facility search leads with its facilities, scoped and dated.
