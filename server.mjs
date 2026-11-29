@@ -28915,7 +28915,7 @@ export async function _kafFacts(q, now = Date.now()) {
 }
 export const _kafFactsMemoForTest = _kafFactsMemo;
 // Intention to treat: EVERY seated call's held / parked rows carry the arm, in both arms, whatever the answer was; the
-// arm goes FIRST in params so the writer's params clip can never drop it. The answer-first (or repeat_served) status
+// arm goes FIRST in params so the writer's params clip can never drop it. The answer-first status
 // replaces the wall status only on a call whose response was actually replaced, and only then is its parked
 // quota_wall_hit dropped (an answer is not a wall). A row already sent keeps its own.
 export function _kafTagRows(c, name, { status = null, arm }) {
@@ -28938,7 +28938,7 @@ export function _kafTagRows(c, name, { status = null, arm }) {
     }
   } catch (_) { /* telemetry never touches a response */ }
 }
-// Entry: seat the call (the arm is fixed here, before anything runs). Nothing is served from here: a repeat is answered
+// Entry: seat the call (the arm is fixed here, before anything runs). Nothing is served from here: an answer is built
 // only after the gate has run (_keylessAnswerFirstStep), so a blocked or hard-walled caller never gets one.
 export function _kafEnter(c, name, args) {
   try {
@@ -28955,16 +28955,13 @@ export function _kafFinish(c, name) {
   _kafTagRows(c, name, { status: c._kafServed === true ? c._kafServedStatus : null, arm: seat.arm });
 }
 // The LAST rewrite of the result before the held-DCPI link step. The holdout keeps today's answer; a served preview the
-// gate let through becomes the answer-first result when the published facts answer it (a repeat past the daily limit
-// is answered from the cache); anything else is returned as it came.
+// gate let through becomes the answer-first result when the published facts answer it; anything else is returned as it
+// came. No repeat cache: every call runs the tool and counts against the caps as today.
 export async function _keylessAnswerFirstStep(result, name, args, c) {
   try {
     const seat = c && c._kafSeat;
     if (!seat || seat.tool !== name || !_KAF.kafServes(seat)) return result;
     if (!_KAF.replaceable(name, result, c._wallStatus)) return result;
-    const k = _KAF.repeatKey(seat.identity, name, args);
-    const hit = _KAF.repeatHit(k);
-    if (hit) { c._kafServed = true; c._kafServedStatus = _KAF.KAF_REPEAT_STATUS; return hit; }
     const q = _KAF.factsQuery(name, args);
     if (!q) return result;
     const F = await _kafFacts(q);
@@ -28973,7 +28970,6 @@ export async function _keylessAnswerFirstStep(result, name, args, c) {
     if (!out) return result;
     c._kafServed = true;
     c._kafServedStatus = _KAF.KAF_STATUS;
-    _KAF.repeatStore(k, out);
     return out;
   } catch (_) { return result; }
 }
