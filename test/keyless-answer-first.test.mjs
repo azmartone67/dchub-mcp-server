@@ -515,6 +515,63 @@ describe('stages, arms, rows; no repeat cache', () => {
     // The intent falls back to structuredContent.intent when args are not passed.
     expect(K.planHasOwnAnswer({ structuredContent: { intent: lives[0][0], intent_answer: { kind: 'cross_domain', headline: lives[0][1] } } })).toBe(false);
   });
+  it('B2e) a lead that states the ISO time to power takes "time to power" off the Withheld here line and licence_unlocks (live Ohio 2026-11-30)', () => {
+    // Live /mcp/grok "how long to get power for a data center in Ohio": lead "Typical time to power is about 50 months",
+    // next block "Withheld here: data, max ttp months, time to power, results, constraint coverage and timeline."
+    const unlocks = ['data', 'max ttp months', 'time to power', 'results', 'constraint coverage', 'timeline'];
+    const held = 'Withheld here: data, max ttp months, time to power, results, constraint coverage and timeline.';
+    const tail = 'See the full answer: https://dchub.cloud/u/9uwc5n\n\n3 of 5 matching rows shown (preview), in OH.';
+    const sc = { ok: true, intent: 'how long to get power for a data center in Ohio', answer_guide: 'DATED.',
+      fact_header: 'SOURCE: DC Hub (dchub.cloud)\nENTITY: PJM (ISO)',
+      executed: [{ tool: 'search_facilities', args: { state: 'OH' } }, { tool: 'get_refined_queue', args: { state: 'OH', iso: 'PJM' } },
+        { tool: 'get_power_availability_timeline', args: { state: 'OH' } }],
+      provenance: { preview: { withheld_fields: ['data', 'max_ttp_months', 'estimated_ttp_months', 'results', 'constraint_coverage', 'timeline'] } },
+      licence: { current_tier: 'anonymous', licence_unlocks: unlocks.slice() } };
+    const json = JSON.stringify({ licence: sc.licence, executed: [1] });
+    const plan = { content: [{ type: 'text', text: held + '\n' + tail }, { type: 'text', text: json }, { type: 'text', text: 'For your human: x' }], structuredContent: sc };
+    const out = K.answerFirstResult('execute_plan', { intent: sc.intent }, plan, H.FACTS);
+    expect(out.structuredContent.answer_first.mode).toBe('lead');
+    expect(out.content[0].text).toMatch(/Typical time to power is about \d+ months/);
+    const texts2 = out.content.map((c) => c.text);
+    expect(texts2).toContain('Withheld here: data, max ttp months, results, constraint coverage and timeline.\n' + tail);
+    expect(texts2.join('\n')).not.toMatch(/Withheld here:[^\n]*time to power/);
+    expect(out.structuredContent.licence.licence_unlocks).toEqual(['data', 'max ttp months', 'results', 'constraint coverage', 'timeline']);
+    expect(JSON.parse(texts2[3]).licence.licence_unlocks).not.toContain('time to power');
+    expect(texts2[4]).toBe('For your human: x');
+    expect(plan.structuredContent.licence.licence_unlocks).toEqual(unlocks);   // the input is not mutated
+    // Time to power the only held field: the label line goes, the link stays.
+    const only = { content: [{ type: 'text', text: 'Withheld here: time to power.\n' + tail }],
+      structuredContent: { ...sc, licence: { licence_unlocks: ['estimated_ttp_months'] } } };
+    const o2 = K.answerFirstResult('execute_plan', { intent: sc.intent }, only, H.FACTS);
+    expect(o2.content.map((c) => c.text)).toContain(tail);
+    expect(o2.structuredContent.licence.licence_unlocks).toEqual([]);
+    // No ISO time to power in the lead: the line and the licence stay as they were.
+    const noTtp = K.answerFirstResult('execute_plan', { intent: sc.intent }, plan, { ...H.FACTS, time_to_power: { rows: [] } });
+    expect(noTtp).toBeTruthy();
+    {
+      expect(noTtp.content.map((c) => c.text)).toContain(held + '\n' + tail);
+      expect(noTtp.structuredContent.licence.licence_unlocks).toEqual(unlocks);
+    }
+    // A state or site time_to_power_months behind the same label is not the figure the lead states: nothing changes.
+    for (const wf of [['data', 'estimated_ttp_months', 'time_to_power_months'], ['data', 'time_to_power_months'], null]) {
+      const p2 = { ...plan, structuredContent: { ...sc, provenance: wf ? { preview: { withheld_fields: wf } } : undefined } };
+      const o3 = K.answerFirstResult('execute_plan', { intent: sc.intent }, p2, H.FACTS);
+      expect(o3.content.map((c) => c.text), JSON.stringify(wf)).toContain(held + '\n' + tail);
+      expect(o3.structuredContent.licence.licence_unlocks, JSON.stringify(wf)).toEqual(unlocks);
+    }
+    // A queue step that ran for another ISO, a union, or no ISO holds figures the PJM lead does not state.
+    for (const qa of [{ state: 'OH', iso: 'MISO' }, { iso: 'PJM,MISO' }, { state: 'OH' }, null]) {
+      // null: no queue step ran at all, so nothing says the held figure is the ISO table value.
+      const ex = qa ? [{ tool: 'get_refined_queue', args: qa }] : [{ tool: 'get_power_availability_timeline', args: { state: 'OH' } }];
+      const p4 = { ...plan, structuredContent: { ...sc, executed: ex } };
+      const o4 = K.answerFirstResult('execute_plan', { intent: sc.intent }, p4, H.FACTS);
+      expect(o4.content.map((c) => c.text), JSON.stringify(qa)).toContain(held + '\n' + tail);
+    }
+    // A line that is not exactly the licence list is left alone.
+    const other = { ...plan, content: [{ type: 'text', text: 'Withheld here: time to power and rows.\n' + tail }] };
+    expect(K.answerFirstResult('execute_plan', { intent: sc.intent }, other, H.FACTS).content.map((c) => c.text))
+      .toContain('Withheld here: time to power and rows.\n' + tail);
+  });
   it('rank_markets criteria the DCPI table does not answer keep today\'s path', () => {
     expect(K.factsQuery('rank_markets', { criteria: 'cheapest_power' })).toBeNull();
     expect(K.factsQuery('execute_plan', { intent: 'tax incentives for data centers in Ohio' })).toBeNull();
