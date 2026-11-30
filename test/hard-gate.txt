@@ -774,6 +774,7 @@ test/recommendation-returns-contract.test.mjs
 test/recommendation-returns-truth.test.mjs
 test/refined-queue-compact-rows-1130.test.mjs
 test/refined-queue-developer-attribution.test.mjs
+test/refined-queue-multi-iso-1130.test.mjs
 test/refined-queue-no-hardcoded-figures.test.mjs
 test/refined-queue-state.test.mjs
 test/refined-queue-ttp-unreadable.test.mjs
