@@ -1,4 +1,5 @@
 test/404-is-not-a-sales-opportunity.test.mjs
+test/access-level-wire-1129.test.mjs
 test/agent-beat.test.mjs
 test/agent-copy-no-prices-1121.test.mjs
 test/agent-demand-tool.test.mjs
