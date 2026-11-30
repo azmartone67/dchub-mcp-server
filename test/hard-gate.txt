@@ -457,6 +457,7 @@ test/item6-ikl-1128.test.mjs
 test/item6-ikl-e2e-1128.test.mjs
 test/key-never-worse-than-anon.test.mjs
 test/key-path-next-1120.test.mjs
+test/key-unlock-field-1130.test.mjs
 test/keyed-budget-per-key-826.test.mjs
 test/keyless-answer-first.test.mjs
 test/keyless-first-full-gating.test.mjs

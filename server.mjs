@@ -292,6 +292,7 @@ import { shortWallLinkStep, withWallNextAsk, withEmailNextAsk as _withEmailNextA
 import { renameNextAskField as _renameNextAskField, nextAskRenameOn as _nextAskRenameOn } from './lib/next-ask-field.mjs';
 import { neutralTierResult as _neutralTierResult, tierRequiredResultOn as _tierRequiredResultOn } from './lib/tier-required-result.mjs';
 import { planStepAccessResult as _planStepAccessResult, planStepAccessLevelOn as _planStepAccessLevelOn } from './lib/plan-step-access.mjs';
+import { keyUnlockResult as _keyUnlockResult, keyUnlockRenameOn as _keyUnlockRenameOn } from './lib/key-unlock-field.mjs';
 import { withNextCall } from './lib/next-call.mjs';
 import { wallTagOn, wallTypeForResult, tagResultLinks, wallRelayUrlOn, planWallSource } from './lib/wall-tag.mjs';
 import { wallViaTagOn, wallLinkIssued, createWallViaMemo, wallViaHeaderFor, usableSessionId } from './lib/wall-via-tag.mjs';
@@ -11613,6 +11614,15 @@ export function _planStepAccessStep(result, c = getCtx()) {
     if (!_planStepAccessLevelOn() || !c || !result || typeof result !== 'object') return result;
     if (_neutralCopySkipSeat(c)) return result;
     return _planStepAccessResult(result);
+  } catch (_) { return result; }
+}
+// free_key_unlock -> key_unlock in the result the agent receives (lib/key-unlock-field.mjs, owner 2026-11-30). Same skips.
+// Kill switch DCHUB_KEY_UNLOCK_RENAME=0.
+export function _keyUnlockFieldStep(result, c = getCtx()) {
+  try {
+    if (!_keyUnlockRenameOn() || !c || !result || typeof result !== 'object') return result;
+    if (_neutralCopySkipSeat(c)) return result;
+    return _keyUnlockResult(result);
   } catch (_) { return result; }
 }
 export function _chatgptFrozenSeat(c) {
@@ -29468,6 +29478,8 @@ function _sourceLineCb(name, fn) {
       _final = _tierRequiredResultStep(_final, c);
       // Owner 2026-11-30 (lib/plan-step-access.mjs): a plan step's access class leaves as access_level (neutral word).
       _final = _planStepAccessStep(_final, c);
+      // Owner 2026-11-30 (lib/key-unlock-field.mjs): free_key_unlock leaves as key_unlock, after every internal reader.
+      _final = _keyUnlockFieldStep(_final, c);
       // DCPI hold #117162 on keyless answers (owner 2026-11-30, lib/dcpi-hold-verdicts.mjs): a caller with no key gets
       // no DCPI score or verdict for a held market. Runs on plan steps too (a keyless plan's steps are keyless calls),
       // so the plan composes without them. A keyed caller's steps sent keyless (DCHUB_PLAN_STEPS_CALLER_KEY=0) keep

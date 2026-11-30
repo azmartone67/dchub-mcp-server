@@ -34,6 +34,7 @@ import { isPaidFullOnly } from '../lib/paid-full-only.mjs';
 process.env.DCHUB_NEXT_ASK_RENAME = '0';
 process.env.DCHUB_TIER_REQUIRED_RESULT = '0';   // same rule: the neutral tier_required values (owner 2026-11-30) are pinned in test/tier-required-result-1130
 process.env.DCHUB_PLAN_STEP_ACCESS_LEVEL = '0';   // same rule (owner 2026-11-30), pinned in test/plan-step-access-1130
+process.env.DCHUB_KEY_UNLOCK_RENAME = '0';   // same rule (owner 2026-11-30), pinned in test/key-unlock-field-1130
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TRIAL = 'dch_trial_V2testKEY0123456789abcdef';
