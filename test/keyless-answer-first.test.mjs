@@ -518,8 +518,9 @@ describe('stages, arms, rows; no repeat cache', () => {
   it('B2e) a lead that states the ISO time to power takes "time to power" off the Withheld here line and licence_unlocks (live Ohio 2026-11-30)', () => {
     // Live /mcp/grok "how long to get power for a data center in Ohio": lead "Typical time to power is about 50 months",
     // next block "Withheld here: data, max ttp months, time to power, results, constraint coverage and timeline."
-    const unlocks = ['data', 'max ttp months', 'time to power', 'results', 'constraint coverage', 'timeline'];
-    const held = 'Withheld here: data, max ttp months, time to power, results, constraint coverage and timeline.';
+    // The line as it reads once the other items name what is held (lib/withheld-copy.mjs WITHHELD_LABELS).
+    const unlocks = ['the rows past this preview', 'time to power', 'yearly MW in the power timeline'];
+    const held = 'Withheld here: the rows past this preview, time to power and yearly MW in the power timeline.';
     const tail = 'See the full answer: https://dchub.cloud/u/9uwc5n\n\n3 of 5 matching rows shown (preview), in OH.';
     const sc = { ok: true, intent: 'how long to get power for a data center in Ohio', answer_guide: 'DATED.',
       fact_header: 'SOURCE: DC Hub (dchub.cloud)\nENTITY: PJM (ISO)',
@@ -533,9 +534,9 @@ describe('stages, arms, rows; no repeat cache', () => {
     expect(out.structuredContent.answer_first.mode).toBe('lead');
     expect(out.content[0].text).toMatch(/Typical time to power is about \d+ months/);
     const texts2 = out.content.map((c) => c.text);
-    expect(texts2).toContain('Withheld here: data, max ttp months, results, constraint coverage and timeline.\n' + tail);
+    expect(texts2).toContain('Withheld here: the rows past this preview and yearly MW in the power timeline.\n' + tail);
     expect(texts2.join('\n')).not.toMatch(/Withheld here:[^\n]*time to power/);
-    expect(out.structuredContent.licence.licence_unlocks).toEqual(['data', 'max ttp months', 'results', 'constraint coverage', 'timeline']);
+    expect(out.structuredContent.licence.licence_unlocks).toEqual(['the rows past this preview', 'yearly MW in the power timeline']);
     expect(JSON.parse(texts2[3]).licence.licence_unlocks).not.toContain('time to power');
     expect(texts2[4]).toBe('For your human: x');
     expect(plan.structuredContent.licence.licence_unlocks).toEqual(unlocks);   // the input is not mutated
