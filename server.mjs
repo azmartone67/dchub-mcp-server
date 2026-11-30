@@ -13694,7 +13694,8 @@ export function _withSiteFreeKeyRoute(result, teaser = null) {
         : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, strip(x, d + 1)])));
   const content = result.content.map((b) => strip(b));
   content.push({ type: 'text', text: [_siteTeaserLine(teaser), SITE_NOSID_KEY_LINE].filter(Boolean).join('\n\n') });
-  const sc = { ...strip(result.structuredContent || {}), next_tool: 'claim_free_key',
+  // Owner 2026-11-30: next_tool names the listed key tool (get_api_key; keyToolName honours DCHUB_GET_API_KEY_LISTED).
+  const sc = { ...strip(result.structuredContent || {}), next_tool: _keyToolName(),
     free_key_unlock: { tool: 'claim_free_key', email_required: false, note: SITE_NOSID_KEY_LINE },
     ...(teaser ? { site_teaser: teaser } : {}) };
   return { ...result, content, structuredContent: sc };
