@@ -26,11 +26,13 @@ describe('the tool declares state; the reviewed ChatGPT catalog does not', () =>
   });
 
   it('state is held off /mcp/chatgpt with developer', () => {
-    expect(DIRECTORY_HELD_INPUTS.get_refined_queue).toEqual(['developer', 'state']);
+    // 2026-11-30: compact / fields (lib/compact-rows.mjs) are held off the reviewed catalog too.
+    expect(DIRECTORY_HELD_INPUTS.get_refined_queue).toEqual(['developer', 'state', 'compact', 'fields']);
     const tools = Array.isArray(FROZEN) ? FROZEN : (FROZEN.tools || []);
     const f = tools.find((x) => x.name === 'get_refined_queue');
     expect(f).toBeTruthy();
     expect(Object.keys((f.inputSchema || {}).properties || {})).not.toContain('state');
+    for (const k of ['compact', 'fields']) expect(Object.keys((f.inputSchema || {}).properties || {})).not.toContain(k);
   });
 });
 

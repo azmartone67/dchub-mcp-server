@@ -770,6 +770,7 @@ test/recipe-lifecycle.test.mjs
 test/recommendation-categories-not-trimmed.test.mjs
 test/recommendation-returns-contract.test.mjs
 test/recommendation-returns-truth.test.mjs
+test/refined-queue-compact-rows-1130.test.mjs
 test/refined-queue-developer-attribution.test.mjs
 test/refined-queue-no-hardcoded-figures.test.mjs
 test/refined-queue-state.test.mjs
