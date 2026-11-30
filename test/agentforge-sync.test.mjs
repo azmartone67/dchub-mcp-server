@@ -41,7 +41,7 @@ describe('buildListing', () => {
     const copy = loadListingCopy();
     expect(copy.agentforge_short.length).toBeLessThanOrEqual(160);
     expect(copy.agentforge_short).toMatch(/^Orchestration layer for data center and energy intelligence\./);
-    for (const t of ['execute_plan', 'datacenter', 'electricity', 'power grid', 'natural gas']) expect(copy.agentforge_short).toContain(t);
+    for (const t of ['execute_plan', 'datacenter', 'electricity', 'power grid', 'fiber', 'natural gas']) expect(copy.agentforge_short).toContain(t);
     expect(buildListing(copy, TOOLS).description).toBe(copy.agentforge_short);
     expect(LISTING_NAME).toBe('DC Hub: Data Center, Energy & Power Grid Intelligence');
     expect(LISTING_NAME.startsWith('DC Hub')).toBe(true);
