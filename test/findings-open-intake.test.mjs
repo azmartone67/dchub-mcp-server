@@ -136,7 +136,7 @@ describe('tools/list on each endpoint', () => {
     expect(rf.annotations.readOnlyHint).toBe(false);
     expect(re.annotations.readOnlyHint).toBe(false);
     expect(re.annotations.destructiveHint).toBe(false);
-    expect(rf.annotations.tier_required).toBe('anonymous');
+    expect(rf.annotations.tier_required).toBe('none');   // 2026-11-29: neutral tier word on the bare /mcp wire (canonical: anonymous)
   });
   it('/mcp/claude lists both, the same words, write-annotated', async () => {
     const t = await list(await open('/mcp/claude', {}, 'claude-ai'));

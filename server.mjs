@@ -12215,7 +12215,7 @@ export function _tierRequiredFor(name) {
   return 'anonymous';
 }
 // One plain sentence per class. No prices, no plan counts.
-export const FREE_ANSWER_BY_TIER = Object.freeze({
+export const ACCESS_NOTE_BY_TIER = Object.freeze({
   pro: 'Keyless: no data. A DC Hub key: a preview where the tool has one (verdicts, bands, counts). Scores, figures and exports need a full-access key.',
   email: 'Keyless: a trimmed preview. A key with a bound email (bind_email) opens full answers within the daily allowance.',
   developer_for_full: 'No key, or a DC Hub key without full access: a trimmed preview (top rows). Full depth needs a full-access key.',
@@ -12267,7 +12267,7 @@ function _accessTagFor(name) {
   // Grok note L item 5 (2026-11-15): directories (Glama and the registry cascade) republish
   // tools/list annotations, so a /pricing/upgrade URL here became listing copy. Every tool,
   // gated or not, now points at /connect; a gated RESULT still carries its own per-call link.
-  const tag = { access, tier_required: tierRequired, free_answer: FREE_ANSWER_BY_TIER[tierRequired] };
+  const tag = { access, tier_required: tierRequired, access_note: ACCESS_NOTE_BY_TIER[tierRequired] };
   // Wall to key 3.6 (DCHUB_W2K_COPY_NEUTRAL, default OFF): a neutral access word beside `access` (open | preview |
   // keyed). `access` itself stays for one release, for the consumers that read it.
   if (_W2K.subOn('COPY_NEUTRAL')) tag.access_level = _W2K.neutralAccess(access);
@@ -20771,7 +20771,11 @@ export function _projectCachedList(cachedList, { dirProfile = null, coreProfile 
   const _listFor = dirProfile === DIRECTORY_PROFILE ? _dhHoldDailyInputs(cachedList) : cachedList;
   // 2026-11-17: the key tool shows as get_api_key here too (lib/key-tool-name.mjs); never on a directory or core profile.
   const _keyName = (dirProfile || coreProfile) ? ((x) => x) : _listResultKeyToolAs;
-  const _out = pack ? _slim(_keyName(_packFilter(_listFor, pack))) : _slim(_keyName(_listFor));
+  const _out0 = pack ? _slim(_keyName(_packFilter(_listFor, pack))) : _slim(_keyName(_listFor));
+  // Owner 2026-11-29 (lib/wall-to-key.mjs withAccessLevelList): annotations.access -> annotations.access_level on the
+  // wire. Never a directory / core profile or /mcp/grok (G3; its projection reads `access`). DCHUB_ACCESS_LEVEL_WIRE=0.
+  const _out = (dirProfile || coreProfile || (pack && pack.pack === GROK_PACK_NAME) || !_W2K.wireAnnotationsOn())
+    ? _out0 : _W2K.withAccessLevelList(_out0);
   // Gemini-safe schemas (lib/gemini-safe-schema.mjs): the cache holds the canonical list, so the pass runs on the wire
   // projection. Never on the frozen /mcp/chatgpt catalog.
   return dirProfile === DIRECTORY_PROFILE ? _out : _geminiSafeList(_out);
@@ -29783,7 +29787,9 @@ function trackedTool(srv, name, description, schema, handler) {
   // stateless cached path (verified live: stateless 80/80 tagged, sessioned
   // 0/80 because the SDK serializes from its registry). Same derivation as
   // the gate sets, so declaration can't drift from enforcement.
-  const _accessTag = _accessTagFor(name);
+  // Owner 2026-11-29: the registered annotations (the SDK fallback / sessioned servers) carry access_level, not access,
+  // as the wire list does (_projectCachedList). The cached canonical list is re-tagged from _accessTagFor post-parse.
+  const _accessTag = _W2K.wireAnnotationsOn() ? _W2K.accessLevelAnnotations(_accessTagFor(name)) : _accessTagFor(name);
   // r-maturity (2026-08-12): maturity + the published coverage limits ride
   // here for the same reason the access tag does — declared AT REGISTRATION so
   // the SDK-sessioned tools/list (Claude Desktop et al.) carries them too. The

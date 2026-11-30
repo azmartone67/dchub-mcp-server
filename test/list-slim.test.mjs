@@ -1,5 +1,6 @@
 // list-slim.test.mjs - R1 (Grok MCP platform ranking plan, 2026-10-18): the /mcp tools/list is cut by
 // more than half without touching what the server validates or returns.
+import { neutralAccess, neutralTierRequired } from '../lib/wall-to-key.mjs';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { slimOutputSchema, slimDescription, stripChangelog, slimToolsList, SLIM_DESC_MAX, WIRE_ENVELOPE_KEYS } from '../lib/list-slim.mjs';
 import { asListedKeyTool, KEY_TOOL_LISTED, KEY_TOOL_REGISTERED } from '../lib/key-tool-name.mjs';   // 2026-11-17: the key tool is listed as get_api_key
@@ -39,7 +40,12 @@ describe('wire list vs the canonical catalog', () => {
       expect(t.title, t.name).toBe(c.title);
       expect(Object.keys(t.inputSchema.properties || {}), t.name).toEqual(Object.keys(c.inputSchema.properties || {}));
       expect(t.inputSchema.required, t.name).toEqual(c.inputSchema.required);
-      for (const k of ['access', 'tier_required', 'maturity', 'readOnlyHint']) expect(t.annotations[k], `${t.name}.${k}`).toEqual(c.annotations[k]);
+      for (const k of ['maturity', 'readOnlyHint']) expect(t.annotations[k], `${t.name}.${k}`).toEqual(c.annotations[k]);
+      // 2026-11-29: the wire tier word is the neutral one (lib/wall-to-key.mjs neutralTierRequired).
+      expect(t.annotations.tier_required, `${t.name}.tier_required`).toBe(neutralTierRequired(c.annotations.tier_required));
+      // 2026-11-29: the wire says access_level (neutral word) where the canonical list says access.
+      expect(t.annotations.access_level, t.name).toBe(neutralAccess(c.annotations.access));
+      expect(t.annotations, t.name).not.toHaveProperty('access');
       expect(t.description.length, t.name).toBeLessThanOrEqual(SLIM_DESC_MAX + 1);
       // Every tool-specific output key survives, in order; only the shared envelope stubs are omitted from the wire.
       expect(Object.keys(t.outputSchema.properties), t.name)
