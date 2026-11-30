@@ -261,6 +261,7 @@ import { CLAIM_TOOL as _CLAIM_TOOL, CLAIM_HANDOFF_STATUSES as _CLAIM_HANDOFF_STA
 // UNMEASURED; verification counts are omitted rather than zero-filled; a
 // tier-gated partial says PARTIAL in the cite_as an agent quotes).
 import { answerQualityMarks as _aqMarks, markHeldRows as _aqMarkHeldRows, answerQualityMarksOn as _aqMarksOn } from './lib/answer-quality.mjs';
+import * as _SMN from './lib/save-market-nudge.mjs';   // DCHUB_SAVE_MARKET_NUDGE (default OFF), return-reason item 1 2026-11-30
 import * as _FA from './lib/agent-feedback-ask.mjs';   // DCHUB_AGENT_FEEDBACK_ASK (default OFF), Change 5 2026-11-27
 import { resolveFacilityRef as _resolveFacilityRef, notFoundSuggestions as _facilityNotFoundSuggestions } from './lib/facility-ref.mjs';
 import { setWithheldLabelGate as _setWithheldLabelGate } from './lib/attribution.mjs';
@@ -29427,6 +29428,9 @@ function _sourceLineCb(name, fn) {
       // #1594 (QA 2026-11-23): the get_api_key email nudge once per MCP session (no session: client name + IP /24 for
       // 30 minutes). LAST, so it sees the sentence wherever an earlier step put it. Copy only (lib/email-nudge-once.mjs).
       _final = await _emailNudgeOnceStep(_final, c);
+      // Return-reason item 1 (2026-11-30, DCHUB_SAVE_MARKET_NUDGE, default OFF): one "track this market" line on a full
+      // market / site answer; keyed once per (session, market), keyless once per session (lib/save-market-nudge.mjs).
+      _final = await _saveMarketNudgeStep(_final, name, args, c);
       // DCPI hold #117162 (Grok QA 2026-11-25, lib/dcpi-hold-links.mjs): every /dcpi/<slug> link to a held market
       // (404 since be#9344) becomes /markets/<slug>. LAST, so it sees every link any step above wrote. Links only.
       // Kill switch DCHUB_DCPI_HOLD_LINKS=0.
@@ -29536,6 +29540,41 @@ export async function _emailNudgeOnceStep(result, c = getCtx(), consume = _email
     const id = _nudgeIdentity(c, { ipPrefix: _WD.ipPrefix, clientNameOf: _WD.clientNameOf,
       realSession: (s) => (_isRealSession(s) ? String(s) : '') });
     return await _nudgeOnceShared(result, id, _emailNudgeMemo, consume);
+  } catch (_) { return result; }
+}
+// Return-reason item 1 (owner 2026-11-30): the "save this market" line (lib/save-market-nudge.mjs). Default OFF
+// (DCHUB_SAVE_MARKET_NUDGE). Same skips as the feedback ask (frozen /mcp/chatgpt, the /mcp/claude and /mcp/muse review
+// profiles, /mcp/core, a clean platform, a loopback plan step) plus QA, bots and internal callers; never on a gated
+// answer. Identity and the cross-replica count are the email nudge's (nudgeIdentity + the shared daily counter).
+const _saveMarketMemo = _createNudgeMemo();
+export const _saveMarketMemoForTest = _saveMarketMemo;
+export async function _saveMarketConsume(key) {
+  try {
+    const r = await fetch(new URL('/api/v1/mcp/full-cap/consume', API_BASE).toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Internal-Key': INTERNAL_KEY },
+      body: JSON.stringify({ identity: key, tool: _SMN.SAVE_MARKET_BUCKET, cap: 1 }),
+      signal: AbortSignal.timeout(_NUDGE_CONSUME_TIMEOUT_MS),
+    });
+    if (!r || !r.ok) return null;
+    const j = await r.json();
+    return j && j.ok !== false && Number.isInteger(j.n) ? j.n : null;
+  } catch (_) { return null; }
+}
+export async function _saveMarketNudgeStep(result, name, args, c = getCtx(), consume = _saveMarketConsume, env = process.env) {
+  try {
+    if (!_SMN.saveMarketNudgeOn(env) || !c || !_SMN.SAVE_MARKET_TOOLS.has(name)) return result;
+    const skip = _feedbackAskSkipCtx(c) || _isQaCaller(c) || isBotOrInternalCtx(c);
+    if (skip) return result;
+    const market = _SMN.marketOf(args, c._wallIdPlanMarket || '', result && result.structuredContent);
+    if (!market) return result;
+    const identity = _nudgeIdentity(c, { ipPrefix: _WD.ipPrefix, clientNameOf: _WD.clientNameOf,
+      realSession: (s) => ((_isRealSession(s) && _SESSION_TOKEN_RE.test(String(s))) ? String(s) : '') });
+    const r = await _SMN.saveMarketNudgeStep(result, name, {
+      env, memo: _saveMarketMemo, consume, identity, keyed: !!c.api_key, market,
+      gated: _gatedAnswer(result, name, c),
+    });
+    return r.result;
   } catch (_) { return result; }
 }
 // F4 email-ask A/B (lib/email-ask-ab.mjs; DCHUB_EMAIL_ASK_AB, default OFF). On an unlock-ask wall (the keyless cap wall's
