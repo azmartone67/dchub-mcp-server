@@ -79,3 +79,12 @@ describe('tier_required on the access tag', () => {
     }
   });
 });
+
+describe('access_note names the listed key tool (owner 2026-11-30)', () => {
+  it('get_api_key, never claim_free_key', () => {
+    const notes = Object.values(ACCESS_NOTE_BY_TIER).join(' ');
+    expect(notes).not.toContain('claim_free_key');
+    expect(ACCESS_NOTE_BY_TIER.free_key).toBe('Needs a DC Hub key (get_api_key).');
+    expect(ACCESS_NOTE_BY_TIER.anonymous).toContain('a DC Hub key (get_api_key) raises the allowance');
+  });
+});
