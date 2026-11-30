@@ -487,6 +487,7 @@ test/lead-evidence-repeat-1129.test.mjs
 test/leaf-catchment.test.mjs
 test/lean-keeps-daily-site-note.test.mjs
 test/lean-list-default-1128.test.mjs
+test/lean-list-vscode-names-1130.test.mjs
 test/lean-response.test.mjs
 test/licence-coherence.test.mjs
 test/licence-page-url-1122.test.mjs
@@ -773,6 +774,7 @@ test/recommendation-returns-contract.test.mjs
 test/recommendation-returns-truth.test.mjs
 test/refined-queue-compact-rows-1130.test.mjs
 test/refined-queue-developer-attribution.test.mjs
+test/refined-queue-multi-iso-1130.test.mjs
 test/refined-queue-no-hardcoded-figures.test.mjs
 test/refined-queue-state.test.mjs
 test/refined-queue-ttp-unreadable.test.mjs
@@ -887,6 +889,7 @@ test/testimonials-resource.test.mjs
 test/tier-collapse-fix.test.mjs
 test/tier-descriptions-match-gate.test.mjs
 test/tier-means-caller-245.test.mjs
+test/tier-required-result-1130.test.mjs
 test/tier-required-tag.test.mjs
 test/tier-vocabulary.test.mjs
 test/time-to-power-one-name.test.mjs

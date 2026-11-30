@@ -187,8 +187,12 @@ describe('sid tag: the pattern-matched light clients (mcp#1824 follow-up)', () =
       expect(lightForRequest({ path: '/mcp', clientName: token, userAgent: 'node', env: {} }), token).toBe(true);
     }
   });
-  it('every class token matches LIGHT_AGENT_NAME, and exact entries still win', () => {
-    for (const [, token] of CLASS_TOKENS) expect(LIGHT_AGENT_NAME.test(token), token).toBe(true);
+  it('every agent class token matches LIGHT_AGENT_NAME, and exact entries still win', () => {
+    // The four mcp#1824 tokens. The VS Code / Copilot tokens added 2026-11-30 are pinned to their own rule (lean or
+    // host) in test/lean-list-vscode-names-1130.test.mjs.
+    const agentTokens = CLASS_TOKENS.slice(0, 4).map(([, t]) => t);
+    expect(agentTokens).toEqual(['google-adk', 'perplexity', 'mistral', 'devin']);
+    for (const token of agentTokens) expect(LIGHT_AGENT_NAME.test(token), token).toBe(true);
     expect(clientNameFromSid(mintSessionId('cursor-vscode', { env: ENV }), { env: ENV })).toBe('cursor-vscode');
   });
   it('names outside every rule stay untagged', () => {
