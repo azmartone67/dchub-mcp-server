@@ -29466,14 +29466,14 @@ function _sourceLineCb(name, fn) {
       // Owner 2026-11-30 (lib/tier-required-result.mjs): tier_required values leave as neutral words. After every internal
       // reader (the gas-mask check reads 'identified' earlier); the backend signal bodies are built elsewhere and keep theirs.
       _final = _tierRequiredResultStep(_final, c);
+      // Owner 2026-11-30 (lib/plan-step-access.mjs): a plan step's access class leaves as access_level (neutral word).
+      _final = _planStepAccessStep(_final, c);
       // DCPI hold #117162 on keyless answers (owner 2026-11-30, lib/dcpi-hold-verdicts.mjs): a caller with no key gets
       // no DCPI score or verdict for a held market. Runs on plan steps too (a keyless plan's steps are keyless calls),
       // so the plan composes without them. A keyed caller's steps sent keyless (DCHUB_PLAN_STEPS_CALLER_KEY=0) keep
       // them: the plan's own call decides. Flag DCHUB_DCPI_HOLD_KEYLESS=1 (default OFF).
       _final = _withKeylessHeldVerdicts(_final, { keyless: !(c && c.api_key)
         && !(c && c.loopback_step && process.env.DCHUB_PLAN_STEPS_CALLER_KEY === '0') });
-      // Owner 2026-11-30 (lib/plan-step-access.mjs): a plan step's access class leaves as access_level (neutral word).
-      _final = _planStepAccessStep(_final, c);
       _final = _withHeldDcpiLinks(_final);
       return _final;
     } finally {
