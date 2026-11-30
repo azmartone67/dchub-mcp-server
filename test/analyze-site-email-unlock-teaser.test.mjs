@@ -229,7 +229,7 @@ describe('keyless analyze_site with NO transport session (Grok follow-up 2, 2026
     const r = await callNoSession();
     expect(r.sc.unlock_kind).toBe('email_key');
     expect(r.sc.human_url).toBeTruthy();
-    expect(r.sc.next_tool).toBe('claim_free_key');
+    expect(r.sc.next_tool).toBe('get_api_key');   // owner 2026-11-30: the listed key-tool name
     expect(r.text).toContain('Unlock the full site report by email');
     expect(JSON.stringify(r.res)).toContain('X-API-Key');
     expect(JSON.stringify(r.res)).not.toMatch(/this session.s next/);
@@ -248,7 +248,7 @@ describe('keyless analyze_site with NO transport session (Grok follow-up 2, 2026
     process.env.DCHUB_SITE_NOSID_KEY_LINK = '0';
     const r = await callNoSession();
     expect(r.sc.unlock_kind).toBeUndefined();
-    expect(r.sc.next_tool).toBe('claim_free_key');
+    expect(r.sc.next_tool).toBe('get_api_key');   // owner 2026-11-30: the listed key-tool name
     expect(r.sc.free_key_unlock).toMatchObject({ tool: 'claim_free_key', email_required: false });
     expect(r.text).toContain('claim_free_key');
     expect(r.text).toContain('Site teaser: site infrastructure verdict BUILD; power infrastructure BUILD.');

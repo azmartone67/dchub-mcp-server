@@ -47,3 +47,13 @@ describe('server.mjs _keyUnlockFieldStep: which callers', () => {
     expect(S._keyUnlockFieldStep(wall(), { platform: 'claude-code', path: '/mcp' }).structuredContent).toHaveProperty('free_key_unlock');
   });
 });
+
+describe('analyze_site no-key route: next_tool names the listed key tool (owner 2026-11-30)', () => {
+  afterEach(() => { delete process.env.DCHUB_GET_API_KEY_LISTED; });
+  it('get_api_key, and claim_free_key again only when the listing is rolled back', () => {
+    const r = () => S._withSiteFreeKeyRoute({ content: [{ type: 'text', text: 'x' }], structuredContent: {} });
+    expect(r().structuredContent.next_tool).toBe('get_api_key');
+    process.env.DCHUB_GET_API_KEY_LISTED = '0';
+    expect(r().structuredContent.next_tool).toBe('claim_free_key');
+  });
+});
