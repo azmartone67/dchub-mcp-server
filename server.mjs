@@ -18254,6 +18254,18 @@ function trimForTrial(parsed, toolName, _inRate = false) {
       // DCHUB_GRID_HEADROOM_TIER on, _HEADROOM_GATE_RE's `_months$` nulled it, so the answer led
       // "Withheld here: max months": the buyer's own deadline read as hidden data, not "not applied".
       out[k] = v;
+    } else if (toolName === 'get_refined_queue' && k === 'filters_applied') {
+      // Live 2026-11-30 (keyless execute_plan, Ohio): filters_applied is the caller's own filters echoed back
+      // (min_mw, max_ttp_months, iso, state, …). The same `_months$` rule nulled max_ttp_months and marked it
+      // withheld, so the plan led "Withheld here: data, max ttp months, …" though no filter was passed. A filter
+      // this tier does not apply says so itself (_params_not_applied / markNotApplied, after this trim).
+      out[k] = v;
+    } else if (toolName === 'get_power_availability_timeline' && k === 'constraint_coverage') {
+      // Live 2026-11-30 (same Ohio plan): constraint_coverage here is a caveat list (constraint_coverage_shape
+      // 'caveat_list'), the limits of the data in prose: "generation ≠ deliverable load", "utility study timelines
+      // are not estimated". The row trim served 3 of 6 and the plan said "Withheld here: … constraint coverage".
+      // The tool's own HONESTY LINE says these limits are declared, not sold: every caveat, every caller.
+      out[k] = v;
     } else if (toolName === 'get_dchub_recommendation' && (k === 'available_categories' || k === 'next_tools')) {
       // Grok 2026-10-07: the four category names are DC Hub's own description menu,
       // not product data. Trimming 4 -> 3 behind `_available_categories_total_in_pro`
