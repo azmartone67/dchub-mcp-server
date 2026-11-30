@@ -72,3 +72,19 @@ describe('server.mjs _projectCachedList: which lists', () => {
     expect(t.annotations).not.toHaveProperty('access_level');
   });
 });
+
+describe('access_note (was free_answer): canonical tag only, never on a wire list (owner 2026-11-29)', () => {
+  it('the canonical tag carries access_note and no free_answer', () => {
+    const tag = S._accessTagFor('get_grid_scoreboard');
+    expect(typeof tag.access_note).toBe('string');
+    expect(tag).not.toHaveProperty('free_answer');
+  });
+  it('the bare /mcp wire list (list-slim) drops access_note and a stale free_answer', () => {
+    const canon = { tools: [{ name: 'get_grid_scoreboard', description: 'd', inputSchema: { type: 'object', properties: {} },
+      annotations: { readOnlyHint: true, access: 'free', tier_required: 'anonymous', access_note: 'n', free_answer: 'f' } }] };
+    // Directory profiles strip annotations in their own projection (measured: none on /mcp/chatgpt, /mcp/claude).
+    const a = S._projectCachedList(canon, {}).tools[0].annotations;
+    expect(a).not.toHaveProperty('access_note');
+    expect(a).not.toHaveProperty('free_answer');
+  });
+});

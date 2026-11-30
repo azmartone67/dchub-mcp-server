@@ -12214,7 +12214,7 @@ export function _tierRequiredFor(name) {
   return 'anonymous';
 }
 // One plain sentence per class. No prices, no plan counts.
-export const FREE_ANSWER_BY_TIER = Object.freeze({
+export const ACCESS_NOTE_BY_TIER = Object.freeze({
   pro: 'Keyless: no data. A DC Hub key: a preview where the tool has one (verdicts, bands, counts). Scores, figures and exports need a full-access key.',
   email: 'Keyless: a trimmed preview. A key with a bound email (bind_email) opens full answers within the daily allowance.',
   developer_for_full: 'No key, or a DC Hub key without full access: a trimmed preview (top rows). Full depth needs a full-access key.',
@@ -12266,7 +12266,7 @@ function _accessTagFor(name) {
   // Grok note L item 5 (2026-11-15): directories (Glama and the registry cascade) republish
   // tools/list annotations, so a /pricing/upgrade URL here became listing copy. Every tool,
   // gated or not, now points at /connect; a gated RESULT still carries its own per-call link.
-  const tag = { access, tier_required: tierRequired, free_answer: FREE_ANSWER_BY_TIER[tierRequired] };
+  const tag = { access, tier_required: tierRequired, access_note: ACCESS_NOTE_BY_TIER[tierRequired] };
   // Wall to key 3.6 (DCHUB_W2K_COPY_NEUTRAL, default OFF): a neutral access word beside `access` (open | preview |
   // keyed). `access` itself stays for one release, for the consumers that read it.
   if (_W2K.subOn('COPY_NEUTRAL')) tag.access_level = _W2K.neutralAccess(access);
