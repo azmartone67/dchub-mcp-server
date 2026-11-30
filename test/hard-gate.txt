@@ -788,6 +788,7 @@ test/refresh-canon-pending.test.mjs
 test/refresh-scripts-import-inert.test.mjs
 test/refresh-tier-limits-founding.test.mjs
 test/refresh-tier-limits-rule.test.mjs
+test/refresh-toolspec-full-catalog-1130.test.mjs
 test/registry-copy-names-capacity-source.test.mjs
 test/registry-cron-order.test.mjs
 test/registry-deprecate-superseded.test.mjs

@@ -45,7 +45,24 @@ import { KEY_TOOL_LISTED, KEY_TOOL_REGISTERED } from '../lib/key-tool-name.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'toolspec.json');
-const MCP_URL = process.env.MCP_URL || 'https://dchub.cloud/mcp';
+// ?catalog=full: since DCHUB_LEAN_LIST_DEFAULT=1 (2026-11-29 22:37Z) a bare
+// tools/list from an unnamed client gets the LEAN list (10 tools), and the
+// 11-30 daily sync wrote a 10-tool toolspec.json that failed its own hard gate.
+// This file mirrors every registered tool, so always ask for the full catalog.
+export const DEFAULT_MCP_URL = 'https://dchub.cloud/mcp?catalog=full';
+const MCP_URL = process.env.MCP_URL || DEFAULT_MCP_URL;
+
+// A list much shorter than the snapshot it would replace is a degraded read
+// (lean list, partial replica), not a real removal: refuse it. Returns the
+// reason to bail, or null when the new list is acceptable.
+export function shrinkReason(prevText, nextCount) {
+  let prevCount = 0;
+  try { const p = JSON.parse(prevText); if (Array.isArray(p)) prevCount = p.length; } catch { return null; }
+  if (prevCount > 0 && nextCount < Math.ceil(prevCount * 0.9)) {
+    return `tools/list returned ${nextCount} tools, under 90% of the ${prevCount} in toolspec.json (lean list or partial read?)`;
+  }
+  return null;
+}
 
 const bail = (why) => { console.log(`toolspec refresh: ✗ ${why} — leaving toolspec.json UNCHANGED`); process.exit(0); };
 
@@ -112,6 +129,7 @@ async function main() {
   if (withProps === 0) bail(`all ${spec.length} schemas came back with no properties`);
 
   const prev = (() => { try { return fs.readFileSync(OUT, 'utf8'); } catch { return null; } })();
+  if (prev) { const why = shrinkReason(prev, spec.length); if (why) bail(why); }
   const next = JSON.stringify(spec, null, 2) + '\n';
   if (prev === next) {
     console.log(`toolspec refresh: ✓ already current — ${spec.length} tools, ${withProps} with declared properties`);
