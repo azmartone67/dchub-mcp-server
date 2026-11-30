@@ -59,6 +59,8 @@ describe('server.mjs _nextAskFieldStep: which seats', () => {
     for (const c of [
       { profile: DIRECTORY_PROFILE }, { legacy_wall_copy: true }, { platform: 'chatgpt' }, { platform: 'openai-mcp' },
       { platform: 'grok' }, { listed_pack: { pack: 'grok' }, listed_pack_known: true },
+      // /mcp/grok with a non-Grok client and DCHUB_NEXT_ASK_V2 off (no listed_pack): live 2026-11-30 this was renamed
+      { path: '/mcp/grok', platform: 'claude-code' }, { path: '/mcp/grok/oauth' },
       { profile: CLAUDE_PROFILE }, { profile: CORE_PROFILE }, { loopback_step: true },
     ]) {
       const r = result();
