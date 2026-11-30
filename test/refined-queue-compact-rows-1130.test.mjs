@@ -210,3 +210,43 @@ describe('compactRows (pure)', () => {
     expect(out.results.every((r) => r.county === null && r._county_in_pro === true)).toBe(true);
   });
 });
+
+describe('compactRows: a field only some ISOs carry (mixed result)', () => {
+  const rebuild = ({ rows, defaults, byGroup }) => rows.map((r) => ({ ...defaults, ...(byGroup[String(r.iso)] || {}), ...r }));
+  const canon = (x) => JSON.stringify(x.map((r) => Object.fromEntries(Object.entries(r).sort())));
+  it("ERCOT's provenance is said once for ERCOT even though PJM rows lack it; a one-row group keeps its fields", () => {
+    const prov = { source: 'ERCOTQueue', basis_class: { cod: 'derived' } };
+    const input = [{ iso: 'ERCOT', q: 1, ercotqueue_provenance: prov }, { iso: 'ERCOT', q: 2, ercotqueue_provenance: prov },
+      { iso: 'PJM', q: 3, note: 'p' }, { iso: 'PJM', q: 4, note: 'p' }, { iso: 'CAISO', q: 5, solo: 'c' }];
+    const out = compactRows(input);
+    expect(out.byGroup.ERCOT).toEqual({ ercotqueue_provenance: prov });
+    expect(out.byGroup.PJM).toEqual({ note: 'p' });
+    expect(out.byGroup.CAISO).toBeUndefined();
+    expect(out.rows[4]).toEqual({ iso: 'CAISO', q: 5, solo: 'c' });
+    expect(out.rows.some((r) => 'ercotqueue_provenance' in r)).toBe(false);
+    expect(canon(rebuild(out))).toBe(canon(input));
+  });
+  it('an unenriched ERCOT row blocks the move for ERCOT only', () => {
+    const prov = { source: 'ERCOTQueue' };
+    const input = [{ iso: 'ERCOT', q: 1, ercotqueue_provenance: prov }, { iso: 'ERCOT', q: 2 },
+      { iso: 'PJM', q: 3, note: 'p' }, { iso: 'PJM', q: 4, note: 'p' }];
+    const out = compactRows(input);
+    expect(out.byGroup.ERCOT).toBeUndefined();
+    expect(out.rows[0].ercotqueue_provenance).toEqual(prov);
+    expect('ercotqueue_provenance' in out.rows[1]).toBe(false);
+    expect(out.byGroup.PJM).toEqual({ note: 'p' });
+    expect(canon(rebuild(out))).toBe(canon(input));
+  });
+  it('is lossless on random mixed rows', () => {
+    let seed = 1130; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
+    for (let t = 0; t < 400; t++) {
+      const input = Array.from({ length: 2 + Math.floor(rnd() * 8) }, () => {
+        const r = { iso: pick(['ERCOT', 'PJM', 'CAISO']) };
+        for (const f of 'abcde') if (rnd() < 0.7) r[f] = pick([null, 0, 1, 'x', { k: 1 }]);
+        return r;
+      });
+      expect(canon(rebuild(compactRows(input)))).toBe(canon(input));
+    }
+  });
+});
