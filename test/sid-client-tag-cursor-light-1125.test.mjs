@@ -101,7 +101,7 @@ async function listCount(r, sid, query = '') {
 }
 
 // Owner 2026-11-28 (option A): Cursor left the light list, so the light-list cases below use windsurf-client, which still
-// names itself in clientInfo only. The last two cases pin that cursor-vscode now gets the full catalog on either replica.
+// names itself in clientInfo only. Owner 2026-11-30 (option B): Cursor is light again; the last case pins it on either replica.
 describe('a named light host (windsurf-client): initialize on one replica, tools/list on the other', () => {
   it('the two instances hold separate module state (else this proves nothing)', () => {
     expect(A.mod).not.toBe(B.mod);
@@ -136,10 +136,10 @@ describe('a named light host (windsurf-client): initialize on one replica, tools
       expect(B.mod._recallClientName(sid)).toBe(name);
     }
   });
-  it('cursor-vscode and cursor get the full catalog on the same replica and on the other one (owner 2026-11-28, option A)', async () => {
+  it('cursor-vscode and cursor get the light list on the same replica and on the other one (owner 2026-11-30, option B)', async () => {
     for (const name of ['cursor-vscode', 'cursor']) {
-      expect(await listCount(A, await initOn(A, name)), name).toBeGreaterThan(40);
-      expect(await listCount(B, await initOn(A, name)), name).toBeGreaterThan(40);
+      expect(await listCount(A, await initOn(A, name)), name).toBeLessThanOrEqual(12);
+      expect(await listCount(B, await initOn(A, name)), name).toBeLessThanOrEqual(12);
     }
   });
 });

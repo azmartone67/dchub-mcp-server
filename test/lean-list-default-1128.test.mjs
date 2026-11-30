@@ -106,9 +106,8 @@ const LEAN_CLIENTS = [
   ['vscode agent host', {}],
   ['mcp-client', { 'user-agent': 'node' }],
 ];
+// Cursor left this list 2026-11-30 (owner option B): it is a light host again, see cursor-lean-option-b-1130.test.mjs.
 const FULL_CLIENTS = [
-  ['cursor', { 'user-agent': 'Cursor/2.1.0' }],
-  ['cursor-vscode', {}],
   ['grok', { 'user-agent': 'grok-mcp/1.0' }],
 ];
 const DIRECTORY_UAS = [
@@ -139,7 +138,7 @@ describe('Decision E: the light list by default', () => {
     expect(r.json.result.tools.map((t) => t.name)).toEqual(TEN);
   });
 
-  it('CONTROL: Cursor, Grok and every directory crawler keep the full catalog (the size check can fail)', async () => {
+  it('CONTROL: Grok and every directory crawler keep the full catalog (the size check can fail)', async () => {
     for (const [name, h] of FULL_CLIENTS) {
       const { names, bytes } = await listAs(name, h);
       expect(names.length, name).toBeGreaterThan(80);

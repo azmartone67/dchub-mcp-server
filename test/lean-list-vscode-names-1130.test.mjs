@@ -117,7 +117,7 @@ const VSCODE_UAS = [
 // means no light rule matched.
 const FULL_NAMES = [
   ['grok', { 'user-agent': 'grok-mcp/1.0' }], ['acme-agent', { 'user-agent': 'acme/1.0' }],
-  ['cursor-vscode', {}], ['cursor', { 'user-agent': 'Cursor/2.1.0' }], ['cursor-copilot', {}],
+  // Cursor names are light hosts again since 2026-11-30 (option B): cursor-lean-option-b-1130.test.mjs.
   ['zed-assistant', { 'user-agent': 'GitHubCopilot/1.2' }],
 ];
 
@@ -177,7 +177,7 @@ describe('GitHub Copilot in VS Code: every name it sends gets the lean list', ()
     expect(lost.json.result.tools[0].name).toBe(TEN_FIRST);
   });
 
-  it('NEGATIVE: Grok, an unknown client and Cursor keep the full catalog (a Copilot UA does not override a named client)', async () => {
+  it('NEGATIVE: Grok and an unknown client keep the full catalog (a Copilot UA does not override a named client)', async () => {
     for (const [name, h] of FULL_NAMES) {
       const { names, bytes } = await listAs(name, h);
       expect(names.length, name).toBeGreaterThan(80);
