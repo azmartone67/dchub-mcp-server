@@ -29,6 +29,9 @@ import { wallIdentityV2On, SIGNIN_LINE, emailAskLine, emailAskCall, wallMarketFr
 import { BANNED_WORDING } from '../lib/keyless-plan-wording.mjs';
 import { offersShown } from '../lib/offers-shown.mjs';
 import { isPaidFullOnly } from '../lib/paid-full-only.mjs';
+// Byte-for-byte against origin/main: the next_ask.free -> callable_now rename (owner 2026-11-29) is the one intended
+// difference and is pinned in test/next-ask-field-rename-1129, so it is switched off here by its kill switch.
+process.env.DCHUB_NEXT_ASK_RENAME = '0';
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TRIAL = 'dch_trial_V2testKEY0123456789abcdef';

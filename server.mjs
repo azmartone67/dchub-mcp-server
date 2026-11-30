@@ -285,6 +285,7 @@ import { servicesFor as _servicesFor, frontDeskIntentClass as _fdIntentClass, fr
   deferFrontDeskRow as _fdDeferRow, flushFrontDeskRow as _fdFlushRow, withFrontDeskLine as _fdWithLine } from './lib/dchub-services.mjs';
 import { answerMarkersOn as _answerMarkersOn, answerMarkers as _answerMarkers, withAnswerMarkers as _withAnswerMarkers } from './lib/answer-markers.mjs';
 import { shortWallLinkStep, withWallNextAsk, withEmailNextAsk as _withEmailNextAsk } from './lib/short-wall-link.mjs';
+import { renameNextAskField as _renameNextAskField, nextAskRenameOn as _nextAskRenameOn } from './lib/next-ask-field.mjs';
 import { withNextCall } from './lib/next-call.mjs';
 import { wallTagOn, wallTypeForResult, tagResultLinks, wallRelayUrlOn, planWallSource } from './lib/wall-tag.mjs';
 import { wallViaTagOn, wallLinkIssued, createWallViaMemo, wallViaHeaderFor, usableSessionId } from './lib/wall-via-tag.mjs';
@@ -11535,6 +11536,17 @@ export async function _keylessSiteFull(c, name, args, handler, keyed = false) {
   if (!full || full.isError === true) { if (charged) _keylessFullTrialRefund(c, name); return { result: full, charged: false }; }
   const used = charged ? (_trialDayCounts.get(_keylessFullTrialDayKey(c, name)) || 1) : 0;
   return { result: _withKeylessSiteRun(withCitation(full, name), used, cap, keyed), charged };
+}
+// next_ask.free -> next_ask.callable_now (lib/next-ask-field.mjs). Skips: /mcp/chatgpt and ChatGPT clients, the legacy
+// wall copy, Grok platforms, the directory / Claude (incl. /mcp/muse) / core profiles, loopback plan steps.
+export function _nextAskFieldStep(result, c = getCtx()) {
+  try {
+    if (!_nextAskRenameOn() || !c || !result || typeof result !== 'object') return result;
+    if (c.loopback_step || _chatgptFrozenSeat(c) || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE
+      || /chatgpt|openai/i.test(String(c.platform || '')) || _pcIsGrok(c.platform)
+      || (c.listed_pack && c.listed_pack.pack === GROK_PACK_NAME)) return result;
+    return _renameNextAskField(result);
+  } catch (_) { return result; }
 }
 export function _chatgptFrozenSeat(c) {
   let s = c;
@@ -29357,6 +29369,9 @@ function _sourceLineCb(name, fn) {
       // rewrite above, so a field moves out of the rows only once nothing else will read or mask it there. Rows only;
       // the held-DCPI link step stays last (it rewrites links wherever they sit, row_defaults included).
       _final = _compactRowsStep(_final, name, args);
+      // Owner 2026-11-29 (lib/next-ask-field.mjs): next_ask.free leaves the server as next_ask.callable_now. After every
+      // internal reader of the old key; never on the frozen / reviewed surfaces. Kill switch DCHUB_NEXT_ASK_RENAME=0.
+      _final = _nextAskFieldStep(_final, c);
       _final = _withHeldDcpiLinks(_final);
       return _final;
     } finally {
