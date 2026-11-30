@@ -58,3 +58,27 @@ describe('server.mjs _planStepAccessStep: which callers', () => {
     expect(S._planStepAccessStep(planResult(), { platform: 'claude-code' }).structuredContent.recommended_sequence[0].access).toBe('paid');
   });
 });
+
+describe('tier_preview.free_steps -> open_steps (owner 2026-11-30)', () => {
+  it('renamed in place, same number; other tier_preview keys kept in order', () => {
+    const out = P.planStepAccessResult(planResult());
+    expect(Object.keys(out.structuredContent.tier_preview)).toEqual(['open_steps', 'gated_steps']);
+    expect(out.structuredContent.tier_preview.open_steps).toBe(1);
+    expect(out.content[0].text).not.toContain('"free_steps"');
+    expect(out.content[0].text).toContain('"open_steps":1');
+  });
+  it('only the tier_preview shape (free_steps beside gated_steps)', () => {
+    const r = { structuredContent: { stats: { free_steps: 3 } } };
+    expect(P.planStepAccessResult(r)).toBe(r);
+  });
+  it('the real plan_query tier_preview carries free_steps before the step', () => {
+    const p = S._planQuery('rank markets for a 200 MW AI campus and site-level grid detail');
+    const tp = p.tier_preview;
+    expect(tp, 'this intent has gated steps, so tier_preview is present').toBeTruthy();
+    expect(tp).toHaveProperty('free_steps');
+    const out = P.planStepAccessResult({ structuredContent: p }).structuredContent;
+    expect(out.tier_preview).toHaveProperty('open_steps', tp.free_steps);
+    expect(out.tier_preview).not.toHaveProperty('free_steps');
+    for (const s of out.recommended_sequence) expect(['open', 'preview', 'keyed']).toContain(s.access_level);
+  });
+});
