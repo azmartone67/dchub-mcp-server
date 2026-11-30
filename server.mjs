@@ -12308,8 +12308,9 @@ export const ACCESS_NOTE_BY_TIER = Object.freeze({
   pro: 'Keyless: no data. A DC Hub key: a preview where the tool has one (verdicts, bands, counts). Scores, figures and exports need a full-access key.',
   email: 'Keyless: a trimmed preview. A key with a bound email (bind_email) opens full answers within the daily allowance.',
   developer_for_full: 'No key, or a DC Hub key without full access: a trimmed preview (top rows). Full depth needs a full-access key.',
-  free_key: 'Needs a DC Hub key (claim_free_key).',
-  anonymous: 'Works keyless. Some keyless results are trimmed; a DC Hub key (claim_free_key) raises the allowance.',
+  // Owner 2026-11-30: name the listed key tool (get_api_key; keyToolName honours DCHUB_GET_API_KEY_LISTED), not claim_free_key.
+  free_key: 'Needs a DC Hub key (' + _keyToolName() + ').',
+  anonymous: 'Works keyless. Some keyless results are trimmed; a DC Hub key (' + _keyToolName() + ') raises the allowance.',
 });
 
 // The class the live paywall and the URL shape below key on. Kept separate
