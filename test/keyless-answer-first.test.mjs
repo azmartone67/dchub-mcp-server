@@ -157,6 +157,21 @@ describe('A/B/C) publish parity on every served answer', () => {
     const t = texts(await served('execute_plan'))[0];
     expect(t).toMatch(/^Shortest typical time to power: SPP, about 24 months \(ISO-level, 2026-11-28\); then NYISO 31, ERCOT 33, MISO 34, ISO-NE 34, CAISO 40, PJM 50\./);
   });
+  it('execute_plan cross-ISO: a trailing row dated differently from the lead shows its own date, so the oldest-date cite is visible', async () => {
+    const rows = H.FACTS.time_to_power.rows.map((r) => (r.iso === 'CAISO' ? { ...r, as_of: '2026-07-16' } : r));
+    facts = { ...H.FACTS, time_to_power: { ...H.FACTS.time_to_power, rows } };
+    const r = await served('execute_plan');
+    const t = texts(r)[0];
+    expect(t).toContain('CAISO 40 (2026-07-16)');
+    expect(t).toMatch(/then NYISO 31, ERCOT 33, MISO 34, ISO-NE 34, CAISO 40 \(2026-07-16\), PJM 50\./);
+    expect(r.structuredContent.answer.cite_as).toBe('Source: DC Hub (dchub.cloud), as of 2026-07-16');
+  });
+  it('execute_plan cross-ISO queue ranking: trailing rows dated differently from the lead show their own dates', async () => {
+    const r = await served('execute_plan', QA, { intent: 'which ISO has the largest interconnection queue' });
+    const t = texts(r)[0];
+    expect(t).toMatch(/^Largest generation queue: ERCOT, 461 GW \(2026-10-31\); then PJM 373 \(2026-11-28\), SPP 120 \(2026-11-01\)\./);
+    expect(r.structuredContent.answer.cite_as).toBe('Source: DC Hub (dchub.cloud), as of 2026-10-31');
+  });
   it('an unmeasured value is named with its reason, never left null', async () => {
     facts = { ...H.FACTS, time_to_power: { rows: [] } };
     const r = await served('get_grid_intelligence', QA, { iso: 'PJM' });
@@ -374,6 +389,27 @@ describe('stages, arms, rows; no repeat cache', () => {
     }
     // Other tools are unaffected by an intent_answer key.
     expect(K.planHasOwnAnswer({ structuredContent: {} })).toBe(false);
+  });
+  it('B2b) a plan headline that only says the figure is withheld / not measurable does not hold the lead (live 2026-11-29)', () => {
+    const held = 'Time to power for no geography bound is not measurable from this run. Time to power is withheld at this access level.';
+    const plan = { content: [{ type: 'text', text: held }, { type: 'text', text: '{"executed":[1,2]}' }],
+      structuredContent: { ok: true, intent: 'which ISO has the shortest time-to-power right now', intent_class: 'power_timing',
+        intent_answer: { kind: 'power_timing', headline: held }, executed: [{ tool: 'get_grid_intelligence' }], answer_guide: 'DATED.' } };
+    const args = { intent: plan.structuredContent.intent };
+    expect(K.factsQuery('execute_plan', args)).toEqual({ all_isos: 1 });
+    expect(K.planHasOwnAnswer(plan)).toBe(false);
+    const out = K.answerFirstResult('execute_plan', args, plan, H.FACTS);
+    expect(out.structuredContent.answer_first.mode).toBe('lead');
+    expect(out.content[0].text).toMatch(/time to power/i);
+    expect(out.content[0].text).not.toMatch(/withheld at this access level/);
+    // A headline that states a figure keeps the lead even when it also names a withheld field; dates are not figures.
+    for (const h of ['Generation queue 185.5 GW (as of 2026-11-29); per-ISO headroom withheld.',
+      'PJM typical time to power about 50 months; site detail withheld.']) {
+      const g = { ...plan, structuredContent: { ...plan.structuredContent, intent_answer: { kind: 'power_timing', headline: h } } };
+      expect(K.planHasOwnAnswer(g), h).toBe(true);
+    }
+    expect(K.headlineIsHeldOnly('Time to power is withheld at this access level (as of 2026-11-29).')).toBe(true);
+    expect(K.headlineIsHeldOnly('PJM queue by fuel: Solar 446.')).toBe(false);
   });
   it('rank_markets criteria the DCPI table does not answer keep today\'s path', () => {
     expect(K.factsQuery('rank_markets', { criteria: 'cheapest_power' })).toBeNull();

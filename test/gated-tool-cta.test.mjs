@@ -52,7 +52,7 @@ describe('the gated-tool CTA', () => {
     for (const name of ALL_TOOL_NAMES) {
       const tag = _accessTagFor(name);
       const urls = JSON.stringify([tag.connect_url, tag.pricing_url]);
-      const copy = JSON.stringify([tag.free_answer, tag.upgrade_relay]);
+      const copy = JSON.stringify([tag.access_note, tag.upgrade_relay]);
       if (/\/pricing|\/upgrade|checkout|stripe/i.test(urls)
         || /\$\s?\d|paid (DC Hub )?plan|credit pack|pricing_url|\b(Pro|Developer|Starter|Enterprise) (plan|tier)\b/i.test(copy)) {
         offenders.push(name);

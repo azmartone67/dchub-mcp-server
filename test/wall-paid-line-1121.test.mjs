@@ -25,6 +25,9 @@ import { SIGNIN_LINE } from '../lib/wall-identity-v2.mjs';
 import { rewriteText } from '../lib/wall-copy-v2.mjs';
 import * as W from '../lib/wall-paid-line.mjs';
 import { isPaidFullOnly } from '../lib/paid-full-only.mjs';
+// Byte-for-byte against origin/main: the next_ask.free -> callable_now rename (owner 2026-11-29) is the one intended
+// difference and is pinned in test/next-ask-field-rename-1129, so it is switched off here by its kill switch.
+process.env.DCHUB_NEXT_ASK_RENAME = '0';
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const ROWS = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: 'Row ' + i, market: 'dallas', capacity_mw: 100 + i, score: 50 + i }));

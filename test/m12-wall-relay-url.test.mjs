@@ -18,6 +18,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startHarness, fenceNetwork } from './helpers/claude-directory-harness.mjs';
 import { createGitRefSandbox } from './helpers/repo-sandbox.mjs';
 import { splitLeadingJson } from '../lib/facility-location.mjs';
+// Byte-for-byte against origin/main: the next_ask.free -> callable_now rename (owner 2026-11-29) is the one intended
+// difference and is pinned in test/next-ask-field-rename-1129, so it is switched off here by its kill switch.
+process.env.DCHUB_NEXT_ASK_RENAME = '0';
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const SHORT = 'https://dchub.cloud/u/abcdef';

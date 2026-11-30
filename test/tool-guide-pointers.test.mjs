@@ -1,6 +1,7 @@
 // tool-guide-pointers.test.mjs - P1-6 (Grok brief 2026-10-18): the slimmed tools/list description of
 // plan_query and get_grid_scoreboard ends in a one-line pointer to dchub://tool-guides/<tool>, which
 // serves the full registered text. Nothing a directory profile serves is touched.
+import { neutralAccess } from '../lib/wall-to-key.mjs';
 import { PLAN_SUFFIX } from '../lib/dchub-identity.mjs';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { TOOL_GUIDE_TOOLS, toolGuideUri, toolGuidePointer, SLIM_DESC_MAX } from '../lib/list-slim.mjs';
@@ -74,7 +75,8 @@ describe('annotations trim (P1-6)', () => {
       expect(t.annotations, t.name).not.toHaveProperty('upgrade_relay');
       expect(t.annotations.pricing_url, t.name).toBe(c.pricing_url);
       expect(t.annotations.connect_url, t.name).toBe(c.connect_url);
-      expect(t.annotations.access, t.name).toBe(c.access);
+      expect(t.annotations.access_level, t.name).toBe(neutralAccess(c.access));   // 2026-11-29: access -> access_level on the wire
+      expect(t.annotations, t.name).not.toHaveProperty('access');
     }
   });
   it('the frozen /mcp/chatgpt catalog is not trimmed', async () => {
