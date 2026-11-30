@@ -429,6 +429,53 @@ describe('stages, arms, rows; no repeat cache', () => {
     expect(K.headlineIsHeldOnly('Time to power is withheld at this access level (as of 2026-11-29).')).toBe(true);
     expect(K.headlineIsHeldOnly('PJM queue by fuel: Solar 446.')).toBe(false);
   });
+  it('B2c) Ohio 100 MW (live 2026-11-30): a plan-bound ISO seats the facts, and a withheld first sentence does not hold the lead', () => {
+    const ohio = 'Time to 100 MW of power for PJM (ISO): no time-to-power figure in this read. Time to power is withheld at this access level. '
+      + 'OH: 175 active generation requests located in the state (PJM queue rows) (DC Hub derived from ISO queues, as of 2026-11-29; '
+      + 'congestion context, not a time to power). OH-wide supply signals, not a time to power for a specific load.';
+    const sc = { ok: true, intent: 'how soon can a 100 MW load get power in Ohio', intent_class: 'capacity_search',
+      fact_header: 'SOURCE: DC Hub (dchub.cloud) | AS_OF: 2026-11-29\nENTITY: PJM (ISO)',
+      intent_answer: { kind: 'power_timing', requested_mw: 100, geography: 'PJM (ISO)', headline: ohio },
+      executed: [{ tool: 'get_power_availability_timeline' }], answer_guide: 'DATED.' };
+    const plan = { content: [{ type: 'text', text: ohio }, { type: 'text', text: '{"executed":[1]}' }], structuredContent: sc };
+    const args = { intent: sc.intent };
+    // The args name no ISO; the plan's own bound ISO does.
+    expect(K.factsQuery('execute_plan', args)).toBeNull();
+    expect(K.factsQuery('execute_plan', args, sc)).toEqual({ iso: 'PJM' });
+    expect(K.planBoundIso({ ...sc, intent_answer: { ...sc.intent_answer, geography: undefined } })).toBe('PJM');   // fact_header fallback
+    for (const g of ['PJM/MISO (ISO)', 'Columbus (market)', 'OH (state)']) {
+      expect(K.planBoundIso({ intent_answer: { geography: g } }), g).toBeNull();
+    }
+    expect(K.headlineIsHeldOnly(ohio, 100)).toBe(true);
+    expect(K.planHasOwnAnswer(plan)).toBe(false);
+    const out = K.answerFirstResult('execute_plan', args, plan, H.FACTS);
+    expect(out.structuredContent.answer_first.mode).toBe('lead');
+    expect(out.content[0].text).not.toMatch(/withheld|no time-to-power figure/i);
+    expect(out.content[0].text).toMatch(/PJM/);
+    expect(out.content[0].text).toMatch(/\d/);
+    expect(out.content.slice(2).map((c) => c.text)).toContain(ohio);   // the plan's own blocks still follow, every one
+    // A first sentence with its own figure or a DCPI verdict keeps the lead; the asked MW alone is not a figure.
+    for (const h of ['Time to 100 MW of power for PJM (ISO): PJM average time-to-power 50 months (avg_time_to_power_months). Site detail withheld.',
+      'Time to 100 MW of power near Dallas (ERCOT), DCPI verdict CAUTION: Time to power is withheld at this access level.']) {
+      expect(K.headlineIsHeldOnly(h, 100), h).toBe(false);
+      expect(K.planHasOwnAnswer({ structuredContent: { ...sc, intent_answer: { ...sc.intent_answer, headline: h } } }), h).toBe(true);
+    }
+    expect(K.headlineIsHeldOnly('Time to 250 MW of power for PJM (ISO): no time-to-power figure in this read.', 100)).toBe(false);
+  });
+  it('B2c) server step: the plan-bound ISO reaches _keylessAnswerFirstStep, so the Ohio plan gets the dated PJM lead', async () => {
+    process.env[K.KAF_FLAG] = 'all';
+    const ohio = 'Time to 100 MW of power for PJM (ISO): no time-to-power figure in this read. Time to power is withheld at this access level.';
+    const r = { content: [{ type: 'text', text: ohio }], structuredContent: { ok: true, intent: 'how soon can a 100 MW load get power in Ohio',
+      fact_header: 'SOURCE: DC Hub (dchub.cloud)\nENTITY: PJM (ISO)', answer_guide: 'DATED.',
+      intent_answer: { kind: 'power_timing', requested_mw: 100, geography: 'PJM (ISO)', headline: ohio } } };
+    const c = keyless();
+    c._kafSeat = { ...S._kafSeatFor('execute_plan', c), tool: 'execute_plan' };
+    const out = await S._keylessAnswerFirstStep(r, 'execute_plan', { intent: r.structuredContent.intent }, c);
+    expect(out).not.toBe(r);
+    expect(out.structuredContent.answer_first.mode).toBe('lead');
+    expect(out.content[0].text).not.toMatch(/withheld/i);
+    expect(out.content.map((x) => x.text)).toContain(ohio);
+  });
   it('rank_markets criteria the DCPI table does not answer keep today\'s path', () => {
     expect(K.factsQuery('rank_markets', { criteria: 'cheapest_power' })).toBeNull();
     expect(K.factsQuery('execute_plan', { intent: 'tax incentives for data centers in Ohio' })).toBeNull();

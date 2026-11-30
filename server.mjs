@@ -169,8 +169,9 @@ import { listKeyToolAs as _listKeyToolAs, listResultKeyToolAs as _listResultKeyT
          keyToolPointerStep as _keyToolPointerStep, KEY_TOOL_LISTED as _KEY_TOOL_LISTED,
          KEY_TOOL_REGISTERED as _KEY_TOOL_REGISTERED, keyToolName as _keyToolName } from './lib/key-tool-name.mjs';
 import { planFactHeaderStep as _planFactHeaderStep, compactRequested as _planCompactRequested } from './lib/plan-fact-header.mjs';
-import { withKeyLineAheadOfDigest as _withKeyLineAheadOfDigest, keyLine as _keyLineText,
-  withReturningKeyLineForDigest as _withReturningKeyLineForDigest, returningKeyLineOn as _returningKeyLineOn } from './lib/wall-key-line.mjs';
+import { withKeyLineAheadOfDigest as _withKeyLineAheadOfDigest, keyLine as _keyLineText, keyLineEligible as _keyLineEligible,
+  withReturningKeyLineForDigest as _withReturningKeyLineForDigest, returningKeyLineOn as _returningKeyLineOn,
+  wallKeyLineFirstOn as _wallKeyLineFirstOn, WALL_KEY_LINE_RE as _WALL_KEY_LINE_RE } from './lib/wall-key-line.mjs';
 import { grokKeyStickyOn as _grokKeyStickyOn, withGrokKeepKey as _withGrokKeepKey } from './lib/grok-key-sticky.mjs';   // Grok funnel F1
 import { wallOfferFloorV2On as _wallOfferFloorV2On, grokKeyFloorEligible as _grokKeyFloorEligible, createRepeatWallCounter as _createRepeatWallCounter, isRepeatWall as _isRepeatWall } from './lib/wall-offer-floor-v2.mjs';   // Grok funnel F2   // Grok note N item 1
 import { renameQueueTotals as _renameQueueTotals } from './lib/queue-kind-fields.mjs';
@@ -261,6 +262,7 @@ import { CLAIM_TOOL as _CLAIM_TOOL, CLAIM_HANDOFF_STATUSES as _CLAIM_HANDOFF_STA
 // UNMEASURED; verification counts are omitted rather than zero-filled; a
 // tier-gated partial says PARTIAL in the cite_as an agent quotes).
 import { answerQualityMarks as _aqMarks, markHeldRows as _aqMarkHeldRows, answerQualityMarksOn as _aqMarksOn } from './lib/answer-quality.mjs';
+import * as _SMN from './lib/save-market-nudge.mjs';   // DCHUB_SAVE_MARKET_NUDGE (default OFF), return-reason item 1 2026-11-30
 import * as _FA from './lib/agent-feedback-ask.mjs';   // DCHUB_AGENT_FEEDBACK_ASK (default OFF), Change 5 2026-11-27
 import { resolveFacilityRef as _resolveFacilityRef, notFoundSuggestions as _facilityNotFoundSuggestions } from './lib/facility-ref.mjs';
 import { setWithheldLabelGate as _setWithheldLabelGate } from './lib/attribution.mjs';
@@ -273,6 +275,7 @@ import { shapeFiberPayload } from './lib/fiber-payload.mjs';
 import { CANON_SENTENCE, CROSS_DOMAIN_SENTENCE, DAILY_CHECKIN_LINE, LAST_SESSION_LINE, PLAN_SUFFIX, withPlanSuffix, stripPlanSuffix, PREVIEW_FOOTER, previewFooterOn, withPreviewFooter } from './lib/dchub-identity.mjs';
 // Daily habit (owner 2026-11-17): get_changes window/watchlist, dchub://daily, the daily next_tools entry, the one-call email ask.
 import { changesParams as _dhChangesParams, changesFallbackParams as _dhChangesFallback, attachDailyNext as _dhAttachDailyNext, dailyResourceText as _dhDailyResourceText, DAILY_RESOURCE_URI, dailyClaimAgentText as _dhClaimAgentText, dailyClaimAsk as _dhClaimAsk, withClaimFollowing as _dhWithClaimFollowing, normMarketSlug as _dhSlug, holdDailyInputs as _dhHoldDailyInputs } from './lib/daily-habit.mjs';
+import { JOB_TITLES } from './lib/tool-job-titles.mjs';
 import { OUTREACH_LEAD, withRoutingLine, withSearchLead, stampOutreach, noteNextAsk, paramsForTrack, nextAskFor, ALWAYS_LOAD_TOOLS, ALWAYS_LOAD_META_KEY,
          nextAskShownLogOn as _nextAskShownLogOn, holdTrackRow as _holdTrackRow, flushTrackRows as _flushTrackRows } from './lib/agent-outreach.mjs';
 import { withCiteFirst as _withCiteFirst } from './lib/cite-first.mjs';
@@ -2453,6 +2456,7 @@ export function _depthDigestAskStep(result, name) {
     if (!_depthDigestAskOn()) return result;
     const c = getCtx();
     if (!c || !result || !Array.isArray(result.content)) return result;
+    if (c._argErrorCall === true) return result;   // an argument error is not a wall (trackedTool)
     const sc = result.structuredContent;
     if (!sc || typeof sc !== 'object' || Array.isArray(sc)) return result;
     const excluded = !!c.loopback_step || _pcIsGrok(c.platform) || _isCleanPlatform()
@@ -5737,6 +5741,14 @@ function _sinkStepRow(c, e) {
 // 'digest_line' when it carries the digest offer naming that step (item 2, 2026-11-11). Each step row's
 // offers_shown is then what the PLAN answer carried: that, not the step's in-process result, is what the
 // agent received.
+// The plan answer's prose (not block 0's JSON, which carries each step's own result) carries the wall key line.
+function _planCarriesKeyLine(result) {
+  try {
+    const re = new RegExp(_WALL_KEY_LINE_RE.source);
+    return Array.isArray(result && result.content) && result.content.some((b) => b && b.type === 'text'
+      && typeof b.text === 'string' && !/^\s*[{[]/.test(b.text) && re.test(b.text));
+  } catch (_) { return false; }
+}
 function _drainPlanWallSink(c, result) {
   try {
     const id = c && c._planWallSinkId;
@@ -5744,6 +5756,7 @@ function _drainPlanWallSink(c, result) {
     c._planWallSinkId = null;
     const asked = _planAskedTools(result);
     const digest = _planDigestTools(result);
+    const keyLined = _keyLineEveryWallOn() && _planCarriesKeyLine(result);   // owner 2026-11-30: the plan answer's key line, ahead of its digest
     const offersOn = _offersShownOn();
     _planWallSink.drain(id, (sc, e) => {
       // The plan answer is what the agent received: a mark the in-process step result earned (an in-session
@@ -5754,7 +5767,7 @@ function _drainPlanWallSink(c, result) {
       if (sc && typeof sc === 'object' && c._wallPaidLineArm) sc._wallPaidLineArm = c._wallPaidLineArm;   // the plan's A/B arm
       if (sc && typeof sc === 'object' && c._wallOneDoorArm) sc._wallOneDoorArm = c._wallOneDoorArm;   // the plan's one-door arm
       if (e && asked.has(e.name)) _markEmailAsk(sc, 'line');
-      if (e && digest.has(e.name)) _markEmailAsk(sc, 'digest_line');
+      if (e && digest.has(e.name)) _markEmailAsk(sc, keyLined ? 'key_line' : 'digest_line');
       if (offersOn && result) { const o = _offersShown(result, sc._emailAsk); if (o) sc._offersShown = o; }
     });
   } catch (_) { /* telemetry never touches a response */ }
@@ -5858,8 +5871,14 @@ function _planFloor(result, c) {
     else digestSteps.push(...emailSteps);
   }
   if (digestSteps.length) {
-    const para = _planDigestParagraph(digestSteps, { keyed });
-    if (para) { out = _withFloorLine(out, para); _markEmailAsk(c, 'digest_line'); }
+    // Owner 2026-11-30: the plan's digest paragraph reads the key line first, as a direct wall does (lib/wall-offers.mjs
+    // keyLineEligible), so its walled steps' rows leave marked 'key_line' (_drainPlanWallSink), not digest-only.
+    const ent = _wallEnt(c);
+    const kl = (_keyLineEveryWallOn() && _keyLineEligible({ floorKind: 'digest', bound: ent.bound, paid: ent.paid, digest: true,
+      unlock: _askedForEmailInProse(out) })) ? _keyLineText({ keyed }) : '';
+    const para0 = _planDigestParagraph(digestSteps, { keyed: keyed || !!kl });
+    const para = para0 && kl ? kl + '\n\n' + para0 : para0;
+    if (para) { out = _withFloorLine(out, para); _markEmailAsk(c, kl ? 'key_line' : 'digest_line'); }
   }
   return out;
 }
@@ -5874,6 +5893,8 @@ function _planFloor(result, c) {
 // The free-key line's once-per-(session, tool) memo (note N item 1): a direct call only. An execute_plan step (loopback,
 // the caller's session id) neither reads nor marks it, as _ctxAskTool keeps steps off the per-tool memo.
 const _keyLineOncePerTool = (c) => _askPerToolOn() && !!c && !c.loopback_step;
+// DCHUB_WALL_KEY_LINE_FIRST (default OFF, lib/wall-key-line.mjs): the key line on every digest-class wall, as written.
+const _keyLineEveryWallOn = () => _wallKeyLineFirstOn();
 function _placeWallOffers(out, offers0, name, c) {
   let r = out;
   const offers = _wallIdV2Offers(offers0, c);
@@ -5914,6 +5935,9 @@ function _wallIdV2Offers(offers, c) {
     return offers.filter((o) => o.place !== 'lead').map((o) => {
       if (o.kind === 'email_unlock' && o.place === 'floor') return { ...o, line: ask };
       if (Array.isArray(o.kinds) && o.kinds.includes('email_key')) {
+        // Owner 2026-11-30: the key line already names get_api_key and stays first on the wall, as written
+        // (lib/wall-key-line.mjs WALL_KEY_LINE); V2 no longer swaps it for its own email ask.
+        if (_keyLineEveryWallOn()) return o;
         const line = String(o.line || '').replace(new RegExp(_KEY_LINE_RE.source), ask);
         return line === o.line ? o : { ...o, line };
       }
@@ -5949,6 +5973,7 @@ function _repeatWallIdentity(c) {
 export function _wallOfferFloorStep(result, name, c = getCtx()) {
   try {
     if (!c || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
+    if (c._argErrorCall === true) return result;   // an argument error is not a wall (trackedTool)
     c._offerFloor = _floorStanding(c, name);
     const ent = _wallEnt(c);
     const workosEnabled = _workosEnabled();
@@ -5992,7 +6017,12 @@ export function _wallOfferFloorStep(result, name, c = getCtx()) {
     // key line again, ahead of the digest offer, though the session was already asked.
     let repeatWall = false;
     try { repeatWall = _wallOfferFloorV2On() && _isRepeatWall(_repeatWalls.record(_repeatWallIdentity(c), name)); } catch (_) { repeatWall = false; }
-    const keyLineSent = !repeatWall && _keyLineOncePerTool(c) && _askOnceHas(c.session_id, 'key_line', name);
+    // Owner 2026-11-30 ("every wall asks for the email, with the key line first"): the key line goes out on EVERY
+    // digest-class wall, the same tool's repeats included. The once-per-(session, tool) memo below suppressed it on the
+    // second wall of a tool in a session, which left that wall with the digest line alone (funnel 7d to 11-29:
+    // get_grid_intelligence 106 digest-only walls, get_refined_queue 78, get_power_availability_timeline 65 ...).
+    // Behind DCHUB_WALL_KEY_LINE_FIRST (default OFF): off, the memo stands as before.
+    const keyLineSent = !_keyLineEveryWallOn() && !repeatWall && _keyLineOncePerTool(c) && _askOnceHas(c.session_id, 'key_line', name);
     return _placeWallOffers(out, _wallOffers(ent, { tool: name, walled: true, depth: f.rawDepth, proOnly: f.proOnly,
       link: _humanLinkOf(out), workosEnabled, freeOfferShown, shownOffers, keyAsked: _askedForEmailInProse(out) || keyLineSent,
       returning: _returningKeylessWall(c, ent) }), name, c);
@@ -6283,9 +6313,11 @@ function _newWallStepSkip(c, name) {
   return _FLOOR_SKIP_TOOLS.has(name) || _NEUTRAL_CONNECT_SKIP_TOOLS.has(name) || name === 'get_api_key';
 }
 // A gated answer: a parked wall row, a walled execute_plan step, a relay wall, or the answer's own preview markers.
+const _argErrorNotWallOn = () => !/^(0|false|no|off)$/i.test(String(process.env.DCHUB_ARG_ERROR_NOT_WALL || '').trim());
 export function _gatedAnswer(result, name, c) {
   try {
     if (!result || typeof result !== 'object' || result.isError || !Array.isArray(result.content)) return false;
+    if (c && c._argErrorCall === true) return false;   // an argument error is not a wall (trackedTool)
     const sc = (result.structuredContent && typeof result.structuredContent === 'object' && !Array.isArray(result.structuredContent))
       ? result.structuredContent : null;
     if (_wallIsWalled(result, name, c)) return true;
@@ -20610,7 +20642,8 @@ const _TOOL_TITLE_OVERRIDES = {
   delete_standing_intent: "Delete Standing Intent",
 };
 function _toolTitle(name) {
-  return _TOOL_TITLE_OVERRIDES[name]
+  // Grok -> Brain 2026-11-29 item 1: job titles on /mcp; the directory profiles keep the older title (lib/tool-job-titles.mjs).
+  return JOB_TITLES[name] || _TOOL_TITLE_OVERRIDES[name]
     || String(name || "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
@@ -29240,7 +29273,7 @@ export async function _keylessAnswerFirstStep(result, name, args, c) {
     const seat = c && c._kafSeat;
     if (!seat || seat.tool !== name || !_KAF.kafServes(seat)) return result;
     if (!_KAF.replaceable(name, result, c._wallStatus)) return result;
-    const q = _KAF.factsQuery(name, args);
+    const q = _KAF.factsQuery(name, args, result && result.structuredContent);
     if (!q) return result;
     const F = await _kafFacts(q);
     if (!F) return result;
@@ -29396,6 +29429,9 @@ function _sourceLineCb(name, fn) {
       // #1594 (QA 2026-11-23): the get_api_key email nudge once per MCP session (no session: client name + IP /24 for
       // 30 minutes). LAST, so it sees the sentence wherever an earlier step put it. Copy only (lib/email-nudge-once.mjs).
       _final = await _emailNudgeOnceStep(_final, c);
+      // Return-reason item 1 (2026-11-30, DCHUB_SAVE_MARKET_NUDGE, default OFF): one "track this market" line on a full
+      // market / site answer; keyed once per (session, market), keyless once per session (lib/save-market-nudge.mjs).
+      _final = await _saveMarketNudgeStep(_final, name, args, c);
       // DCPI hold #117162 (Grok QA 2026-11-25, lib/dcpi-hold-links.mjs): every /dcpi/<slug> link to a held market
       // (404 since be#9344) becomes /markets/<slug>. LAST, so it sees every link any step above wrote. Links only.
       // Kill switch DCHUB_DCPI_HOLD_LINKS=0.
@@ -29511,6 +29547,41 @@ export async function _emailNudgeOnceStep(result, c = getCtx(), consume = _email
     const id = _nudgeIdentity(c, { ipPrefix: _WD.ipPrefix, clientNameOf: _WD.clientNameOf,
       realSession: (s) => (_isRealSession(s) ? String(s) : '') });
     return await _nudgeOnceShared(result, id, _emailNudgeMemo, consume);
+  } catch (_) { return result; }
+}
+// Return-reason item 1 (owner 2026-11-30): the "save this market" line (lib/save-market-nudge.mjs). Default OFF
+// (DCHUB_SAVE_MARKET_NUDGE). Same skips as the feedback ask (frozen /mcp/chatgpt, the /mcp/claude and /mcp/muse review
+// profiles, /mcp/core, a clean platform, a loopback plan step) plus QA, bots and internal callers; never on a gated
+// answer. Identity and the cross-replica count are the email nudge's (nudgeIdentity + the shared daily counter).
+const _saveMarketMemo = _createNudgeMemo();
+export const _saveMarketMemoForTest = _saveMarketMemo;
+export async function _saveMarketConsume(key) {
+  try {
+    const r = await fetch(new URL('/api/v1/mcp/full-cap/consume', API_BASE).toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Internal-Key': INTERNAL_KEY },
+      body: JSON.stringify({ identity: key, tool: _SMN.SAVE_MARKET_BUCKET, cap: 1 }),
+      signal: AbortSignal.timeout(_NUDGE_CONSUME_TIMEOUT_MS),
+    });
+    if (!r || !r.ok) return null;
+    const j = await r.json();
+    return j && j.ok !== false && Number.isInteger(j.n) ? j.n : null;
+  } catch (_) { return null; }
+}
+export async function _saveMarketNudgeStep(result, name, args, c = getCtx(), consume = _saveMarketConsume, env = process.env) {
+  try {
+    if (!_SMN.saveMarketNudgeOn(env) || !c || !_SMN.SAVE_MARKET_TOOLS.has(name)) return result;
+    const skip = _feedbackAskSkipCtx(c) || _isQaCaller(c) || isBotOrInternalCtx(c);
+    if (skip) return result;
+    const market = _SMN.marketOf(args, c._wallIdPlanMarket || '', result && result.structuredContent);
+    if (!market) return result;
+    const identity = _nudgeIdentity(c, { ipPrefix: _WD.ipPrefix, clientNameOf: _WD.clientNameOf,
+      realSession: (s) => ((_isRealSession(s) && _SESSION_TOKEN_RE.test(String(s))) ? String(s) : '') });
+    const r = await _SMN.saveMarketNudgeStep(result, name, {
+      env, memo: _saveMarketMemo, consume, identity, keyed: !!c.api_key, market,
+      gated: _gatedAnswer(result, name, c),
+    });
+    return r.result;
   } catch (_) { return result; }
 }
 // F4 email-ask A/B (lib/email-ask-ab.mjs; DCHUB_EMAIL_ASK_AB, default OFF). On an unlock-ask wall (the keyless cap wall's
@@ -29790,12 +29861,25 @@ export const CAPACITY_NEXT_TOOLS = Object.freeze(new Set([
 ]));
 export const CAPACITY_NEXT_SENTENCE = 'Next: to buy or lease capacity in these markets, call source_capacity; '
   + 'to register a requirement with providers, call request_capacity_intro after your human approves.';
-function trackedTool(srv, name, description, schema, handler) {
+function trackedTool(srv, name, description, schema, rawHandler) {
   if (CAPACITY_NEXT_TOOLS.has(name) && typeof description === 'string' && !description.includes(CAPACITY_NEXT_SENTENCE)) {
     description = `${description.trimEnd()} ${CAPACITY_NEXT_SENTENCE}`;
   }
   _registeredToolNames.add(name);
-  _RAW_TOOL_HANDLERS.set(name, handler);
+  _RAW_TOOL_HANDLERS.set(name, rawHandler);
+  // Owner 2026-11-30 (item 4): an argument error ("region required") is not a wall. Every branch below reaches the tool
+  // through this one wrapper, which notes on the call's ctx that the tool itself rejected the arguments
+  // (isArgValidationError, the r-arg-error shape). That call then parks no quota_wall_hit and gets no wall copy
+  // (_gatedAnswer, _wallOfferFloorStep): the plain hint, as the tool returned it. Metering and the logged call status
+  // are unchanged. DCHUB_ARG_ERROR_NOT_WALL=0 turns it off.
+  const handler = async (a) => {
+    const r = await rawHandler(a);
+    try {
+      const cx = getCtx();
+      if (cx) { cx._argErrorCall = _argErrorNotWallOn() && _resultIsArgError(r); cx._argErrorResult = cx._argErrorCall ? r : undefined; }
+    } catch (_) { /* never block a call */ }
+    return r;
+  };
   // ── r-mpp-arg-channel (2026-08-17): DECLARE the payment params ─────────────
   // This merge is the entire fix. mppWantsChallenge has read `args.mpp_pay`
   // since 2026-06-21, but the SDK validates arguments with
@@ -29912,6 +29996,7 @@ function trackedTool(srv, name, description, schema, handler) {
     const t0 = Date.now();
     let status = 'ok';
     try { c._askTool = name; } catch (_) { /* the wall's human line is capped per (session, this tool): _wallHumanLineAlreadySent */ }
+    try { c._argErrorCall = false; c._argErrorResult = undefined; } catch (_) { /* set by trackedTool's handler wrapper for this call only */ }
     try { c._paidBlocked = false; c._emailAsk = ''; c._offersShown = undefined; c._askGap = undefined; c._offerFloor = undefined; c._wallIdMarket = undefined; c._wallIdPlanMarket = undefined; } catch (_) { /* set by signalPaywall / the wall builders (option E) / _wallOuterStep (C3) for this call only */ }
     try { c._wallMarket = _wallMarketSlug(args); } catch (_) { /* option D: this call's market; read only behind DCHUB_WALL_ALERT_LINE (_relayMarketField, _wallAlertMarket) */ }
     let _wallLinkTh = null;   // conversion metric step 1: set when this call served a wall
@@ -31090,6 +31175,10 @@ function trackedTool(srv, name, description, schema, handler) {
             const _sid = (c && c.session_id) || (typeof sessionId !== 'undefined' && sessionId) || 'no-session';
             const _trialResult = _noDataGuard(await handler(args));
             if (_trialResult && _trialResult.isError === true) return _trialResult;   // an error is not a preview
+            // Owner 2026-11-30 (item 4): neither is an argument error ("region required"): the plain hint goes back as the
+            // tool wrote it, with no preview banner, no trial mint and no paid-hit count. Nothing here was metered
+            // (_capApplies below already excludes it); the call's logged status is unchanged.
+            if (c && c._argErrorCall === true) return _trialResult;
             trackPaidHit(_sid, name);
             const _mintP    = mintAutoTrial(name);
             const _hiClaimP = shouldMintClaim(_sid, name);
@@ -32631,6 +32720,9 @@ ${_chatgptFrozenCopy('Your current access', 'Free tier', c)} still covers: \`sea
       //  callback, where every return path has merged.)
       return withReturnNudge(withCookbookHint(withFrontDoorNudge(_leanForClean(withCitation(withBindHint(_valued, name, c), name), name), name, c), name, c), name, c);
     })();
+    // Owner 2026-11-30 (item 4): whatever gated branch ran, an argument error goes back as the tool wrote it (an
+    // argument-validation envelope carries no data, isArgValidationError), never wrapped as a preview or a wall.
+    if (c && c._argErrorCall === true && c._argErrorResult) return withCitation(c._argErrorResult, name);
     const _pw = _stampProWall(_proWallRaw, name, c);
     if (_pw.wall) status = 'pro_wall';
     // Brain item 5: the 2nd walled decision-layer call in 7 days decides the trial offer arm (default off).
@@ -32740,7 +32832,7 @@ ${_chatgptFrozenCopy('Your current access', 'Free tier', c)} still covers: \`sea
       }
       // 2026-10-16: one quota_wall_hit per walled call (lib/keyless-wall.mjs). Parked, not sent:
       // the email ask it names (option E) is marked by steps that run after this handler.
-      _parkQuotaWallHit(c, name, status);
+      if (!(c && c._argErrorCall)) _parkQuotaWallHit(c, name, status);   // an argument error is not a wall (item 4)
     }
   });
   // r-output-schema-typed: flagship tools advertise their documented data
@@ -34084,6 +34176,7 @@ function _relayWithholds(sc) {
 // True when the response withholds something or says so. A full taste answer that
 // withholds nothing and a free-class answer with no wall marker are NOT walls.
 export function _isRelayWall(sc, c) {
+  if (c && c._argErrorCall === true) return false;   // an argument error is not a wall (trackedTool, owner 2026-11-30)
   // The daily site lane's free run is not a wall, though a Pro field inside it stays withheld.
   if (_isKeylessSiteRun(sc)) return false;
   // The paywall contract's own completeness verdict: a full answer is not a wall, whatever pointer rides it.
@@ -37455,7 +37548,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       return { content: [{ type: 'text', text: _markUnverifiedText(main) }] };
     });
 
-  trackedTool(srv, 'get_market_intel', 'Use this when the user asks about a data-center market (metro supply, operators, pipeline, pricing): facility count, tracked MW, status mix, top providers, recent facilities or lease pricing. Pass market as a slug (e.g. northern-virginia). Returns stats, by_status, top_providers, recent_facilities, market_pricing (quote its basis). Verdict: use get_market_dcpi_rank. Keyless: a trimmed preview; DCHUB_API_KEY is optional, and a key unlocks full answers. Ex: "1 MW colo price in Los Angeles?"',
+  trackedTool(srv, 'get_market_intel', 'Use this when someone asks about one data-center market (supply, operators, pipeline, pricing context): facility count, tracked MW, status mix, top providers, recent facilities or lease pricing. Pass market as a slug (e.g. northern-virginia). Returns stats, by_status, top_providers, recent_facilities, market_pricing (quote its basis). Verdict: use get_market_dcpi_rank. Keyless: a trimmed preview; DCHUB_API_KEY is optional, and a key unlocks full answers. Ex: "1 MW colo price in Los Angeles?"',
     { market: S.describe('Market slug (metro), e.g. northern-virginia, dallas, frankfurt, singapore — valid slugs come from rank_markets / get_market_dcpi_rank'),
       metric: S.describe('Optional single metric to focus on, e.g. vacancy, pricing, absorption, pipeline'),
       period: S.describe('Optional time window for the metric, e.g. ttm, 12mo, ytd'),
@@ -38575,7 +38668,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                    text: await _fetchFreePackMd(`/api/v1/context/iso/${encodeURIComponent(String(vars.iso || ''))}`) }],
     }));
 
-  trackedTool(srv, 'get_pipeline', 'Use this when the user asks what data centers are being built, announced or permitted in a market or by an operator. Example: "What is under construction in Northern Virginia and when does it come online?" \u2014 get_pipeline market=northern-virginia status=construction. Params: market (slug or name, e.g. "northern-virginia", "dallas"; projects labelled only with the state are counted apart, see scope.note); state (USPS, e.g. "VA"); status one of "announced" | "permitted" | "construction" | "operational"; operator (e.g. "Equinix", "AWS"); country (ISO-2, e.g. "US"); min_capacity_mw (e.g. 50); expected_completion_before (ISO date; undated projects are kept and marked, completion_filter counts them); limit/offset. Each row carries expected_cod, null with expected_cod_basis when no source states one. One named project: name="Stargate Abilene" (or a codename, developer plus place) returns the best matching record first, with developer, county, state, stated MW, status, expected_cod, source_url and as_of, other matching records beside it, or name_lookup.message saying no record matches. Do NOT use for already-operational facilities (use search_facilities) or for the M&A deal flow (use list_transactions).',
+  trackedTool(srv, 'get_pipeline', 'Use this when someone asks what data centers are being built, announced or permitted in a market or by an operator. Example: "What is under construction in Northern Virginia and when does it come online?" \u2014 get_pipeline market=northern-virginia status=construction. Params: market (slug or name, e.g. "northern-virginia", "dallas"; projects labelled only with the state are counted apart, see scope.note); state (USPS, e.g. "VA"); status one of "announced" | "permitted" | "construction" | "operational"; operator (e.g. "Equinix", "AWS"); country (ISO-2, e.g. "US"); min_capacity_mw (e.g. 50); expected_completion_before (ISO date; undated projects are kept and marked, completion_filter counts them); limit/offset. Each row carries expected_cod, null with expected_cod_basis when no source states one. One named project: name="Stargate Abilene" (or a codename, developer plus place) returns the best matching record first, with developer, county, state, stated MW, status, expected_cod, source_url and as_of, other matching records beside it, or name_lookup.message saying no record matches. Do NOT use for already-operational facilities (use search_facilities) or for the M&A deal flow (use list_transactions).',
     { name: S.describe('A named project or campus, e.g. "Stargate Abilene", "Project Firecracker" or "Crusoe Abilene": the best matching record comes first; when nothing matches, name_lookup.message says so'),
       status: S.describe('Pipeline stage filter: announced, permitted, construction, or operational'),
       market: S.describe('Market slug or name to keep projects inside, e.g. northern-virginia, dallas'),
@@ -38761,7 +38854,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
   // NUMBERS (410 GW total US queue, 87% DC share, per-ISO TTP) get cited
   // back to dchub.cloud instead of ercot.com / pjm.com.
   trackedTool(srv, 'get_interconnection_queue',
-    'Use this when the user asks about grid interconnection queues: how congested an ISO\'s queue is or how much data-center load is waiting. Returns queued generation GW per ISO. The projects field changes shape: with iso= it is an array of per-project rows; without iso it is an all-ISO summary object (total, by_iso_count, top). ERCOT also returns its large-load (data-center) queue; other ISOs don\'t publish one. iso=NESO returns Great Britain\'s NESO TEC Register (Transmission Entry Capacity): generation and demand connections together under queued_connections_gw, not a generation queue. Can be scoped to a data center market or site: execute_plan pairs the queue with that place\'s facilities and its Data Center Power Index (DCPI) verdict. Below full access: a trimmed preview; DCHUB_API_KEY is optional. Ex: "How deep is ERCOT\'s queue?"'
+    'Use this when someone asks how congested a grid interconnection queue is or how much data-center load is waiting (for a queue split by fuel, use get_refined_queue). Returns queued generation GW per ISO. The projects field changes shape: with iso= it is an array of per-project rows; without iso it is an all-ISO summary object (total, by_iso_count, top). ERCOT also returns its large-load (data-center) queue; other ISOs don\'t publish one. iso=NESO returns Great Britain\'s NESO TEC Register (Transmission Entry Capacity): generation and demand connections together under queued_connections_gw, not a generation queue. Can be scoped to a data center market or site: execute_plan pairs the queue with that place\'s facilities and its Data Center Power Index (DCPI) verdict. Below full access: a trimmed preview; DCHUB_API_KEY is optional. Ex: "How deep is ERCOT\'s queue?"'
       + (_qpm.queueProjectModeOn() ? _qpm.QUEUE_PROJECT_DESCRIPTION : ''),
     { iso: S.describe('ISO/RTO grid region to drill into: ERCOT, PJM, MISO, CAISO, SPP, NYISO, ISONE, or NESO for Great Britain (the NESO TEC Register: generation and demand connections together, not a generation-only queue); omit for the all-ISO snapshot'),
       // Grok spec 2026-11-24 item 6B: per-project lookup, only while DCHUB_QUEUE_PROJECT_MODE is on at startup
@@ -39515,7 +39608,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       return { content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: sc };
     });
 
-  trackedTool(srv, 'get_grid_data', 'Use this when the user asks for live electricity grid data (power demand, fuel mix) for one grid: the 7 US ISOs (PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE), TVA, BPA, 40+ US utility balancing authorities (e.g. AZPS, SOCO, DUK, FPL, or a city: PHOENIX, ATLANTA), Canada (IESO, AESO, HYDROQUEBEC), Great Britain (NGESO), any ENTSO-E bidding zone (EU_DE_LU, EU_FR, EU_NL ...), Taiwan (TAIPOWER), Japan (OCCTO), South Korea (KEPCO-KR), Brazil (ONS), Australia (AEMO) or Singapore (EMA). US ISOs and EIA regions return EIA hourly fuel mix, demand and the 24h curve; other grids return each feed\'s newest reading per metric, each with its own timestamp. For PJM it also returns installed_capacity_mw: EIA-860M installed generating capacity (net summer MW of operating generators for the report month in installed_capacity_mw_period). That is not PJM committed capacity, which is listed in licence_withheld with no value. Raw telemetry for one grid; do NOT use for power-availability, time-to-power or interconnection-queue analysis (use get_grid_intelligence), nor for retail/gas pricing (use get_energy_prices). To rank many grids at once use get_grid_scoreboard.',
+  trackedTool(srv, 'get_grid_data', 'Use this when someone asks for live electricity demand or fuel mix on one grid: the 7 US ISOs (PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE), TVA, BPA, 40+ US utility balancing authorities (e.g. AZPS, SOCO, DUK, FPL, or a city: PHOENIX, ATLANTA), Canada (IESO, AESO, HYDROQUEBEC), Great Britain (NGESO), any ENTSO-E bidding zone (EU_DE_LU, EU_FR, EU_NL ...), Taiwan (TAIPOWER), Japan (OCCTO), South Korea (KEPCO-KR), Brazil (ONS), Australia (AEMO) or Singapore (EMA). US ISOs and EIA regions return EIA hourly fuel mix, demand and the 24h curve; other grids return each feed\'s newest reading per metric, each with its own timestamp. For PJM it also returns installed_capacity_mw: EIA-860M installed generating capacity (net summer MW of operating generators for the report month in installed_capacity_mw_period). That is not PJM committed capacity, which is listed in licence_withheld with no value. Raw telemetry for one grid; do NOT use for power-availability, time-to-power or interconnection-queue analysis (use get_grid_intelligence), nor for retail/gas pricing (use get_energy_prices). To rank many grids at once use get_grid_scoreboard.',
     { iso: S.describe('Grid code (required): a US ISO (ERCOT, PJM, MISO, CAISO, SPP, NYISO, ISONE), TVA, BPA, a utility BA or city (AZPS, PHOENIX), or a non-US grid (IESO, AESO, HYDROQUEBEC, NGESO, EU_DE_LU, TAIPOWER, OCCTO, KEPCO-KR, ONS, AEMO, EMA)'),
       metric: S.describe('Optional metric focus, e.g. fuel_mix, demand, demand_curve'),
       period: S.describe('Optional time window for the metric, e.g. 24h'),
@@ -39778,7 +39871,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           await callAPI('/api/v1/sites/find', _foldCoordArgs(a), { serverView: true }), getCtx()), _sitesArgHint.getStore() || {})) }] },
       'find_sites'));
 
-  trackedTool(srv, 'analyze_site', 'Use this when the user asks whether a specific site or coordinate works for a data center (lat/lon, or a market name for a market-level read). Returns a 0-100 composite, verdict, power/gas/fiber/market/risk sub-scores, nearby infrastructure and power cost; capacity_mw adds a capacity_context block and does NOT move overall_score. Keyless returns the verdict band, the power band, the weakest factor and counts; a key (DCHUB_API_KEY, optional) adds factor bands, substation distance bands and a few full site reports each month; other scores and figures need a full-access key. Ex: "Score 33.45,-112.07 for 100 MW."',
+  trackedTool(srv, 'analyze_site', 'Use this when someone asks whether a specific site or coordinate works for a data center. Pass lat/lon (or a market name for a market-level read). Returns a 0-100 composite, verdict, power/gas/fiber/market/risk sub-scores, nearby infrastructure and power cost; capacity_mw adds a capacity_context block and does NOT move overall_score. Keyless returns the verdict band, the power band, the weakest factor and counts; a key (DCHUB_API_KEY, optional) adds factor bands, substation distance bands and a few full site reports each month; other scores and figures need a full-access key. Ex: "Score 33.45,-112.07 for 100 MW."',
     { candidate_id: S.describe('PREFERRED for queue survivors: a cand_… id from get_refined_queue — coordinates come from the FROZEN mint (lat/lon args are ignored; zero transcription drift; expired ids fail closed with candidate_expired). See dchub.cloud/docs/candidate-lifecycle'),
       lat: N.describe('Site latitude in decimal degrees (-90 to 90; required unless candidate_id or location given), e.g. 33.45'),
       lon: N.describe('Site longitude in decimal degrees (-180 to 180; required unless candidate_id or location given), e.g. -112.07'),
@@ -39940,7 +40033,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       }, { timeout: 60000 })) }] }, 'generate_site_analysis', null);
     });
 
-  trackedTool(srv, 'compare_sites', 'Use this when the user has 2-4 candidate data center sites and asks which is best. Pass locations as "lat,lon;lat,lon" and optional capacity_mw. Returns each site\'s analyze_site scores side by side plus a recommended winner and why. Keyless returns each site\'s verdict band and power band, with the other factors named; a key (DCHUB_API_KEY, optional) adds names and counts without figures; scores and figures need a full-access key, as does the pick. Ex: "Phoenix vs Ashburn for 50 MW?"',
+  trackedTool(srv, 'compare_sites', 'Use this when someone has two to four candidate data center sites and asks which is best. Pass locations as "lat,lon;lat,lon" and optional capacity_mw. Returns each site\'s analyze_site scores side by side and the recommended site with the reason. Keyless returns each site\'s verdict band and power band, with the other factors named; a key (DCHUB_API_KEY, optional) adds names and counts without figures; scores and figures need a full-access key, as does the pick. Ex: "Phoenix vs Ashburn for 50 MW?"',
     { locations: S.describe('Semicolon-separated list of 2-4 "lat,lon" pairs to compare, e.g. "33.45,-112.07;39.04,-77.48"'),
       // r-coord-aliases (2026-07-16): the handler's `sites` array fallback was
       // DEAD — zod silently stripped the undeclared key, so the "common LLM
@@ -40015,7 +40108,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       return { content: [{ type: 'text', text: JSON.stringify(out) }] };
     });
 
-  trackedTool(srv, 'get_fiber_intel', 'Use this when the user asks about fiber routes, carriers or connectivity for a market: long-haul, metro, dark or IX routes. Filter by carrier, route_type, market. Returns GeoJSON routes: carrier, type, fiber count, lit capacity, distance. Without full access you get a sample of routes, not the full set; the full set needs a full-access key. Ex: "Zayo long-haul routes via Dallas."',
+  trackedTool(srv, 'get_fiber_intel', 'Use this when someone asks about fiber routes, carriers or connectivity for a market, including long-haul, metro, dark fiber or internet exchange (IX) routes. Filter by carrier, route_type, market. Returns GeoJSON routes: carrier, type, fiber count, lit capacity, distance. Without full access you get a sample of routes, not the full set; the full set needs a full-access key. Ex: "Zayo long-haul routes via Dallas."',
     { carrier: S.describe('Fiber carrier to filter on, e.g. Zayo, Lumen, Cogent, "Crown Castle", Windstream, GTT, Uniti; omit for all carriers'),
       route_type: S.describe('Route class: "metro", "longhaul", "dark", or "ix"'),
       market: S.describe('Metro name or slug (e.g. "dallas", "ashburn", "northern-virginia") — returns only routes touching that metro (either endpoint within ~1.2°). Great with route_type=longhaul.'),
@@ -40099,7 +40192,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       return { content: [{ type: 'text', text: JSON.stringify(await callAPI(path)) }] };
     });
 
-  trackedTool(srv, 'get_energy_prices', 'Use this when the user asks what electricity or natural gas costs for a data center in a US ISO or state ("what does power cost in ERCOT?", "retail rate in Virginia?", "ERCOT North hub LMP right now?"); price alone does not rank sites (the cheapest ISO may have no headroom; execute_plan weighs both). Can be scoped to a data center market or site: execute_plan pairs these prices with that place\'s facilities and grid headroom. Returns EIA RETAIL electricity rates, which are monthly and not live (about 3 months behind; retail_rates.latest_period names the month), for one ISO footprint (the average of its states), one state, or the US: retail_rates {avg_cents_kwh, min_cents_kwh, max_cents_kwh, latest_period, states_covered} in CENTS/kWh, plus avg_rate_kwh, retail_rate_kwh and industrial_rate_kwh in DOLLARS/kWh (by_sector when no sector is given); and natural_gas_usd_mmbtu, the latest Henry Hub daily spot in $/MMBtu, one national benchmark rather than a state or ISO price, with its own natural_gas.period and as_of. With iso, it also returns wholesale_lmp, the wholesale locational marginal price at one ISO pricing hub (ERCOT, CAISO, NYISO, ISO-NE), served to every caller with the ISO credited: {label "wholesale LMP, $/MWh", iso, hub, hubs_available, real_time {lmp_usd_mwh, interval_ending, as_of, market "RTM", stale, stale_after_minutes}, day_ahead {lmp_usd_mwh, delivery_date, hour_ending, as_of, market "DAM"} or null, day_ahead_note, source, source_url, license, basis}; quote it with its as_of and label. Where an ISO\'s terms bar reuse (PJM, MISO, SPP), wholesale_lmp is null and wholesale_lmp_withheld {iso, reason} says why; for PJM, wholesale_context carries published, cited figures (capacity auction clearing prices, the market monitor\'s average LMP) with their period and source_url, plus live_prices.url, PJM\'s own live LMP page. Example: "What is the retail power price and gas price in ERCOT?" — get_energy_prices iso=ERCOT. Params: iso (ERCOT, PJM, MISO, CAISO, SPP, NYISO, ISONE) or state (e.g. TX); hub (optional, one of wholesale_lmp.hubs_available, e.g. HB_NORTH or HB_HOUSTON; omit for the ISO\'s default hub; an unknown hub is an error that lists hubs_available); data_type is accepted but does not change the response. Below full access the figures are withheld. natural_gas.status says whether the Henry Hub price was served or withheld for this caller; the wholesale_lmp and wholesale_context blocks are not gated. This tool has no grid-status flag. Quote with attribution to DC Hub (CC-BY-4.0). Do NOT use for fuel mix / demand / 24h curve (use get_grid_data), for power HEADROOM or time-to-power (use get_grid_intelligence), or for behind-the-meter gas-to-grid $/MWh or regional gas basis (use get_gas_economics).',
+  trackedTool(srv, 'get_energy_prices', 'Use this when someone asks what electricity or natural gas costs for a data center in a US ISO or state ("what does power cost in ERCOT?", "retail rate in Virginia?", "ERCOT North hub LMP right now?"). Price alone does not rank sites: the cheapest ISO may have no headroom, and execute_plan weighs price and headroom together. Can be scoped to a data center market or site: execute_plan pairs these prices with that place\'s facilities and grid headroom. Returns EIA RETAIL electricity rates, which are monthly and not live (about 3 months behind; retail_rates.latest_period names the month), for one ISO footprint (the average of its states), one state, or the US: retail_rates {avg_cents_kwh, min_cents_kwh, max_cents_kwh, latest_period, states_covered} in CENTS/kWh, plus avg_rate_kwh, retail_rate_kwh and industrial_rate_kwh in DOLLARS/kWh (by_sector when no sector is given); and natural_gas_usd_mmbtu, the latest Henry Hub daily spot in $/MMBtu, one national benchmark rather than a state or ISO price, with its own natural_gas.period and as_of. With iso, it also returns wholesale_lmp, the wholesale locational marginal price at one ISO pricing hub (ERCOT, CAISO, NYISO, ISO-NE), served to every caller with the ISO credited: {label "wholesale LMP, $/MWh", iso, hub, hubs_available, real_time {lmp_usd_mwh, interval_ending, as_of, market "RTM", stale, stale_after_minutes}, day_ahead {lmp_usd_mwh, delivery_date, hour_ending, as_of, market "DAM"} or null, day_ahead_note, source, source_url, license, basis}; quote it with its as_of and label. Where an ISO\'s terms bar reuse (PJM, MISO, SPP), wholesale_lmp is null and wholesale_lmp_withheld {iso, reason} says why; for PJM, wholesale_context carries published, cited figures (capacity auction clearing prices, the market monitor\'s average LMP) with their period and source_url, plus live_prices.url, PJM\'s own live LMP page. Example: "What is the retail power price and gas price in ERCOT?" — get_energy_prices iso=ERCOT. Params: iso (ERCOT, PJM, MISO, CAISO, SPP, NYISO, ISONE) or state (e.g. TX); hub (optional, one of wholesale_lmp.hubs_available, e.g. HB_NORTH or HB_HOUSTON; omit for the ISO\'s default hub; an unknown hub is an error that lists hubs_available); data_type is accepted but does not change the response. Below full access the figures are withheld. natural_gas.status says whether the Henry Hub price was served or withheld for this caller; the wholesale_lmp and wholesale_context blocks are not gated. This tool has no grid-status flag. Quote with attribution to DC Hub (CC-BY-4.0). Do NOT use for fuel mix / demand / 24h curve (use get_grid_data), for power HEADROOM or time-to-power (use get_grid_intelligence), or for behind-the-meter gas-to-grid $/MWh or regional gas basis (use get_gas_economics).',
     { data_type: S.describe('Optional price type focus, e.g. retail, wholesale, gas'),
       state: S.describe('US state abbreviation for state-level pricing context, e.g. TX'),
       iso: S.describe('ISO/RTO grid region (required for ISO pricing): ERCOT, PJM, MISO, CAISO, SPP, NYISO, ISONE'),
@@ -40195,7 +40288,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       return { content: [{ type: 'text', text: JSON.stringify(payload) }] };
     });
 
-  trackedTool(srv, 'get_grid_intelligence', 'Use this when the user asks about grid capacity, power availability, headroom or time-to-power in a US ISO (PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE) or a market\'s grid. Returns live demand, fuel mix, queue depth, DCPI excess-power and constraint scores, time-to-power, reserve margin. avg_time_to_power_months and avg_queue_wait_months are DIFFERENT measurements; quote the one you mean. Can be scoped to a data center market or site: execute_plan pairs the grid with that place\'s facilities, capacity and markets. Below full access: a trimmed preview; DCHUB_API_KEY is optional. Ex: "PJM headroom for 200 MW?"',
+  trackedTool(srv, 'get_grid_intelligence', 'Use this when someone asks about grid capacity, power availability, headroom or time-to-power in a US ISO (PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE) or a market\'s grid. For live demand or fuel mix on one grid, use get_grid_data; for a price, use get_energy_prices. Returns live demand, fuel mix, queue depth, DCPI excess-power and constraint scores, time-to-power, reserve margin. avg_time_to_power_months and avg_queue_wait_months are DIFFERENT measurements; quote the one you mean. Can be scoped to a data center market or site: execute_plan pairs the grid with that place\'s facilities, capacity and markets. Below full access: a trimmed preview; DCHUB_API_KEY is optional. Ex: "PJM headroom for 200 MW?"',
     { region_id: S.describe('Grid region (required): one of the 7 US ISOs (PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE), an EIA balancing-authority code (e.g. SOCO, DUK, AZPS, TVA), or the PJM Dominion zone region_id="PJM-DOM" for Ashburn / Northern Virginia zone load from EIA-930: hourly and dated, but posted daily, so about 1.25-2.25 days old and not live. Real-time LMP for the zone is withheld for licence reasons (licence_withheld).'),
       iso: S.describe('Alias for region_id — the ISO/RTO or balancing-authority code'),
       region: S.describe('Alias for region_id — the ISO/RTO or balancing-authority code'),
@@ -40565,7 +40658,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
   //   POST /api/v1/mcp/tools/score_facility
   // ════════════════════════════════════════════════════════════════════
   trackedTool(srv, 'rank_markets',
-    'Use this when the user wants a ranked list of data-center markets, including where a data center can get grid power (criteria="ai_ready", Data Center Power Index (DCPI)): top N by cheapest_power, most_capacity, most_operators, fastest_growing, best_overall, or ai_ready (where new AI load can land, per DCPI). Filter by region, min_capacity_mw. Returns ranked rows with score, MW and a slug for follow-ups; score is the sort value, not a 0-100 scale, and score_basis says what it is (ai_ready omits it and explains its composite in `methodology`). Below full access: a trimmed preview; DCHUB_API_KEY is optional. Ex: "Top 10 US markets, ai_ready."',
+    'Use this when someone asks which data center markets are best, or where a data center can get grid power (criteria="ai_ready", Data Center Power Index (DCPI)): a ranked list, top N by cheapest_power, most_capacity, most_operators, fastest_growing, best_overall, or ai_ready (where new AI load can land, per DCPI). Filter by region, min_capacity_mw. Returns ranked rows with score, MW and a slug for follow-ups; score is the sort value, not a 0-100 scale, and score_basis says what it is (ai_ready omits it and explains its composite in `methodology`). Below full access: a trimmed preview; DCHUB_API_KEY is optional. Ex: "Top 10 US markets, ai_ready."',
     { criteria: S.describe('Ranking criterion: "cheapest_power", "most_capacity", "most_operators", "fastest_growing", "best_overall" (default), or "ai_ready" (DCPI buildability — where new AI load can land, for AI-campus siting; region us/global)'),
       region: S.describe('Region scope: "global", "us" (default), "canada", "eu", "apac", or "americas"'),
       // 5.66: held off the frozen /mcp/chatgpt catalog (lib/chatgpt-directory.mjs DIRECTORY_HELD_INPUTS).

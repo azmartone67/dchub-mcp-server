@@ -822,6 +822,7 @@ test/returning-wall-key-line.test.mjs
 test/risk-delta-resolves-facility.test.mjs
 test/route-back.test.mjs
 test/routing-hint.test.mjs
+test/save-market-nudge-1130.test.mjs
 test/save-site-coords.test.mjs
 test/schema-dialect-neutral.test.mjs
 test/schema-optionality.test.mjs
@@ -900,6 +901,7 @@ test/tool-desc-no-market-count-1121.test.mjs
 test/tool-description-honesty.test.mjs
 test/tool-descriptions-no-plan-or-price.test.mjs
 test/tool-guide-pointers.test.mjs
+test/tool-job-titles.test.mjs
 test/tool-maturity-annotation.test.mjs
 test/tool-maturity-held-during-mcp-freeze.test.mjs
 test/tool-output-has-no-bare-conversion-link.test.mjs
@@ -952,6 +954,7 @@ test/wall-email-line-prod-transport.test.mjs
 test/wall-exits.test.mjs
 test/wall-gaps-rank-facilities-1122.test.mjs
 test/wall-identity-v2.test.mjs
+test/wall-key-line-first-1130.test.mjs
 test/wall-key-line.test.mjs
 test/wall-link-every-wall.test.mjs
 test/wall-no-required-plan-all-tools.test.mjs

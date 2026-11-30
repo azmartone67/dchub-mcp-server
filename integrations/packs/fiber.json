@@ -16,7 +16,7 @@
   "tools": [
     {
       "name": "get_fiber_intel",
-      "description": "Use this when the user asks about fiber routes, carriers or connectivity for a market: long-haul, metro, dark or IX routes. Filter by carrier, route_type, market. Returns GeoJSON routes: carrier, type, fiber count, lit capacity, distance. Without full access you get a sample of routes, not the full set; the full set needs a full-access key. Ex: \"Zayo long-haul routes via Dallas.\" For multi-step data center or energy questions, start with execute_plan."
+      "description": "Use this when someone asks about fiber routes, carriers or connectivity for a market, including long-haul, metro, dark fiber or internet exchange (IX) routes. Filter by carrier, route_type, market. Returns GeoJSON routes: carrier, type, fiber count, lit capacity, distance. Without full access you get a sample of routes, not the full set; the full set needs a full-access key. Ex: \"Zayo long-haul routes via Dallas.\" For multi-step data center or energy questions, start with execute_plan."
     },
     {
       "name": "get_metro_fiber",

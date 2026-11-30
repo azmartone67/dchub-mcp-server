@@ -141,7 +141,10 @@ describe('tool OUTPUT on the auto-mint path', () => {
       const prev = process.env.MCP_ENVELOPE_COLLAPSE;
       process.env.MCP_ENVELOPE_COLLAPSE = '0';   // keep upgrade_instructions in the payload
       try {
-        const r = await H.call('/mcp', tool, GUESS_ARGS[tool] || {});
+        // GUESS_ARGS has no per-tool keys, so `GUESS_ARGS[tool] || {}` sent {}: get_grid_intelligence answered
+        // "region required", and this test leaned on that argument error being served as a wall (owner 2026-11-30:
+        // it no longer is). It now asks for a region, so the auto-mint path runs on a real answer.
+        const r = await H.call('/mcp', tool, tool === 'get_grid_intelligence' ? { region_id: 'PJM' } : (GUESS_ARGS[tool] || {}));
         const sc = r.msg?.result?.structuredContent || {};
         const found = JSON.stringify(sc).match(/"upgrade_instructions":"((?:[^"\\]|\\.)*)"/);
         expect(found, `${tool}: no upgrade_instructions — the path under test did not run`).toBeTruthy();
