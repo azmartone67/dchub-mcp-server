@@ -149,3 +149,61 @@ describe('get_market_dcpi_rank(dallas) through the tool wrapper', () => {
     expect(src).toMatch(/_final = _withKeylessHeldVerdicts\(_final, \{ keyless: !\(c && c\.api_key\)[\s\S]{0,160}\}\);\s*_final = _withHeldDcpiLinks\(_final\);\s*return _final;/);
   });
 });
+
+// 2026-11-30: the keyless Dallas answer said "Dallas was not DCPI-checked in this run" once the hold took the
+// verdict out of the plan's own get_market_dcpi_rank step. It was checked; the verdict is held.
+describe('intent_answer says a held verdict is held, not "not DCPI-checked"', async () => {
+  const { buildIntentAnswer } = await import('../lib/intent-answers.mjs');
+  const NOW = Date.parse('2026-11-30T07:00:00Z');
+  const step = (tool, args, p) => ({ tool, args, status: 'executed', result: p });
+  const q = 'Is Dallas a good market for a 100 MW data center?';
+  const ctx = { intent: q, intent_class: 'market_ranking', constraint_iso: [], resolution_gap: null, keyless: true };
+  // The scrubbed step: market_slug kept, verdict and score removed.
+  const scrubbed = step('get_market_dcpi_rank', { market_slug: 'dallas' }, { market_slug: 'dallas', as_of: '2026-11-30' });
+  const intel = step('get_market_intel', { market: 'dallas' }, { market: 'dallas', facility_count: 120, total_mw: 7302, as_of: '2026-11-30' });
+  const ON = { DCHUB_DCPI_HOLD_KEYLESS: '1' };
+  const withEnv = (env, fn) => {
+    const prev = process.env.DCHUB_DCPI_HOLD_KEYLESS;
+    if (env.DCHUB_DCPI_HOLD_KEYLESS == null) delete process.env.DCHUB_DCPI_HOLD_KEYLESS;
+    else process.env.DCHUB_DCPI_HOLD_KEYLESS = env.DCHUB_DCPI_HOLD_KEYLESS;
+    try { return fn(); } finally {
+      if (prev == null) delete process.env.DCHUB_DCPI_HOLD_KEYLESS; else process.env.DCHUB_DCPI_HOLD_KEYLESS = prev;
+    }
+  };
+  it('flag on: a held market whose read lost its verdict leads with the hold', () => {
+    const a = withEnv(ON, () => buildIntentAnswer(ctx, [scrubbed, intel], null, NOW));
+    expect(a.headline).toMatch(/^Dallas: DC Hub holds the DCPI verdict and score for this market \(hold #117162\)\./);
+    expect(a.headline).not.toMatch(/not DCPI-checked/);
+    expect(a.verdict).toBe(null);
+    expect(JSON.stringify(a)).not.toMatch(/\b(BUILD|CAUTION|AVOID)\b/);
+    expect(a.not_established.join(' ')).toContain('it is held (hold #117162)');
+    // The answer passes the final keyless scrub untouched, so the agent still reads the hold line.
+    const r = { content: [{ type: 'text', text: JSON.stringify({ intent_answer: a }) }], structuredContent: { intent_answer: a } };
+    const out = V.withKeylessHeldVerdicts(r, { keyless: true, env: ON });
+    expect(out.structuredContent.intent_answer.headline).toBe(a.headline);
+    expect(out.structuredContent.intent_answer.not_established).toEqual(a.not_established);
+  });
+  it('flag off: unchanged wording (control)', () => {
+    const a = withEnv({}, () => buildIntentAnswer(ctx, [scrubbed, intel], null, NOW));
+    expect(a.headline).toMatch(/^Dallas was not DCPI-checked/);
+  });
+  it('flag on, market not held (Atlanta) with no verdict: unchanged wording', () => {
+    const qa = 'Is Atlanta a good market for a 100 MW data center?';
+    const s = step('get_market_dcpi_rank', { market_slug: 'atlanta' }, { market_slug: 'atlanta', as_of: '2026-11-30' });
+    const a = withEnv(ON, () => buildIntentAnswer({ ...ctx, intent: qa }, [s], null, NOW));
+    expect(a.headline).toMatch(/^Atlanta was not DCPI-checked/);
+  });
+  it('flag on, held market never read: unchanged wording (no read, so not "held")', () => {
+    const a = withEnv(ON, () => buildIntentAnswer(ctx, [intel], null, NOW));
+    expect(a.headline).toMatch(/^Dallas was not DCPI-checked/);
+  });
+  it('flag on, keyed caller whose read has no verdict: unchanged wording (keyed callers keep the old answer)', () => {
+    const a = withEnv(ON, () => buildIntentAnswer({ ...ctx, keyless: false }, [scrubbed, intel], null, NOW));
+    expect(a.headline).toMatch(/^Dallas was not DCPI-checked/);
+  });
+  it('flag on, keyed read with a verdict: verdict leads as before', () => {
+    const v = step('get_market_dcpi_rank', { market_slug: 'dallas' }, { market_slug: 'dallas', verdict: 'CAUTION', composite_score: 43.9, as_of: '2026-11-30' });
+    const a = withEnv(ON, () => buildIntentAnswer(ctx, [v], null, NOW));
+    expect(a.headline).toBe('Dallas: DCPI CAUTION (43.9).');
+  });
+});

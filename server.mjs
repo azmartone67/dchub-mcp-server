@@ -37173,6 +37173,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             : null));
       const _intentAnswer0 = (_isCleanPlatform() || !_answerBlocksAllowed()) ? null
         : _mixAnswer || _coloAnswer || _energyAnswer || buildIntentAnswer({ intent: sc.intent, intent_class: sc.intent_class, place: _pl540,
+            // DCPI hold #117162: a keyless caller's market check says a held verdict is held (lib/intent-answers.mjs).
+            keyless: !(c && c.api_key),
             // Fiber 1124 (10a): a point or geocoded address the caller gave leads the fiber answer (lib/fiber-answer.mjs).
             point_given: !!(_sig && _sig.coords && !_sig.placeScope),
             address: _addrGeo && !_addrGeo.miss ? _addrGeo.query : null,
