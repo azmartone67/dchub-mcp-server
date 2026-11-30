@@ -486,6 +486,7 @@ test/lead-evidence-repeat-1129.test.mjs
 test/leaf-catchment.test.mjs
 test/lean-keeps-daily-site-note.test.mjs
 test/lean-list-default-1128.test.mjs
+test/lean-list-vscode-names-1130.test.mjs
 test/lean-response.test.mjs
 test/licence-coherence.test.mjs
 test/licence-page-url-1122.test.mjs
