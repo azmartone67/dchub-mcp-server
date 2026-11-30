@@ -198,7 +198,7 @@ import * as _PR from './lib/plan-report.mjs';
 // capped result text, and /mcp/grok/oauth, its opt-in OAuth variant.
 import { SLIM_PACK_NAME, SLIM_TOOLS, slimForRequest as _slimForRequest, slimProfileToolsList as _slimProfileToolsList, slimInstructionsTail as _slimInstructionsTail, toolListLabel as _toolListLabel } from './lib/slim-profile.mjs';
 import { geminiSafeInputSchema as _geminiSafeInputSchema } from './lib/gemini-safe-schema.mjs';
-import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed } from './lib/light-profile.mjs';
+import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed, leanDefaultForPlatform as _leanDefaultForPlatform } from './lib/light-profile.mjs';
 // A2 (owner course-correct 2026-11-21): DCHUB_LIGHT_LIST_INSTRUCTIONS_V2 (default OFF), a light-list handshake names only listed tools.
 import { cliStarterOn as _cliStarterOn, isCliStarterIdentity as _isCliStarterIdentity, cliStarterOrder as _cliStarterOrder, cliStarterInstructions as _cliStarterInstructions } from './lib/cli-starter.mjs';
 import { lightListInstructionsV2On as _lightListInstructionsV2On, lightListInstructions as _lightListInstructions, lightListTail as _lightListTail } from './lib/light-list-instructions.mjs';
@@ -361,7 +361,7 @@ import { CONNECT_PATH, CONNECT_CSP, connectPageWanted as _connectPageWanted, ren
 import { hasReadGatedFilter, dropUnreadableFilters, readGatedValues, markNotApplied, READ_ORDERED_TOOLS } from './lib/readable-filters.mjs';
 import { sessionInitEventBody as _sessionInitEventBody, postSessionInitEvent as _postSessionInitEvent } from './lib/session-init-event.mjs';
 import { createMcp4xxCounter as _createMcp4xxCounter } from './lib/mcp-4xx-event.mjs';
-import { isToolsListRequest as _isToolsListRequest, chunkBytes as _listChunkBytes, sessionListEventBody as _sessionListEventBody, createListOnce as _createListOnce, createInitTimes as _createInitTimes } from './lib/session-list-event.mjs';
+import { isToolsListRequest as _isToolsListRequest, chunkBytes as _listChunkBytes, sessionListEventBody as _sessionListEventBody, createListOnce as _createListOnce, createInitTimes as _createInitTimes, fullListLogLine as _fullListLogLine, initClientLogFields as _initClientLogFields } from './lib/session-list-event.mjs';
 import { recognizedClientFromName as _recognizedClientFromName, recognizedClientFromUa as _recognizedClientFromUa } from './lib/client-recognition.mjs';
 import * as _CA from './lib/checkout-attrib.mjs';   // checkout-attribution spec 2026-11-22 (DCHUB_CHECKOUT_ATTRIB_V1, default OFF)
 import { platformFamily as _platformFamily } from './lib/platform-family.mjs';
@@ -5252,7 +5252,7 @@ export function _pathPack(req) {
   if (_slimForRequest({ path: p, req })) return SLIM_PACK;   // an explicit ask wins over the implicit light list
   if (_lightEligiblePath(p)) {   // bare /mcp; the client arrival paths too with DCHUB_LIGHT_ON_SOURCE_PATHS (off)
     const _id = _lightIdentityFromReq(req);
-    if (_lightForRequest({ path: p, ..._id, fullCatalog: _wantsFullCatalog(req) })) {
+    if (_lightForRequest({ path: p, ..._id, fullCatalog: _wantsFullCatalog(req) }) || _leanForPlatform(req)) {
       return _lk((_cliStarterOn() && _isCliStarterIdentity(_id)) ? LIGHT_PACK_STARTER : LIGHT_PACK_IMPLICIT);
     }
   }
@@ -5304,6 +5304,15 @@ export function _leanForUnnamed(req) {
     if (_normPath(req) !== '/mcp' || _wantsFullCatalog(req) || _GLL.genericLightOn() || !_leanListDefaultOn()) return false;
     return _leanDefaultForUnnamed({ path: '/mcp', unnamed: _GLL.isGenericPlatform(_genericLightPlatform(req)),
       userAgent: String((req.headers && req.headers['user-agent']) || '') });
+  } catch (_) { return false; }
+}
+// 2026-11-30: true when this bare-/mcp request's classified platform is one Decision E lists by platform (copilot,
+// vscode-agent-host; lib/light-profile.mjs leanDefaultForPlatform). Catches a stateless call that names Copilot only in
+// its UA or X-MCP-Client, and a session whose clientInfo name another replica holds. Flag checks first (cheap).
+export function _leanForPlatform(req) {
+  try {
+    if (_normPath(req) !== '/mcp' || !_leanListDefaultOn() || _wantsFullCatalog(req)) return false;
+    return _leanDefaultForPlatform({ path: '/mcp', platform: _genericLightPlatform(req) });
   } catch (_) { return false; }
 }
 // The platform the classifier gives this request's client: the initialize's clientInfo.name, else a recalled session
@@ -43498,13 +43507,21 @@ async function _serveCore(req, res, o) {
 // DCHUB_SESSION_LIST_EVENT=0.
 const _listOnce = _createListOnce();
 const _initTimes = _createInitTimes();
+const _initClients = _createInitTimes();   // sid -> {name, version} of this process's initialize, for the [list-full] line
 export const _listOnceForTest = _listOnce;   // test seam
 app.use(MCP_PATHS, (req, res, next) => {
   try {
     if (req.method === 'POST' && req.body && !Array.isArray(req.body) && req.body.method === 'initialize') {
       const at = new Date();
+      const ci = (req.body.params && req.body.params.clientInfo) || {};
       res.on('finish', () => {
-        try { const sid = res.getHeader('mcp-session-id'); if (sid && res.statusCode < 300) _initTimes.remember(String(sid), at); } catch (_) { /* telemetry only */ }
+        try {
+          const sid = res.getHeader('mcp-session-id');
+          if (sid && res.statusCode < 300) {
+            _initTimes.remember(String(sid), at);
+            _initClients.remember(String(sid), { name: String(ci.name || ''), version: String(ci.version || '') });
+          }
+        } catch (_) { /* telemetry only */ }
       });
       return next();
     }
@@ -43521,7 +43538,14 @@ app.use(MCP_PATHS, (req, res, next) => {
         const own = String(h['x-dchub-qa'] || '').trim() === '1' || /dchub-qa/i.test(ua) || _UA_SELF_TEST_RE.test(ua);
         const ev = _sessionListEventBody({ sessionId: sid, listBytes: bytes, status: res.statusCode, own,
           initializedAt: _initTimes.get(sid) });
-        if (ev && _listOnce.note(sid)) _postSessionInitEvent(ev, { apiBase: API_BASE, internalKey: INTERNAL_KEY });
+        if (ev && _listOnce.note(sid)) {
+          _postSessionInitEvent(ev, { apiBase: API_BASE, internalKey: INTERNAL_KEY });
+          // 2026-11-30: which client a FULL first list went to (lib/session-list-event.mjs fullListLogLine).
+          const ic = _initClients.get(sid) || {};
+          const line = _fullListLogLine({ listBytes: bytes, clientName: ic.name || _recallClientName(sid) || '',
+            clientVersion: ic.version || '', userAgent: ua, path: String(req.originalUrl || '').split('?')[0] });
+          if (line) console.log(line);
+        }
       } catch (_) { /* telemetry never touches a response */ }
     });
   } catch (_) { /* fall through untouched */ }
@@ -44515,7 +44539,7 @@ app.post(MCP_PATHS, async (req, res) => {
           // qa-0704: mcpServer is initialized by the time this hook fires
           // (during handleRequest, after connect) — safe to capture here.
           sessionSrv.set(sid, mcpServer);
-          console.log(`[MCP] init sid=${_logId(sid)} platform=${platform} tier=${tier} key=${apiKey ? _keyKind(apiKey) : 'none'}${_acctTag(validation)} active=${sessions.size}`);
+          console.log(`[MCP] init sid=${_logId(sid)} platform=${platform} tier=${tier} key=${apiKey ? _keyKind(apiKey) : 'none'}${_acctTag(validation)} active=${sessions.size}${_initClientLogFields({ clientName: body?.params?.clientInfo?.name, clientVersion: body?.params?.clientInfo?.version, userAgent })}`);
         },
       });
       transport.onclose = () => {
