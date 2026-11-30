@@ -816,6 +816,7 @@ test/returning-wall-key-line.test.mjs
 test/risk-delta-resolves-facility.test.mjs
 test/route-back.test.mjs
 test/routing-hint.test.mjs
+test/save-market-nudge-1130.test.mjs
 test/save-site-coords.test.mjs
 test/schema-dialect-neutral.test.mjs
 test/schema-optionality.test.mjs
