@@ -232,6 +232,37 @@ describe('G2: capToolResultText on the live get_grid_scoreboard answer', () => {
     expect(body.truncation.rows_total.rows).toBe(300);
   });
 
+  it('an answer-first lead stays content[0] (cite beside it); the human line and the note follow it (live 2026-11-30 Ohio)', () => {
+    const leadTxt = "DC Hub's Data Center Power Index (DCPI) rates 63 of PJM's 64 markets AVOID and 1 CAUTION (2026-11-30). Typical time to power is about 50 months (ISO-level, filings-derived, not a promise for any site; 2026-11-29). Generation queue 373 GW (2026-11-29).";
+    const cite = 'Source: DC Hub (dchub.cloud), as of 2026-11-30';
+    const human = '→ **For your human:** Your AI assistant got a preview of execute_plan from DC Hub: https://dchub.cloud/u/j5cz3a';
+    const payload = { ok: true, rows: Array.from({ length: 300 }, (_, i) => ({ i, pad: 'y'.repeat(100) })) };
+    const plan = 'Time to 100 MW of power for PJM (ISO): no time-to-power figure in this read. Time to power is withheld at this access level.';
+    const r = { content: [{ type: 'text', text: leadTxt }, { type: 'text', text: cite }, { type: 'text', text: plan },
+      { type: 'text', text: JSON.stringify(payload) }, { type: 'text', text: human }],
+    structuredContent: { ok: true, answer_first: { mode: 'lead' } } };
+    const out = cap(r);
+    expect(len(out)).toBeLessThanOrEqual(12000);
+    expect(out.content[0].text).toBe(leadTxt);
+    expect(out.content[1].text).toBe(cite);
+    expect(out.content[2].text).toBe(human);                              // the relay line still rides near the top
+    expect(out.content[3].text).toMatch(/over this connector's 12,000-character limit/);
+    expect(out.content[4].text).toBe(plan);
+    // Without answer_first nothing changes: the human line, then the note, lead the capped result.
+    const plain = cap({ ...r, structuredContent: { ok: true } });
+    expect(plain.content[0].text).toBe(human);
+    expect(plain.content[1].text).toMatch(/over this connector's/);
+    // A lead that is JSON, a human line or too long is not kept in place.
+    for (const bad of ['{"ok":true,"rows":[]}', human, 'x'.repeat(4001)]) {
+      expect(G._answerFirstLead({ ...r, content: [{ type: 'text', text: bad }, ...r.content.slice(1)] }), bad.slice(0, 30)).toEqual([]);
+    }
+    expect(G._answerFirstLead({ ...r, content: [r.content[0], r.content[2]] })).toEqual([r.content[0]]);   // no cite: the lead alone
+    // The kept lead counts against the 12,000 characters (a near-limit lead does not push the result over).
+    const long = { ...r, content: [{ type: 'text', text: 'PJM '.repeat(975) }, ...r.content.slice(1)] };
+    const lo = cap(long);
+    expect(lo.content[0].text.length).toBe(3900);
+    expect(len(lo)).toBeLessThanOrEqual(12000);
+  });
   it('capResponseBody rewrites an SSE frame and leaves other frames alone', () => {
     const frame = 'event: message\ndata: ' + JSON.stringify({ jsonrpc: '2.0', id: 1, result: FIX });
     const out = G.capResponseBody(frame, { tool: 'get_grid_scoreboard', slimJson: S._slimStepResult, slimText: S._slimStepText });
