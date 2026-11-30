@@ -95,9 +95,13 @@ describe('gating is unchanged: keyless gets the queue taste, rows withheld', () 
       const r = await H.call('/mcp', 'get_interconnection_queue', args, ANON());
       const o = sc(r);
       const all = JSON.stringify(r.msg.result);
-      for (const leak of ['Homer City', 'Fixture Loudoun', '"capacity_mw":3000', '"capacity_mw":150', 'CAUTION', 'Ashburn', '7.2']) {
+      for (const leak of ['Homer City', 'Fixture Loudoun', '"capacity_mw":3000', '"capacity_mw":150', 'CAUTION', 'Ashburn']) {
         expect(all, leak).not.toContain(leak);
       }
+      // The fixture's distance_km 7.2, as a standalone number. A bare
+      // substring also matched the clock in retrieved_at ("06:20:57.216Z"),
+      // which failed smoke on mcp#1902 twice.
+      expect(all, 'distance 7.2').not.toMatch(/(?<![\d.])7\.2(?!\d)/);
       expect(o.taste && o.taste.headline).toBeTruthy();
       expect((o.withheld || []).map((w) => w.section)).toContain('projects');
     });

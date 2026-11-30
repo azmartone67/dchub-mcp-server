@@ -476,6 +476,45 @@ describe('stages, arms, rows; no repeat cache', () => {
     expect(out.content[0].text).not.toMatch(/withheld/i);
     expect(out.content.map((x) => x.text)).toContain(ohio);
   });
+  it('B2d) Grok Ohio phrasings (live 2026-11-30): a time-to-power ask whose headline says time to power is not established does not hold the lead', () => {
+    const lives = [
+      ['how long to get power for a data center in Ohio', 'OH. Data centers: 3 facilities in OH in this read (the total matching was not served), e.g. SB Energy PORTS-Pike Technology Campus, CyrusOne Cincinnati, OH, CIN2 (DC Hub, row as_of 2026-11-27). Power: OH firm-supply MW (EIA-860M) withheld at this access level. Not established: Time to power is withheld at this access level.'],
+      ['100 MW data center in Ohio, when can I get power', 'OH. Data centers: 3 facilities in OH in this read (the total matching was not served), e.g. SB Energy PORTS-Pike Technology Campus (DC Hub, row as_of 2026-11-27). Power: PJM queue (OH): 175 active requests (as of 2026-11-29). Not established: Time to power is withheld at this access level.'],
+    ];
+    for (const [intent, head] of lives) {
+      const sc = { ok: true, intent, intent_class: 'dc_power_place', fact_header: 'SOURCE: DC Hub (dchub.cloud) | AS_OF: 2026-11-27\nENTITY: PJM (ISO)',
+        intent_answer: { kind: 'cross_domain', geography: 'OH', headline: head }, answer_guide: 'DATED.' };
+      const plan = { content: [{ type: 'text', text: head }, { type: 'text', text: '{"executed":[1]}' }], structuredContent: sc };
+      const args = { intent };
+      expect(K.headlineIsHeldOnly(head), intent).toBe(false);          // the counts are figures: the #1883 rule alone keeps it
+      expect(K.ttpAskUnanswered(intent, head), intent).toBe(true);
+      expect(K.planHasOwnAnswer(plan, args), intent).toBe(false);
+      expect(K.factsQuery('execute_plan', args, sc), intent).toEqual({ iso: 'PJM' });
+      const out = K.answerFirstResult('execute_plan', args, plan, H.FACTS);
+      expect(out.structuredContent.answer_first.mode, intent).toBe('lead');
+      expect(out.content[0].text, intent).not.toMatch(/withheld|not established/i);
+      expect(out.content[0].text, intent).toMatch(/PJM/);
+      expect(out.content.map((c) => c.text), intent).toContain(head);   // the plan's own blocks still follow
+    }
+    const head = lives[1][1];
+    // Not a time-to-power ask: the plan's own headline keeps its lead (#1873).
+    expect(K.ttpAskUnanswered('PJM interconnection queue by fuel', head)).toBe(false);
+    expect(K.planHasOwnAnswer({ structuredContent: { intent: 'data centers in Ohio', intent_answer: { kind: 'cross_domain', headline: head } } })).toBe(true);
+    // A headline that states a time to power holds, whatever else it says is withheld.
+    for (const h of ['Time to power in PJM is about 50 months (avg_time_to_power_months). Not established: site timing is withheld.',
+      'Estimated time-to-power 36-48 months. Time to power is withheld for the site.']) {
+      expect(K.ttpAskUnanswered('how long to get power in Ohio', h), h).toBe(false);
+    }
+    for (const ask of ['Ohio 100 MW energization date', 'time to power in Ohio', 'how soon can we get power in Ohio']) {
+      expect(K.ttpAskUnanswered(ask, head), ask).toBe(true);
+    }
+    // The call's own args carry the ask when the plan's structuredContent has no intent field.
+    const noIntent = { content: [{ type: 'text', text: head }], structuredContent: { ok: true, answer_guide: 'DATED.',
+      fact_header: 'ENTITY: PJM (ISO)', intent_answer: { kind: 'cross_domain', geography: 'OH', headline: head } } };
+    expect(K.answerFirstResult('execute_plan', { intent: lives[1][0] }, noIntent, H.FACTS).structuredContent.answer_first.mode).toBe('lead');
+    // The intent falls back to structuredContent.intent when args are not passed.
+    expect(K.planHasOwnAnswer({ structuredContent: { intent: lives[0][0], intent_answer: { kind: 'cross_domain', headline: lives[0][1] } } })).toBe(false);
+  });
   it('rank_markets criteria the DCPI table does not answer keep today\'s path', () => {
     expect(K.factsQuery('rank_markets', { criteria: 'cheapest_power' })).toBeNull();
     expect(K.factsQuery('execute_plan', { intent: 'tax incentives for data centers in Ohio' })).toBeNull();
