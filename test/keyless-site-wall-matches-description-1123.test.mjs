@@ -116,7 +116,10 @@ describe('B. a caller the lane does not seat: walled on call 1, the wall is trut
       const all = resetsAts(sc);
       expect(all.length, 'resets_at present').toBeGreaterThan(0);
       for (const v of all) expect(sameDailyReset(v), 'every resets_at is the daily reset: ' + v).toBe(true);
-      expect(all).not.toContain(nextUtcMonthStart(new Date()));
+      // On a month's last UTC day the next midnight IS the month start (both name YYYY-MM-01T00:00:00Z), so the two
+      // resets cannot be told apart by value that day; the check above already pins every resets_at to the daily one.
+      const now = new Date();
+      if (nextUtcDayStart(now) !== nextUtcMonthStart(now)) expect(all).not.toContain(nextUtcMonthStart(now));
     });
   }
 });
