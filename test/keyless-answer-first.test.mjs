@@ -375,6 +375,27 @@ describe('stages, arms, rows; no repeat cache', () => {
     // Other tools are unaffected by an intent_answer key.
     expect(K.planHasOwnAnswer({ structuredContent: {} })).toBe(false);
   });
+  it('B2b) a plan headline that only says the figure is withheld / not measurable does not hold the lead (live 2026-11-29)', () => {
+    const held = 'Time to power for no geography bound is not measurable from this run. Time to power is withheld at this access level.';
+    const plan = { content: [{ type: 'text', text: held }, { type: 'text', text: '{"executed":[1,2]}' }],
+      structuredContent: { ok: true, intent: 'which ISO has the shortest time-to-power right now', intent_class: 'power_timing',
+        intent_answer: { kind: 'power_timing', headline: held }, executed: [{ tool: 'get_grid_intelligence' }], answer_guide: 'DATED.' } };
+    const args = { intent: plan.structuredContent.intent };
+    expect(K.factsQuery('execute_plan', args)).toEqual({ all_isos: 1 });
+    expect(K.planHasOwnAnswer(plan)).toBe(false);
+    const out = K.answerFirstResult('execute_plan', args, plan, H.FACTS);
+    expect(out.structuredContent.answer_first.mode).toBe('lead');
+    expect(out.content[0].text).toMatch(/time to power/i);
+    expect(out.content[0].text).not.toMatch(/withheld at this access level/);
+    // A headline that states a figure keeps the lead even when it also names a withheld field; dates are not figures.
+    for (const h of ['Generation queue 185.5 GW (as of 2026-11-29); per-ISO headroom withheld.',
+      'PJM typical time to power about 50 months; site detail withheld.']) {
+      const g = { ...plan, structuredContent: { ...plan.structuredContent, intent_answer: { kind: 'power_timing', headline: h } } };
+      expect(K.planHasOwnAnswer(g), h).toBe(true);
+    }
+    expect(K.headlineIsHeldOnly('Time to power is withheld at this access level (as of 2026-11-29).')).toBe(true);
+    expect(K.headlineIsHeldOnly('PJM queue by fuel: Solar 446.')).toBe(false);
+  });
   it('rank_markets criteria the DCPI table does not answer keep today\'s path', () => {
     expect(K.factsQuery('rank_markets', { criteria: 'cheapest_power' })).toBeNull();
     expect(K.factsQuery('execute_plan', { intent: 'tax incentives for data centers in Ohio' })).toBeNull();
