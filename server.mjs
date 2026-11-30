@@ -21094,6 +21094,26 @@ export const _foldIsoArg = a => {
   const f = a && a.iso != null && _ISO_REORDERED[_isoKey(a.iso)];
   return f ? { ...a, iso: f } : a;
 };
+// 2026-11-30: get_refined_queue's iso takes a comma-separated union (iso=ERCOT,PJM),
+// as its schema says and the backend serves, but the handler checked the whole
+// string as ONE ISO and answered invalid_iso. These split on , or ; and judge
+// each ISO alone. The first unknown one is the error; a typo suggestion keeps the
+// other ISOs (iso=ERCOT,PJMM -> suggested iso=ERCOT,PJM), never drops them.
+const _isoTokens = v => String(v == null ? '' : v).split(/[,;]/).map((t) => t.trim()).filter(Boolean);
+export const _isoListError = (raw, toolName) => {
+  const toks = _isoTokens(raw);
+  if (!toks.length) return _isoError(raw, toolName);
+  const bad = toks.find((t) => !_isoValid(t));
+  if (bad == null) return null;
+  if (toks.length === 1) return _isoError(raw, toolName);
+  return _isoError(bad, toolName, (near) => toks.map((t) => (t === bad ? near : t)).join(','));
+};
+export const _foldIsoListArg = a => {
+  if (!a || a.iso == null) return a;
+  const toks = _isoTokens(a.iso);
+  if (toks.length < 2) return _foldIsoArg(a);
+  return { ...a, iso: toks.map((t) => _ISO_REORDERED[_isoKey(t)] || t).join(',') };
+};
 // Levenshtein edit distance (tiny, allocation-light) — only used on short ISO
 // strings in the (already failed) error path, so cost is negligible.
 function _editDistance(a, b) {
@@ -21137,7 +21157,7 @@ function _nearestUsIso(raw) {
 // derived from _TOOL_PARAM_KEYS) — here only ever `{ iso: <valid US ISO> }`, and
 // ONLY when the input is a confident typo of one ISO. Legacy fields (error/detail/
 // valid_isos/_source) are preserved so existing callers/telemetry keep working.
-const _isoError = (raw, toolName) => {
+const _isoError = (raw, toolName, suggestAs = null) => {
   const norm = _normIso(raw);
   const isIntl = _INTL_ISOS.has(norm);
   const intl = isIntl
@@ -21152,7 +21172,7 @@ const _isoError = (raw, toolName) => {
   // Only offer suggested_params when we have a confident single correction AND
   // `iso` is actually a declared param of this tool. buildErrorEnvelope filters
   // the candidate to the allowed set and omits the key if nothing survives.
-  const suggested = near ? { iso: near } : undefined;
+  const suggested = near ? { iso: suggestAs ? suggestAs(near) : near } : undefined;
   // get_interconnection_queue also takes NESO (Great Britain, the NESO TEC Register).
   const queueGb = toolName === 'get_interconnection_queue'
     ? ' Great Britain: iso=NESO (the NESO TEC Register).' : '';
@@ -38749,8 +38769,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       fields: S.describe('Comma-separated row fields to keep, e.g. project_name,queue_id,capacity_mw,state. iso always stays; unknown names are listed in _compact.fields_unknown'),
       limit: LIMIT },
     async (a) => {
-      if (a.iso && !_isoValid(a.iso)) return _isoError(a.iso, 'get_refined_queue');
-      a = _foldIsoArg(a);
+      if (a.iso) { const _ie = _isoListError(a.iso, 'get_refined_queue'); if (_ie) return _ie; }
+      a = _foldIsoListArg(a);
       // Item 4 add-on (2026-11-13): a row field the backend nulled under `_locked_fields` (capacity_mw) carries
       // its `_<f>_in_pro` marker (renamed `_<f>_withheld` on the way out), as project_name and queue_id do.
       // Item 6a: mw_by_fuel is read only for an execute_plan queue-by-fuel step (be fix/queue-mw-by-fuel-1128: one GROUP BY
