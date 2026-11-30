@@ -7,6 +7,7 @@ describe('lib/wall-to-key.mjs access_level on the wire', () => {
   it('maps the four classes to the neutral words, in the same key position', () => {
     const a = { readOnlyHint: true, access: 'free', tier_required: 'anonymous', connect_url: 'u' };
     expect(Object.keys(W.accessLevelAnnotations(a))).toEqual(['readOnlyHint', 'access_level', 'tier_required', 'connect_url']);
+    expect(W.accessLevelAnnotations(a).tier_required).toBe('none');
     for (const [from, to] of [['free', 'open'], ['free_preview', 'preview'], ['paid', 'keyed'], ['metered', 'keyed']]) {
       expect(W.accessLevelAnnotations({ access: from })).toEqual({ access_level: to });
     }
@@ -26,19 +27,42 @@ describe('lib/wall-to-key.mjs access_level on the wire', () => {
   });
 });
 
+describe('tier_required values on the wire (owner 2026-11-29)', () => {
+  it('each canonical tier maps to a neutral word; no plan word survives', () => {
+    for (const [from, to] of [['anonymous', 'none'], ['free_key', 'key'], ['email', 'key_with_email'],
+      ['developer_for_full', 'full_access_key'], ['pro', 'full_access_key']]) {
+      expect(W.accessLevelAnnotations({ tier_required: from }, {})).toEqual({ tier_required: to });
+    }
+  });
+  it('an unknown value never passes through; a neutral value is kept (idempotent)', () => {
+    expect(W.neutralTierRequired('lite-pro')).toBe('full_access_key');
+    for (const v of ['none', 'key', 'key_with_email', 'full_access_key']) expect(W.neutralTierRequired(v)).toBe(v);
+    const a = { tier_required: 'key' };
+    expect(W.accessLevelAnnotations(a, {})).toBe(a);
+  });
+  it('kill switches are independent', () => {
+    const a = { access: 'paid', tier_required: 'pro' };
+    expect(W.accessLevelAnnotations(a, { DCHUB_TIER_REQUIRED_WIRE: '0' })).toEqual({ access_level: 'keyed', tier_required: 'pro' });
+    expect(W.accessLevelAnnotations(a, { DCHUB_ACCESS_LEVEL_WIRE: '0' })).toEqual({ access: 'paid', tier_required: 'full_access_key' });
+    expect(W.wireAnnotationsOn({ DCHUB_ACCESS_LEVEL_WIRE: '0', DCHUB_TIER_REQUIRED_WIRE: '0' })).toBe(false);
+  });
+});
+
 describe('server.mjs _projectCachedList: which lists', () => {
-  afterEach(() => { delete process.env.DCHUB_ACCESS_LEVEL_WIRE; });
+  afterEach(() => { delete process.env.DCHUB_ACCESS_LEVEL_WIRE; delete process.env.DCHUB_TIER_REQUIRED_WIRE; });
   const canon = () => ({ tools: [{ name: 'get_grid_intelligence', description: 'd', inputSchema: { type: 'object', properties: {} },
     annotations: { readOnlyHint: true, access: 'paid', tier_required: 'developer_for_full' } }] });
   it('bare /mcp: access_level, no access', () => {
     const t = S._projectCachedList(canon(), {}).tools[0];
     expect(t.annotations.access_level).toBe('keyed');
     expect(t.annotations).not.toHaveProperty('access');
+    expect(t.annotations.tier_required).toBe('full_access_key');
   });
   it('a directory or core profile: untouched by this step', () => {
     for (const o of [{ dirProfile: 'chatgpt_directory' }, { dirProfile: 'claude_directory' }, { coreProfile: true }]) {
       const t = S._projectCachedList(canon(), o).tools[0];
       expect(t.annotations, JSON.stringify(o)).not.toHaveProperty('access_level');
+      expect(t.annotations.tier_required, JSON.stringify(o)).toBe('developer_for_full');
     }
   });
   it('kill switch off: bare /mcp keeps access', () => {

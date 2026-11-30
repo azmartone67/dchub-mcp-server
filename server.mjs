@@ -20773,7 +20773,7 @@ export function _projectCachedList(cachedList, { dirProfile = null, coreProfile 
   const _out0 = pack ? _slim(_keyName(_packFilter(_listFor, pack))) : _slim(_keyName(_listFor));
   // Owner 2026-11-29 (lib/wall-to-key.mjs withAccessLevelList): annotations.access -> annotations.access_level on the
   // wire. Never a directory / core profile or /mcp/grok (G3; its projection reads `access`). DCHUB_ACCESS_LEVEL_WIRE=0.
-  const _out = (dirProfile || coreProfile || (pack && pack.pack === GROK_PACK_NAME) || !_W2K.accessLevelWireOn())
+  const _out = (dirProfile || coreProfile || (pack && pack.pack === GROK_PACK_NAME) || !_W2K.wireAnnotationsOn())
     ? _out0 : _W2K.withAccessLevelList(_out0);
   // Gemini-safe schemas (lib/gemini-safe-schema.mjs): the cache holds the canonical list, so the pass runs on the wire
   // projection. Never on the frozen /mcp/chatgpt catalog.
@@ -29784,7 +29784,7 @@ function trackedTool(srv, name, description, schema, handler) {
   // the gate sets, so declaration can't drift from enforcement.
   // Owner 2026-11-29: the registered annotations (the SDK fallback / sessioned servers) carry access_level, not access,
   // as the wire list does (_projectCachedList). The cached canonical list is re-tagged from _accessTagFor post-parse.
-  const _accessTag = _W2K.accessLevelWireOn() ? _W2K.accessLevelAnnotations(_accessTagFor(name)) : _accessTagFor(name);
+  const _accessTag = _W2K.wireAnnotationsOn() ? _W2K.accessLevelAnnotations(_accessTagFor(name)) : _accessTagFor(name);
   // r-maturity (2026-08-12): maturity + the published coverage limits ride
   // here for the same reason the access tag does — declared AT REGISTRATION so
   // the SDK-sessioned tools/list (Claude Desktop et al.) carries them too. The
