@@ -29271,7 +29271,7 @@ export async function _keylessAnswerFirstStep(result, name, args, c) {
     const seat = c && c._kafSeat;
     if (!seat || seat.tool !== name || !_KAF.kafServes(seat)) return result;
     if (!_KAF.replaceable(name, result, c._wallStatus)) return result;
-    const q = _KAF.factsQuery(name, args);
+    const q = _KAF.factsQuery(name, args, result && result.structuredContent);
     if (!q) return result;
     const F = await _kafFacts(q);
     if (!F) return result;
