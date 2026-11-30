@@ -78,6 +78,7 @@
 
 import { compactRowsStep as _compactRowsStep, withoutCompactArgs as _withoutCompactArgs } from './lib/compact-rows.mjs';
 import { withHeldDcpiLinks as _withHeldDcpiLinks } from './lib/dcpi-hold-links.mjs';
+import { withKeylessHeldVerdicts as _withKeylessHeldVerdicts } from './lib/dcpi-hold-verdicts.mjs';
 import { buildRankedAnswer, attachRankedRelay } from './lib/ranked-answer.mjs';
 import * as _RTL from './lib/ranked-table-lead.mjs';   // Change 1 2026-11-28, kill DCHUB_RANKED_TABLE_LEAD=0
 import { unlistedToolError } from './lib/unlisted-tool.mjs';
@@ -29402,6 +29403,12 @@ function _sourceLineCb(name, fn) {
       // Owner 2026-11-29 (lib/next-ask-field.mjs): next_ask.free leaves the server as next_ask.callable_now. After every
       // internal reader of the old key; never on the frozen / reviewed surfaces. Kill switch DCHUB_NEXT_ASK_RENAME=0.
       _final = _nextAskFieldStep(_final, c);
+      // DCPI hold #117162 on keyless answers (owner 2026-11-30, lib/dcpi-hold-verdicts.mjs): a caller with no key gets
+      // no DCPI score or verdict for a held market. Runs on plan steps too (a keyless plan's steps are keyless calls),
+      // so the plan composes without them. A keyed caller's steps sent keyless (DCHUB_PLAN_STEPS_CALLER_KEY=0) keep
+      // them: the plan's own call decides. Flag DCHUB_DCPI_HOLD_KEYLESS=1 (default OFF).
+      _final = _withKeylessHeldVerdicts(_final, { keyless: !(c && c.api_key)
+        && !(c && c.loopback_step && process.env.DCHUB_PLAN_STEPS_CALLER_KEY === '0') });
       _final = _withHeldDcpiLinks(_final);
       return _final;
     } finally {
