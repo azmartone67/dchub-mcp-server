@@ -76,6 +76,7 @@
  * a 'free' tier with capped result sizes and an upgrade nudge in responses.
  */
 
+import { compactRowsStep as _compactRowsStep, withoutCompactArgs as _withoutCompactArgs } from './lib/compact-rows.mjs';
 import { withHeldDcpiLinks as _withHeldDcpiLinks } from './lib/dcpi-hold-links.mjs';
 import { buildRankedAnswer, attachRankedRelay } from './lib/ranked-answer.mjs';
 import * as _RTL from './lib/ranked-table-lead.mjs';   // Change 1 2026-11-28, kill DCHUB_RANKED_TABLE_LEAD=0
@@ -284,6 +285,7 @@ import { servicesFor as _servicesFor, frontDeskIntentClass as _fdIntentClass, fr
   deferFrontDeskRow as _fdDeferRow, flushFrontDeskRow as _fdFlushRow, withFrontDeskLine as _fdWithLine } from './lib/dchub-services.mjs';
 import { answerMarkersOn as _answerMarkersOn, answerMarkers as _answerMarkers, withAnswerMarkers as _withAnswerMarkers } from './lib/answer-markers.mjs';
 import { shortWallLinkStep, withWallNextAsk, withEmailNextAsk as _withEmailNextAsk } from './lib/short-wall-link.mjs';
+import { renameNextAskField as _renameNextAskField, nextAskRenameOn as _nextAskRenameOn } from './lib/next-ask-field.mjs';
 import { withNextCall } from './lib/next-call.mjs';
 import { wallTagOn, wallTypeForResult, tagResultLinks, wallRelayUrlOn, planWallSource } from './lib/wall-tag.mjs';
 import { wallViaTagOn, wallLinkIssued, createWallViaMemo, wallViaHeaderFor, usableSessionId } from './lib/wall-via-tag.mjs';
@@ -11544,6 +11546,17 @@ export async function _keylessSiteFull(c, name, args, handler, keyed = false) {
   const used = charged ? (_trialDayCounts.get(_keylessFullTrialDayKey(c, name)) || 1) : 0;
   return { result: _withKeylessSiteRun(withCitation(full, name), used, cap, keyed), charged };
 }
+// next_ask.free -> next_ask.callable_now (lib/next-ask-field.mjs). Skips: /mcp/chatgpt and ChatGPT clients, the legacy
+// wall copy, Grok platforms, the directory / Claude (incl. /mcp/muse) / core profiles, loopback plan steps.
+export function _nextAskFieldStep(result, c = getCtx()) {
+  try {
+    if (!_nextAskRenameOn() || !c || !result || typeof result !== 'object') return result;
+    if (c.loopback_step || _chatgptFrozenSeat(c) || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE
+      || /chatgpt|openai/i.test(String(c.platform || '')) || _pcIsGrok(c.platform)
+      || (c.listed_pack && c.listed_pack.pack === GROK_PACK_NAME)) return result;
+    return _renameNextAskField(result);
+  } catch (_) { return result; }
+}
 export function _chatgptFrozenSeat(c) {
   let s = c;
   if (!s) { try { s = getCtx(); } catch (_) { s = null; } }
@@ -12223,7 +12236,7 @@ export function _tierRequiredFor(name) {
   return 'anonymous';
 }
 // One plain sentence per class. No prices, no plan counts.
-export const FREE_ANSWER_BY_TIER = Object.freeze({
+export const ACCESS_NOTE_BY_TIER = Object.freeze({
   pro: 'Keyless: no data. A DC Hub key: a preview where the tool has one (verdicts, bands, counts). Scores, figures and exports need a full-access key.',
   email: 'Keyless: a trimmed preview. A key with a bound email (bind_email) opens full answers within the daily allowance.',
   developer_for_full: 'No key, or a DC Hub key without full access: a trimmed preview (top rows). Full depth needs a full-access key.',
@@ -12275,7 +12288,7 @@ function _accessTagFor(name) {
   // Grok note L item 5 (2026-11-15): directories (Glama and the registry cascade) republish
   // tools/list annotations, so a /pricing/upgrade URL here became listing copy. Every tool,
   // gated or not, now points at /connect; a gated RESULT still carries its own per-call link.
-  const tag = { access, tier_required: tierRequired, free_answer: FREE_ANSWER_BY_TIER[tierRequired] };
+  const tag = { access, tier_required: tierRequired, access_note: ACCESS_NOTE_BY_TIER[tierRequired] };
   // Wall to key 3.6 (DCHUB_W2K_COPY_NEUTRAL, default OFF): a neutral access word beside `access` (open | preview |
   // keyed). `access` itself stays for one release, for the consumers that read it.
   if (_W2K.subOn('COPY_NEUTRAL')) tag.access_level = _W2K.neutralAccess(access);
@@ -20779,7 +20792,11 @@ export function _projectCachedList(cachedList, { dirProfile = null, coreProfile 
   const _listFor = dirProfile === DIRECTORY_PROFILE ? _dhHoldDailyInputs(cachedList) : cachedList;
   // 2026-11-17: the key tool shows as get_api_key here too (lib/key-tool-name.mjs); never on a directory or core profile.
   const _keyName = (dirProfile || coreProfile) ? ((x) => x) : _listResultKeyToolAs;
-  const _out = pack ? _slim(_keyName(_packFilter(_listFor, pack))) : _slim(_keyName(_listFor));
+  const _out0 = pack ? _slim(_keyName(_packFilter(_listFor, pack))) : _slim(_keyName(_listFor));
+  // Owner 2026-11-29 (lib/wall-to-key.mjs withAccessLevelList): annotations.access -> annotations.access_level on the
+  // wire. Never a directory / core profile or /mcp/grok (G3; its projection reads `access`). DCHUB_ACCESS_LEVEL_WIRE=0.
+  const _out = (dirProfile || coreProfile || (pack && pack.pack === GROK_PACK_NAME) || !_W2K.wireAnnotationsOn())
+    ? _out0 : _W2K.withAccessLevelList(_out0);
   // Gemini-safe schemas (lib/gemini-safe-schema.mjs): the cache holds the canonical list, so the pass runs on the wire
   // projection. Never on the frozen /mcp/chatgpt catalog.
   return dirProfile === DIRECTORY_PROFILE ? _out : _geminiSafeList(_out);
@@ -29357,6 +29374,13 @@ function _sourceLineCb(name, fn) {
       // Fix 1 (DCHUB_KEYLESS_ANSWER_FIRST, default OFF): the keyless answer-first result, after every copy rewrite and
       // before the held-DCPI link step, which stays last so no answer carries a held /dcpi link.
       _final = await _keylessAnswerFirstStep(_final, name, args, c);
+      // get_refined_queue compact / fields (lib/compact-rows.mjs, Mistral evaluator 2026-11-29): after every mask and
+      // rewrite above, so a field moves out of the rows only once nothing else will read or mask it there. Rows only;
+      // the held-DCPI link step stays last (it rewrites links wherever they sit, row_defaults included).
+      _final = _compactRowsStep(_final, name, args);
+      // Owner 2026-11-29 (lib/next-ask-field.mjs): next_ask.free leaves the server as next_ask.callable_now. After every
+      // internal reader of the old key; never on the frozen / reviewed surfaces. Kill switch DCHUB_NEXT_ASK_RENAME=0.
+      _final = _nextAskFieldStep(_final, c);
       _final = _withHeldDcpiLinks(_final);
       return _final;
     } finally {
@@ -29787,7 +29811,9 @@ function trackedTool(srv, name, description, schema, handler) {
   // stateless cached path (verified live: stateless 80/80 tagged, sessioned
   // 0/80 because the SDK serializes from its registry). Same derivation as
   // the gate sets, so declaration can't drift from enforcement.
-  const _accessTag = _accessTagFor(name);
+  // Owner 2026-11-29: the registered annotations (the SDK fallback / sessioned servers) carry access_level, not access,
+  // as the wire list does (_projectCachedList). The cached canonical list is re-tagged from _accessTagFor post-parse.
+  const _accessTag = _W2K.wireAnnotationsOn() ? _W2K.accessLevelAnnotations(_accessTagFor(name)) : _accessTagFor(name);
   // r-maturity (2026-08-12): maturity + the published coverage limits ride
   // here for the same reason the access tag does — declared AT REGISTRATION so
   // the SDK-sessioned tools/list (Claude Desktop et al.) carries them too. The
@@ -38728,6 +38754,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       max_fiber_km: N.describe('Keep only survivors within N km of the nearest MAPPED long-haul fiber route endpoint — coarse backbone proximity from a sparse ~260-node dataset over a county-centroid origin, NOT last-mile fiber. Implies geocoded rows only'),
       geocoded_only: B.describe('Keep only survivors that carry lat/lng (~83% of the queue) — the ones with a ready site_evaluation_handoff you can pipe into analyze_site. Default false'),
       developer: S.describe("ERCOT only: keep projects whose developer name contains this text (case-insensitive substring, e.g. 'tenaska'). Developer names come from ERCOTQueue (ercotqueue.com, Matt Prusak, CC BY 4.0) joined to ERCOT's own queue by INR; other ISOs carry no developer field, so they return no rows when this is set. Answers that use it carry an attribution block"),
+      compact: B.describe('Say a value repeated on every row once: fields equal on all rows move to row_defaults, fields equal within an ISO to row_defaults_by_iso. Rebuild a row as {...row_defaults, ...row_defaults_by_iso[row.iso], ...row}. Cuts tokens on large answers. Default false'),
+      fields: S.describe('Comma-separated row fields to keep, e.g. project_name,queue_id,capacity_mw,state. iso always stays; unknown names are listed in _compact.fields_unknown'),
       limit: LIMIT },
     async (a) => {
       if (a.iso && !_isoValid(a.iso)) return _isoError(a.iso, 'get_refined_queue');
@@ -38737,7 +38765,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // Item 6a: mw_by_fuel is read only for an execute_plan queue-by-fuel step (be fix/queue-mw-by-fuel-1128: one GROUP BY
       // on the same rows, MW withheld below full access); a backend without it ignores the flag. Not a tool parameter: the
       // schema is unchanged. The plan marks its step with a loopback-only header (queueByFuelCtx).
-      let _rq = await callAPI('/api/v1/interconnection-queue/refined', getQueueByFuel() ? { ...a, by_fuel: 1 } : a);
+      // compact / fields run on the FINAL result (lib/compact-rows.mjs compactRowsStep, after every mask); the
+      // backend never sees them, or it would move fields out of the rows before this server masks them.
+      const _rqArgs = _withoutCompactArgs(a);
+      let _rq = await callAPI('/api/v1/interconnection-queue/refined', getQueueByFuel() ? { ..._rqArgs, by_fuel: 1 } : _rqArgs);
       if (!(await _callerSeesHeldIsoIdentity())) _rq = _withholdHeldIsoIdentity(_rq);   // MISO / SPP identity hold
       // Grok stay-ahead 2026-11-28 item 8 (lib/county-ttp.mjs): the county time_to_power block arrives whole over
       // X-Internal-Key; below full access its months and order are withheld, as estimated_ttp_months is.

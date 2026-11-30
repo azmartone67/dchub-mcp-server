@@ -8,6 +8,7 @@
 // connectors have no tool filter, so the server has to do the scoping.
 //
 // Real handler over HTTP, local stub backend, no network.
+import { neutralAccess } from '../lib/wall-to-key.mjs';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -128,11 +129,14 @@ describe('G1: /mcp/grok lists a Grok-sized catalog', () => {
     for (const t of json.result.tools) {
       const c = canon.get(t.name);
       expect(t.inputSchema).toEqual(c.inputSchema);
-      expect(t.annotations.access).toBe(c.annotations.access);
+      // /mcp/grok keeps `access` (G3); /mcp carries the neutral access_level for the same class since 2026-11-29.
+      expect(neutralAccess(t.annotations.access)).toBe(c.annotations.access_level);
+      expect(c.annotations.access).toBeUndefined();
     }
     // A paid tool says so in its description, from its own annotation (no plan wording: owner listing rule 2026-11-14).
     const gi = json.result.tools.find((t) => t.name === 'get_grid_intelligence');
-    expect(canon.get('get_grid_intelligence').annotations.access).toBe('paid');
+    expect(gi.annotations.access).toBe('paid');
+    expect(canon.get('get_grid_intelligence').annotations.access_level).toBe('keyed');
     expect(gi.description).toMatch(/full-access DC Hub key/);
   });
 

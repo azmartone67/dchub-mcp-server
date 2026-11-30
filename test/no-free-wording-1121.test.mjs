@@ -135,7 +135,7 @@ describe('server.mjs exported copy', () => {
   it('wall headlines, tier answers and site lines carry no "free"', () => {
     const strings = [
       ...S.HARD_WALL_HEADLINES,
-      ...Object.values(S.FREE_ANSWER_BY_TIER),
+      ...Object.values(S.ACCESS_NOTE_BY_TIER),
       S.SITE_KEY_LINK_MESSAGE, S.COMPARE_KEYLESS_MESSAGE, S.COMPARE_FREE_KEY_LINE,
       S.COMPOSITE_KEYLESS_MESSAGE, S.REPORT_KEYLESS_MESSAGE, S.SITE_NOSID_KEY_LINE,
       // The opt-in card is shared canon with dchub-backend mcp_gatekeeper._optin_cta_block

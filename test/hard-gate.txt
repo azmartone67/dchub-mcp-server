@@ -1,4 +1,5 @@
 test/404-is-not-a-sales-opportunity.test.mjs
+test/access-level-wire-1129.test.mjs
 test/agent-beat.test.mjs
 test/agent-copy-no-prices-1121.test.mjs
 test/agent-demand-tool.test.mjs
@@ -570,6 +571,7 @@ test/neutral-connect-option-a.test.mjs
 test/neutral-connect-plan-steps.test.mjs
 test/news-footer.test.mjs
 test/next-ask-args.test.mjs
+test/next-ask-field-rename-1129.test.mjs
 test/next-ask-v2-1125.test.mjs
 test/next-call.test.mjs
 test/no-advisory-client-names.test.mjs
@@ -770,6 +772,7 @@ test/recipe-lifecycle.test.mjs
 test/recommendation-categories-not-trimmed.test.mjs
 test/recommendation-returns-contract.test.mjs
 test/recommendation-returns-truth.test.mjs
+test/refined-queue-compact-rows-1130.test.mjs
 test/refined-queue-developer-attribution.test.mjs
 test/refined-queue-no-hardcoded-figures.test.mjs
 test/refined-queue-state.test.mjs

@@ -158,7 +158,7 @@ describe('tools/list', () => {
     // The canonical keys this profile must not carry are present on /mcp, so
     // the check above is not vacuous.
     const canonKeys = new Set(CANON.flatMap((t) => Object.keys(t.annotations || {})));
-    for (const k of ['maturity', 'access']) expect(canonKeys.has(k), k).toBe(true);
+    for (const k of ['maturity', 'access_level']) expect(canonKeys.has(k), k).toBe(true);   // /mcp says access_level since 2026-11-29
   });
 
   it('no withdrawn tool: neither the named two nor any /mcp marks withdrawn', () => {

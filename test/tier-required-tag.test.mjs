@@ -1,13 +1,13 @@
 // A2 tier-gating (owner 2026-10-03): every tool's access tag names the lowest
 // seat that gets its full answer (`tier_required`) and one plain sentence on
-// what a free caller gets (`free_answer`), derived from the sets the live gate
+// what a free caller gets (`access_note`, was `free_answer`), derived from the sets the live gate
 // enforces. Additive: `access`, `pricing_url` and `connect_url` keep their
 // shape; only the two Pro tools that were advertised free_preview now read paid.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { _accessTagFor, _tierRequiredFor, KEY_REQUIRED_TOOLS, FREE_ANSWER_BY_TIER } from '../server.mjs';
+import { _accessTagFor, _tierRequiredFor, KEY_REQUIRED_TOOLS, ACCESS_NOTE_BY_TIER } from '../server.mjs';
 import { DIRECTORY_REMOVED } from '../lib/chatgpt-directory.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,7 +20,7 @@ describe('tier_required on the access tag', () => {
     for (const n of ALL) {
       const tag = _accessTagFor(n);
       expect(CLASSES, n).toContain(tag.tier_required);
-      expect(tag.free_answer, n).toBe(FREE_ANSWER_BY_TIER[tag.tier_required]);
+      expect(tag.access_note, n).toBe(ACCESS_NOTE_BY_TIER[tag.tier_required]);
     }
   });
 
@@ -73,8 +73,8 @@ describe('tier_required on the access tag', () => {
     }
   });
 
-  it('free_answer copy carries no price, no em dash', () => {
-    for (const s of Object.values(FREE_ANSWER_BY_TIER)) {
+  it('access_note copy carries no price, no em dash', () => {
+    for (const s of Object.values(ACCESS_NOTE_BY_TIER)) {
       expect(s).not.toMatch(/\$\s?\d|—/);
     }
   });
