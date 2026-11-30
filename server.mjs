@@ -11544,6 +11544,7 @@ export function _nextAskFieldStep(result, c = getCtx()) {
     if (!_nextAskRenameOn() || !c || !result || typeof result !== 'object') return result;
     if (c.loopback_step || _chatgptFrozenSeat(c) || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE
       || /chatgpt|openai/i.test(String(c.platform || '')) || _pcIsGrok(c.platform)
+      || c.path === GROK_PATH || c.path === GROK_OAUTH_PATH   // /mcp/grok (G3): every request's ctx carries its path
       || (c.listed_pack && c.listed_pack.pack === GROK_PACK_NAME)) return result;
     return _renameNextAskField(result);
   } catch (_) { return result; }
