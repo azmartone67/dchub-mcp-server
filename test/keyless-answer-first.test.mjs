@@ -157,6 +157,39 @@ describe('A/B/C) publish parity on every served answer', () => {
     const t = texts(await served('execute_plan'))[0];
     expect(t).toMatch(/^Shortest typical time to power: SPP, about 24 months \(ISO-level, 2026-11-28\); then NYISO 31, ERCOT 33, MISO 34, ISO-NE 34, CAISO 40, PJM 50\./);
   });
+  it('execute_plan cross-ISO: one older row (CAISO 2026-07-16) carries its own date and the cite takes the newest', async () => {
+    const rows = H.FACTS.time_to_power.rows.map((r) => (r.iso === 'CAISO' ? { ...r, as_of: '2026-07-16' } : r));
+    facts = { ...H.FACTS, time_to_power: { ...H.FACTS.time_to_power, rows } };
+    const r = await served('execute_plan');
+    const t = texts(r)[0];
+    expect(t).toContain('CAISO 40 (2026-07-16)');
+    expect(t).toMatch(/then NYISO 31, ERCOT 33, MISO 34, ISO-NE 34, CAISO 40 \(2026-07-16\), PJM 50\./);
+    expect(r.structuredContent.answer.cite_as).toBe('Source: DC Hub (dchub.cloud), as of 2026-11-28');
+    expect(r.structuredContent.answer.as_of_oldest).toBe('2026-07-16');
+    expect(r.structuredContent.as_of).toBe('2026-11-28');
+  });
+  it('execute_plan cross-ISO: an older LEAD keeps its date, a trailing row at the cite date prints none', async () => {
+    const rows = H.FACTS.time_to_power.rows.map((r) => (r.iso === 'SPP' ? { ...r, as_of: '2026-09-01' } : r));
+    facts = { ...H.FACTS, time_to_power: { ...H.FACTS.time_to_power, rows } };
+    const r = await served('execute_plan');
+    expect(texts(r)[0]).toMatch(/^Shortest typical time to power: SPP, about 24 months \(ISO-level, 2026-09-01\); then NYISO 31, ERCOT 33,/);
+    expect(r.structuredContent.answer.cite_as).toBe('Source: DC Hub (dchub.cloud), as of 2026-11-28');
+    expect(r.structuredContent.answer.as_of_oldest).toBe('2026-09-01');
+  });
+  it('citeDay: newest only when every older date is printed in the headline, else the oldest', () => {
+    expect(K.citeDay(['2026-11-28', '2026-07-16'], 'CAISO 40 (2026-07-16)')).toBe('2026-11-28');
+    expect(K.citeDay(['2026-11-28', '2026-07-16'], 'CAISO 40')).toBe('2026-07-16');
+    expect(K.citeDay(['2026-11-28', '2026-10-31', '2026-07-16'], 'x (2026-07-16)')).toBe('2026-07-16');
+    expect(K.citeDay(['2026-11-28', '2026-11-28'], '')).toBe('2026-11-28');
+    expect(K.citeDay([], 'x')).toBeUndefined();
+  });
+  it('execute_plan cross-ISO queue ranking: rows dated differently from the (newest) cite date show their own dates', async () => {
+    const r = await served('execute_plan', QA, { intent: 'which ISO has the largest interconnection queue' });
+    const t = texts(r)[0];
+    expect(t).toMatch(/^Largest generation queue: ERCOT, 461 GW \(2026-10-31\); then PJM 373, SPP 120 \(2026-11-01\)\./);
+    expect(r.structuredContent.answer.cite_as).toBe('Source: DC Hub (dchub.cloud), as of 2026-11-28');
+    expect(r.structuredContent.answer.as_of_oldest).toBe('2026-10-31');
+  });
   it('an unmeasured value is named with its reason, never left null', async () => {
     facts = { ...H.FACTS, time_to_power: { rows: [] } };
     const r = await served('get_grid_intelligence', QA, { iso: 'PJM' });

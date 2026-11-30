@@ -140,13 +140,13 @@ describe('grid / queue answers name source_capacity for that place', () => {
     expect(cap.note).toBe(CAPACITY_ZERO_NOTE);
     expect(text).toMatch(/Capacity Source: no live listing matches this request yet \(providers are onboarding; this does not mean the market has no capacity\)/);
     // A relay wall's free next answer is the wall's own ask and keeps next_call; otherwise the inventory.
-    if (sc.next_ask && sc.next_ask.free === true) expect(nextCall.tool).toBe(sc.next_ask.tool);
+    if (sc.next_ask && (sc.next_ask.free === true || sc.next_ask.callable_now === true)) expect(nextCall.tool).toBe(sc.next_ask.tool);   // renamed on the wire 2026-11-29
     else expect(nextCall).toMatchObject({ tool: 'source_capacity', arguments: cap.browse_call.arguments });
   }, 30_000);
 
   it('an unwalled grid answer whose plain next_ask suggests another tool: next_call is still source_capacity', async () => {
     const { sc, nextCall } = await call('get_grid_intelligence', { region_id: 'ERCOT' }, { key: PRO_KEY });
-    expect(sc.next_ask && sc.next_ask.free).not.toBe(true);
+    expect(sc.next_ask && (sc.next_ask.free || sc.next_ask.callable_now)).not.toBe(true);
     // Owner 2026-11-18 (item 2, lib/agent-outreach.mjs): a grid answer for a known ISO suggests that grid's queue.
     expect(sc.next_ask && sc.next_ask.tool).toBe('get_interconnection_queue');
     expect(nextCall).toMatchObject({ tool: 'source_capacity', arguments: { state: 'TX' },
