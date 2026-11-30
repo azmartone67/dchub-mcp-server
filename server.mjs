@@ -167,8 +167,9 @@ import { listKeyToolAs as _listKeyToolAs, listResultKeyToolAs as _listResultKeyT
          keyToolPointerStep as _keyToolPointerStep, KEY_TOOL_LISTED as _KEY_TOOL_LISTED,
          KEY_TOOL_REGISTERED as _KEY_TOOL_REGISTERED, keyToolName as _keyToolName } from './lib/key-tool-name.mjs';
 import { planFactHeaderStep as _planFactHeaderStep, compactRequested as _planCompactRequested } from './lib/plan-fact-header.mjs';
-import { withKeyLineAheadOfDigest as _withKeyLineAheadOfDigest, keyLine as _keyLineText,
-  withReturningKeyLineForDigest as _withReturningKeyLineForDigest, returningKeyLineOn as _returningKeyLineOn } from './lib/wall-key-line.mjs';
+import { withKeyLineAheadOfDigest as _withKeyLineAheadOfDigest, keyLine as _keyLineText, keyLineEligible as _keyLineEligible,
+  withReturningKeyLineForDigest as _withReturningKeyLineForDigest, returningKeyLineOn as _returningKeyLineOn,
+  wallKeyLineFirstOn as _wallKeyLineFirstOn, WALL_KEY_LINE_RE as _WALL_KEY_LINE_RE } from './lib/wall-key-line.mjs';
 import { grokKeyStickyOn as _grokKeyStickyOn, withGrokKeepKey as _withGrokKeepKey } from './lib/grok-key-sticky.mjs';   // Grok funnel F1
 import { wallOfferFloorV2On as _wallOfferFloorV2On, grokKeyFloorEligible as _grokKeyFloorEligible, createRepeatWallCounter as _createRepeatWallCounter, isRepeatWall as _isRepeatWall } from './lib/wall-offer-floor-v2.mjs';   // Grok funnel F2   // Grok note N item 1
 import { renameQueueTotals as _renameQueueTotals } from './lib/queue-kind-fields.mjs';
@@ -2449,6 +2450,7 @@ export function _depthDigestAskStep(result, name) {
     if (!_depthDigestAskOn()) return result;
     const c = getCtx();
     if (!c || !result || !Array.isArray(result.content)) return result;
+    if (c._argErrorCall === true) return result;   // an argument error is not a wall (trackedTool)
     const sc = result.structuredContent;
     if (!sc || typeof sc !== 'object' || Array.isArray(sc)) return result;
     const excluded = !!c.loopback_step || _pcIsGrok(c.platform) || _isCleanPlatform()
@@ -5724,6 +5726,14 @@ function _sinkStepRow(c, e) {
 // 'digest_line' when it carries the digest offer naming that step (item 2, 2026-11-11). Each step row's
 // offers_shown is then what the PLAN answer carried: that, not the step's in-process result, is what the
 // agent received.
+// The plan answer's prose (not block 0's JSON, which carries each step's own result) carries the wall key line.
+function _planCarriesKeyLine(result) {
+  try {
+    const re = new RegExp(_WALL_KEY_LINE_RE.source);
+    return Array.isArray(result && result.content) && result.content.some((b) => b && b.type === 'text'
+      && typeof b.text === 'string' && !/^\s*[{[]/.test(b.text) && re.test(b.text));
+  } catch (_) { return false; }
+}
 function _drainPlanWallSink(c, result) {
   try {
     const id = c && c._planWallSinkId;
@@ -5731,6 +5741,7 @@ function _drainPlanWallSink(c, result) {
     c._planWallSinkId = null;
     const asked = _planAskedTools(result);
     const digest = _planDigestTools(result);
+    const keyLined = _keyLineEveryWallOn() && _planCarriesKeyLine(result);   // owner 2026-11-30: the plan answer's key line, ahead of its digest
     const offersOn = _offersShownOn();
     _planWallSink.drain(id, (sc, e) => {
       // The plan answer is what the agent received: a mark the in-process step result earned (an in-session
@@ -5741,7 +5752,7 @@ function _drainPlanWallSink(c, result) {
       if (sc && typeof sc === 'object' && c._wallPaidLineArm) sc._wallPaidLineArm = c._wallPaidLineArm;   // the plan's A/B arm
       if (sc && typeof sc === 'object' && c._wallOneDoorArm) sc._wallOneDoorArm = c._wallOneDoorArm;   // the plan's one-door arm
       if (e && asked.has(e.name)) _markEmailAsk(sc, 'line');
-      if (e && digest.has(e.name)) _markEmailAsk(sc, 'digest_line');
+      if (e && digest.has(e.name)) _markEmailAsk(sc, keyLined ? 'key_line' : 'digest_line');
       if (offersOn && result) { const o = _offersShown(result, sc._emailAsk); if (o) sc._offersShown = o; }
     });
   } catch (_) { /* telemetry never touches a response */ }
@@ -5845,8 +5856,14 @@ function _planFloor(result, c) {
     else digestSteps.push(...emailSteps);
   }
   if (digestSteps.length) {
-    const para = _planDigestParagraph(digestSteps, { keyed });
-    if (para) { out = _withFloorLine(out, para); _markEmailAsk(c, 'digest_line'); }
+    // Owner 2026-11-30: the plan's digest paragraph reads the key line first, as a direct wall does (lib/wall-offers.mjs
+    // keyLineEligible), so its walled steps' rows leave marked 'key_line' (_drainPlanWallSink), not digest-only.
+    const ent = _wallEnt(c);
+    const kl = (_keyLineEveryWallOn() && _keyLineEligible({ floorKind: 'digest', bound: ent.bound, paid: ent.paid, digest: true,
+      unlock: _askedForEmailInProse(out) })) ? _keyLineText({ keyed }) : '';
+    const para0 = _planDigestParagraph(digestSteps, { keyed: keyed || !!kl });
+    const para = para0 && kl ? kl + '\n\n' + para0 : para0;
+    if (para) { out = _withFloorLine(out, para); _markEmailAsk(c, kl ? 'key_line' : 'digest_line'); }
   }
   return out;
 }
@@ -5861,6 +5878,8 @@ function _planFloor(result, c) {
 // The free-key line's once-per-(session, tool) memo (note N item 1): a direct call only. An execute_plan step (loopback,
 // the caller's session id) neither reads nor marks it, as _ctxAskTool keeps steps off the per-tool memo.
 const _keyLineOncePerTool = (c) => _askPerToolOn() && !!c && !c.loopback_step;
+// DCHUB_WALL_KEY_LINE_FIRST (default OFF, lib/wall-key-line.mjs): the key line on every digest-class wall, as written.
+const _keyLineEveryWallOn = () => _wallKeyLineFirstOn();
 function _placeWallOffers(out, offers0, name, c) {
   let r = out;
   const offers = _wallIdV2Offers(offers0, c);
@@ -5901,6 +5920,9 @@ function _wallIdV2Offers(offers, c) {
     return offers.filter((o) => o.place !== 'lead').map((o) => {
       if (o.kind === 'email_unlock' && o.place === 'floor') return { ...o, line: ask };
       if (Array.isArray(o.kinds) && o.kinds.includes('email_key')) {
+        // Owner 2026-11-30: the key line already names get_api_key and stays first on the wall, as written
+        // (lib/wall-key-line.mjs WALL_KEY_LINE); V2 no longer swaps it for its own email ask.
+        if (_keyLineEveryWallOn()) return o;
         const line = String(o.line || '').replace(new RegExp(_KEY_LINE_RE.source), ask);
         return line === o.line ? o : { ...o, line };
       }
@@ -5936,6 +5958,7 @@ function _repeatWallIdentity(c) {
 export function _wallOfferFloorStep(result, name, c = getCtx()) {
   try {
     if (!c || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
+    if (c._argErrorCall === true) return result;   // an argument error is not a wall (trackedTool)
     c._offerFloor = _floorStanding(c, name);
     const ent = _wallEnt(c);
     const workosEnabled = _workosEnabled();
@@ -5979,7 +6002,12 @@ export function _wallOfferFloorStep(result, name, c = getCtx()) {
     // key line again, ahead of the digest offer, though the session was already asked.
     let repeatWall = false;
     try { repeatWall = _wallOfferFloorV2On() && _isRepeatWall(_repeatWalls.record(_repeatWallIdentity(c), name)); } catch (_) { repeatWall = false; }
-    const keyLineSent = !repeatWall && _keyLineOncePerTool(c) && _askOnceHas(c.session_id, 'key_line', name);
+    // Owner 2026-11-30 ("every wall asks for the email, with the key line first"): the key line goes out on EVERY
+    // digest-class wall, the same tool's repeats included. The once-per-(session, tool) memo below suppressed it on the
+    // second wall of a tool in a session, which left that wall with the digest line alone (funnel 7d to 11-29:
+    // get_grid_intelligence 106 digest-only walls, get_refined_queue 78, get_power_availability_timeline 65 ...).
+    // Behind DCHUB_WALL_KEY_LINE_FIRST (default OFF): off, the memo stands as before.
+    const keyLineSent = !_keyLineEveryWallOn() && !repeatWall && _keyLineOncePerTool(c) && _askOnceHas(c.session_id, 'key_line', name);
     return _placeWallOffers(out, _wallOffers(ent, { tool: name, walled: true, depth: f.rawDepth, proOnly: f.proOnly,
       link: _humanLinkOf(out), workosEnabled, freeOfferShown, shownOffers, keyAsked: _askedForEmailInProse(out) || keyLineSent,
       returning: _returningKeylessWall(c, ent) }), name, c);
@@ -6270,9 +6298,11 @@ function _newWallStepSkip(c, name) {
   return _FLOOR_SKIP_TOOLS.has(name) || _NEUTRAL_CONNECT_SKIP_TOOLS.has(name) || name === 'get_api_key';
 }
 // A gated answer: a parked wall row, a walled execute_plan step, a relay wall, or the answer's own preview markers.
+const _argErrorNotWallOn = () => !/^(0|false|no|off)$/i.test(String(process.env.DCHUB_ARG_ERROR_NOT_WALL || '').trim());
 export function _gatedAnswer(result, name, c) {
   try {
     if (!result || typeof result !== 'object' || result.isError || !Array.isArray(result.content)) return false;
+    if (c && c._argErrorCall === true) return false;   // an argument error is not a wall (trackedTool)
     const sc = (result.structuredContent && typeof result.structuredContent === 'object' && !Array.isArray(result.structuredContent))
       ? result.structuredContent : null;
     if (_wallIsWalled(result, name, c)) return true;
@@ -29712,12 +29742,25 @@ export const CAPACITY_NEXT_TOOLS = Object.freeze(new Set([
 ]));
 export const CAPACITY_NEXT_SENTENCE = 'Next: to buy or lease capacity in these markets, call source_capacity; '
   + 'to register a requirement with providers, call request_capacity_intro after your human approves.';
-function trackedTool(srv, name, description, schema, handler) {
+function trackedTool(srv, name, description, schema, rawHandler) {
   if (CAPACITY_NEXT_TOOLS.has(name) && typeof description === 'string' && !description.includes(CAPACITY_NEXT_SENTENCE)) {
     description = `${description.trimEnd()} ${CAPACITY_NEXT_SENTENCE}`;
   }
   _registeredToolNames.add(name);
-  _RAW_TOOL_HANDLERS.set(name, handler);
+  _RAW_TOOL_HANDLERS.set(name, rawHandler);
+  // Owner 2026-11-30 (item 4): an argument error ("region required") is not a wall. Every branch below reaches the tool
+  // through this one wrapper, which notes on the call's ctx that the tool itself rejected the arguments
+  // (isArgValidationError, the r-arg-error shape). That call then parks no quota_wall_hit and gets no wall copy
+  // (_gatedAnswer, _wallOfferFloorStep): the plain hint, as the tool returned it. Metering and the logged call status
+  // are unchanged. DCHUB_ARG_ERROR_NOT_WALL=0 turns it off.
+  const handler = async (a) => {
+    const r = await rawHandler(a);
+    try {
+      const cx = getCtx();
+      if (cx) { cx._argErrorCall = _argErrorNotWallOn() && _resultIsArgError(r); cx._argErrorResult = cx._argErrorCall ? r : undefined; }
+    } catch (_) { /* never block a call */ }
+    return r;
+  };
   // ── r-mpp-arg-channel (2026-08-17): DECLARE the payment params ─────────────
   // This merge is the entire fix. mppWantsChallenge has read `args.mpp_pay`
   // since 2026-06-21, but the SDK validates arguments with
@@ -29832,6 +29875,7 @@ function trackedTool(srv, name, description, schema, handler) {
     const t0 = Date.now();
     let status = 'ok';
     try { c._askTool = name; } catch (_) { /* the wall's human line is capped per (session, this tool): _wallHumanLineAlreadySent */ }
+    try { c._argErrorCall = false; c._argErrorResult = undefined; } catch (_) { /* set by trackedTool's handler wrapper for this call only */ }
     try { c._paidBlocked = false; c._emailAsk = ''; c._offersShown = undefined; c._askGap = undefined; c._offerFloor = undefined; c._wallIdMarket = undefined; c._wallIdPlanMarket = undefined; } catch (_) { /* set by signalPaywall / the wall builders (option E) / _wallOuterStep (C3) for this call only */ }
     try { c._wallMarket = _wallMarketSlug(args); } catch (_) { /* option D: this call's market; read only behind DCHUB_WALL_ALERT_LINE (_relayMarketField, _wallAlertMarket) */ }
     let _wallLinkTh = null;   // conversion metric step 1: set when this call served a wall
@@ -31010,6 +31054,10 @@ function trackedTool(srv, name, description, schema, handler) {
             const _sid = (c && c.session_id) || (typeof sessionId !== 'undefined' && sessionId) || 'no-session';
             const _trialResult = _noDataGuard(await handler(args));
             if (_trialResult && _trialResult.isError === true) return _trialResult;   // an error is not a preview
+            // Owner 2026-11-30 (item 4): neither is an argument error ("region required"): the plain hint goes back as the
+            // tool wrote it, with no preview banner, no trial mint and no paid-hit count. Nothing here was metered
+            // (_capApplies below already excludes it); the call's logged status is unchanged.
+            if (c && c._argErrorCall === true) return _trialResult;
             trackPaidHit(_sid, name);
             const _mintP    = mintAutoTrial(name);
             const _hiClaimP = shouldMintClaim(_sid, name);
@@ -32551,6 +32599,9 @@ ${_chatgptFrozenCopy('Your current access', 'Free tier', c)} still covers: \`sea
       //  callback, where every return path has merged.)
       return withReturnNudge(withCookbookHint(withFrontDoorNudge(_leanForClean(withCitation(withBindHint(_valued, name, c), name), name), name, c), name, c), name, c);
     })();
+    // Owner 2026-11-30 (item 4): whatever gated branch ran, an argument error goes back as the tool wrote it (an
+    // argument-validation envelope carries no data, isArgValidationError), never wrapped as a preview or a wall.
+    if (c && c._argErrorCall === true && c._argErrorResult) return withCitation(c._argErrorResult, name);
     const _pw = _stampProWall(_proWallRaw, name, c);
     if (_pw.wall) status = 'pro_wall';
     // Brain item 5: the 2nd walled decision-layer call in 7 days decides the trial offer arm (default off).
@@ -32660,7 +32711,7 @@ ${_chatgptFrozenCopy('Your current access', 'Free tier', c)} still covers: \`sea
       }
       // 2026-10-16: one quota_wall_hit per walled call (lib/keyless-wall.mjs). Parked, not sent:
       // the email ask it names (option E) is marked by steps that run after this handler.
-      _parkQuotaWallHit(c, name, status);
+      if (!(c && c._argErrorCall)) _parkQuotaWallHit(c, name, status);   // an argument error is not a wall (item 4)
     }
   });
   // r-output-schema-typed: flagship tools advertise their documented data
@@ -34004,6 +34055,7 @@ function _relayWithholds(sc) {
 // True when the response withholds something or says so. A full taste answer that
 // withholds nothing and a free-class answer with no wall marker are NOT walls.
 export function _isRelayWall(sc, c) {
+  if (c && c._argErrorCall === true) return false;   // an argument error is not a wall (trackedTool, owner 2026-11-30)
   // The daily site lane's free run is not a wall, though a Pro field inside it stays withheld.
   if (_isKeylessSiteRun(sc)) return false;
   // The paywall contract's own completeness verdict: a full answer is not a wall, whatever pointer rides it.
