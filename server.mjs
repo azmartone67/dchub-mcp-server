@@ -76,6 +76,7 @@
  * a 'free' tier with capped result sizes and an upgrade nudge in responses.
  */
 
+import { compactRowsStep as _compactRowsStep, withoutCompactArgs as _withoutCompactArgs } from './lib/compact-rows.mjs';
 import { withHeldDcpiLinks as _withHeldDcpiLinks } from './lib/dcpi-hold-links.mjs';
 import { buildRankedAnswer, attachRankedRelay } from './lib/ranked-answer.mjs';
 import * as _RTL from './lib/ranked-table-lead.mjs';   // Change 1 2026-11-28, kill DCHUB_RANKED_TABLE_LEAD=0
@@ -29348,6 +29349,10 @@ function _sourceLineCb(name, fn) {
       // Fix 1 (DCHUB_KEYLESS_ANSWER_FIRST, default OFF): the keyless answer-first result, after every copy rewrite and
       // before the held-DCPI link step, which stays last so no answer carries a held /dcpi link.
       _final = await _keylessAnswerFirstStep(_final, name, args, c);
+      // get_refined_queue compact / fields (lib/compact-rows.mjs, Mistral evaluator 2026-11-29): after every mask and
+      // rewrite above, so a field moves out of the rows only once nothing else will read or mask it there. Rows only;
+      // the held-DCPI link step stays last (it rewrites links wherever they sit, row_defaults included).
+      _final = _compactRowsStep(_final, name, args);
       _final = _withHeldDcpiLinks(_final);
       return _final;
     } finally {
@@ -38719,6 +38724,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       max_fiber_km: N.describe('Keep only survivors within N km of the nearest MAPPED long-haul fiber route endpoint — coarse backbone proximity from a sparse ~260-node dataset over a county-centroid origin, NOT last-mile fiber. Implies geocoded rows only'),
       geocoded_only: B.describe('Keep only survivors that carry lat/lng (~83% of the queue) — the ones with a ready site_evaluation_handoff you can pipe into analyze_site. Default false'),
       developer: S.describe("ERCOT only: keep projects whose developer name contains this text (case-insensitive substring, e.g. 'tenaska'). Developer names come from ERCOTQueue (ercotqueue.com, Matt Prusak, CC BY 4.0) joined to ERCOT's own queue by INR; other ISOs carry no developer field, so they return no rows when this is set. Answers that use it carry an attribution block"),
+      compact: B.describe('Say a value repeated on every row once: fields equal on all rows move to row_defaults, fields equal within an ISO to row_defaults_by_iso. Rebuild a row as {...row_defaults, ...row_defaults_by_iso[row.iso], ...row}. Cuts tokens on large answers. Default false'),
+      fields: S.describe('Comma-separated row fields to keep, e.g. project_name,queue_id,capacity_mw,state. iso always stays; unknown names are listed in _compact.fields_unknown'),
       limit: LIMIT },
     async (a) => {
       if (a.iso && !_isoValid(a.iso)) return _isoError(a.iso, 'get_refined_queue');
@@ -38728,7 +38735,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // Item 6a: mw_by_fuel is read only for an execute_plan queue-by-fuel step (be fix/queue-mw-by-fuel-1128: one GROUP BY
       // on the same rows, MW withheld below full access); a backend without it ignores the flag. Not a tool parameter: the
       // schema is unchanged. The plan marks its step with a loopback-only header (queueByFuelCtx).
-      let _rq = await callAPI('/api/v1/interconnection-queue/refined', getQueueByFuel() ? { ...a, by_fuel: 1 } : a);
+      // compact / fields run on the FINAL result (lib/compact-rows.mjs compactRowsStep, after every mask); the
+      // backend never sees them, or it would move fields out of the rows before this server masks them.
+      const _rqArgs = _withoutCompactArgs(a);
+      let _rq = await callAPI('/api/v1/interconnection-queue/refined', getQueueByFuel() ? { ..._rqArgs, by_fuel: 1 } : _rqArgs);
       if (!(await _callerSeesHeldIsoIdentity())) _rq = _withholdHeldIsoIdentity(_rq);   // MISO / SPP identity hold
       // Grok stay-ahead 2026-11-28 item 8 (lib/county-ttp.mjs): the county time_to_power block arrives whole over
       // X-Internal-Key; below full access its months and order are withheld, as estimated_ttp_months is.
