@@ -290,7 +290,7 @@ describe('directory crawlers get the full /mcp list; Copilot CLI gets the light 
 // ── Owner item D2 (2026-11-14): multi-server IDE hosts get the light list on bare /mcp ─────────────────────────────
 // The full /mcp tools/list measured 220,410 bytes live on 2026-11-14 for a Cursor identity (96 tools). An IDE agent
 // loads every connected server's list into one context and caps the total tool count, so VS Code, Windsurf
-// and Cline now get (Cursor too until 2026-11-28, option A) the ten-tool light list, like the coding CLIs. Any caller can still ask for the full catalog.
+// and Cline now get (Cursor too, except 2026-11-28 to 11-30, option A) the ten-tool light list, like the coding CLIs. Any caller can still ask for the full catalog.
 describe('multi-server IDE hosts: light list on /mcp, full catalog on request (D2)', () => {
   // PINNED: what a multi-server host may be handed on bare /mcp.
   const MULTI_SERVER_LIST_MAX_BYTES = 100_000;
@@ -383,21 +383,26 @@ describe('multi-server IDE hosts: light list on /mcp, full catalog on request (D
 // Owner 2026-11-28 7:58 AM MST (Grok -> Brain Change 2, option A): Cursor (cursor, cursor-vscode) and opencode get the
 // full catalog on bare /mcp, exactly what an unmatched client gets. The named short-list clients keep the short list.
 // Acceptance, as the paste wrote it: same tool count and same first-tool order as the unmatched control.
-describe('Cursor and opencode: full catalog on /mcp, like an unmatched client (option A)', () => {
+// Owner 2026-11-30 (option B) put Cursor back on the light list; opencode keeps option A unless Decision E's flag is on.
+describe('opencode: full catalog on /mcp without Decision E; Cursor light again (option B)', () => {
   const MOZ = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
   const names = async (h) => (await post('/mcp', LIST, h)).json.result.tools.map((t) => t.name);
-  it('cursor, cursor-vscode and opencode (name or UA) match the unmatched control, tool for tool and in order', async () => {
+  it('opencode (name or UA) matches the unmatched control; cursor and cursor-vscode get the short list', async () => {
     const control = await names({ 'user-agent': MOZ });
     expect(control.length).toBeGreaterThan(80);
     for (const h of [
-      { 'user-agent': MOZ, 'x-mcp-client': 'cursor' },
-      { 'user-agent': MOZ, 'x-mcp-client': 'cursor-vscode' },
-      { 'user-agent': 'node', 'x-mcp-client': 'cursor-vscode' },
       { 'user-agent': 'opencode/0.15.3/cli' },
       { 'user-agent': 'node', 'x-mcp-client': 'opencode' },
       { 'user-agent': 'opencode/0.15.3/cli', 'x-mcp-client': 'opencode' },
     ]) {
       expect(await names(h), JSON.stringify(h)).toEqual(control);
+    }
+    for (const h of [
+      { 'user-agent': MOZ, 'x-mcp-client': 'cursor' },
+      { 'user-agent': MOZ, 'x-mcp-client': 'cursor-vscode' },
+      { 'user-agent': 'node', 'x-mcp-client': 'cursor-vscode' },
+    ]) {
+      expect(await names(h), JSON.stringify(h)).toEqual(EXPECTED_TOOLS);
     }
   });
   it('CONTROL: copilot-cli still gets the short list; VS Code github-copilot still gets the full catalog', async () => {
@@ -405,14 +410,13 @@ describe('Cursor and opencode: full catalog on /mcp, like an unmatched client (o
     expect(await names({ 'user-agent': 'copilot-cli/1.0.34' })).toEqual(EXPECTED_TOOLS);
     expect(await names({ 'user-agent': 'node', 'x-mcp-client': 'github-copilot' })).toEqual(control);
   });
-  it('lightForRequest is false for Cursor and opencode, true for the named short-list clients', () => {
-    for (const id of [{ clientName: 'cursor' }, { clientName: 'cursor-vscode' }, { clientName: 'opencode' },
-      { userAgent: 'opencode/0.15.3/cli' }]) {
-      // With Decision E's switch thrown (opencode is light by default since 2026-11-28; Cursor is not).
+  it('lightForRequest is false for opencode without Decision E, true for Cursor and the named short-list clients', () => {
+    for (const id of [{ clientName: 'opencode' }, { userAgent: 'opencode/0.15.3/cli' }]) {
+      // With Decision E's switch thrown (opencode is light only under DCHUB_LEAN_LIST_DEFAULT).
       expect(G.lightForRequest({ path: '/mcp', ...id, env: { DCHUB_LEAN_LIST_DEFAULT: '0' } }), JSON.stringify(id)).toBe(false);
     }
     for (const id of [{ clientName: 'cursor' }, { clientName: 'cursor-vscode' }]) {
-      expect(G.lightForRequest({ path: '/mcp', ...id, env: {} }), JSON.stringify(id)).toBe(false);
+      expect(G.lightForRequest({ path: '/mcp', ...id, env: { DCHUB_LEAN_LIST_DEFAULT: '0' } }), JSON.stringify(id)).toBe(true);
     }
     for (const id of [{ userAgent: 'copilot-cli/1.0.34' }, { clientName: 'codex-mcp-client' }, { clientName: 'gemini-cli-mcp-client' },
       { clientName: 'google-adk' }, { clientName: 'perplexity-mcp' }, { clientName: 'mistral-mcp-client' }, { clientName: 'windsurf-client' }]) {
