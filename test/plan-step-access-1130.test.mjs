@@ -82,3 +82,36 @@ describe('tier_preview.free_steps -> open_steps (owner 2026-11-30)', () => {
     for (const s of out.recommended_sequence) expect(['open', 'preview', 'keyed']).toContain(s.access_level);
   });
 });
+
+describe('tier_preview.agent_quotable reworded in access_level words (owner 2026-11-30)', () => {
+  it('the real plan_query sentence becomes the open / keyed line, in text and structuredContent', () => {
+    const p = S._planQuery('rank markets for a 200 MW AI campus and site-level grid detail');
+    const old = p.tier_preview.agent_quotable;
+    expect(old).toMatch(/^I can answer \d+ of \d+ steps of this at your current DC Hub access/);
+    const r = { structuredContent: p, content: [{ type: 'text', text: JSON.stringify(p) }] };
+    const out = P.planStepAccessResult(r);
+    const q = out.structuredContent.tier_preview.agent_quotable;
+    const { open_steps: o, gated_steps: g, gated_tools: t } = out.structuredContent.tier_preview;
+    expect(q).toBe(P.planQuotable(o, g, t));
+    expect(q).not.toMatch(/current DC Hub access|\bfree\b/i);
+    expect(q).toContain('(' + t.join(', ') + ')');
+    expect(JSON.parse(out.content[0].text).tier_preview.agent_quotable).toBe(q);
+  });
+  it('wording by count', () => {
+    expect(P.planQuotable(1, 2, ['a', 'b'])).toBe('1 of 3 steps of this plan is open: I can answer it now. The other 2 (a, b) are keyed and return previews at this access level.');
+    expect(P.planQuotable(2, 1, ['a'])).toBe('2 of 3 steps of this plan are open: I can answer them now. The other 1 (a) is keyed and returns a preview at this access level.');
+    expect(P.planQuotable(0, 2, ['a', 'b'])).toBe('All 2 steps of this plan (a, b) are keyed and return previews at this access level.');
+    expect(P.planQuotable(0, 1, ['a'])).toBe('The one step of this plan (a) is keyed and returns a preview at this access level.');
+    expect(P.planQuotable(1, 0, [])).toBeNull();
+  });
+  it('the all-gated real sentence is reworded too', () => {
+    const tp = { free_steps: 0, gated_steps: 2, gated_tools: ['a', 'b'], agent_quotable: 'All 2 steps of this plan (a, b) return previews at this access level.' };
+    const out = P.planStepAccessResult({ structuredContent: { tier_preview: tp } }).structuredContent.tier_preview;
+    expect(out.agent_quotable).toBe('All 2 steps of this plan (a, b) are keyed and return previews at this access level.');
+  });
+  it('a line not in the old shape is kept', () => {
+    const tp = { free_steps: 1, gated_steps: 1, gated_tools: ['a'], agent_quotable: 'Something else.' };
+    const out = P.planStepAccessResult({ structuredContent: { tier_preview: tp } }).structuredContent.tier_preview;
+    expect(out.agent_quotable).toBe('Something else.');
+  });
+});
