@@ -96,6 +96,7 @@ import { maskCountyTtp as _maskCountyTtp } from './lib/county-ttp.mjs';
 import { capHistoryRows as _capHistoryRows, gridHistoryAsk as _gridHistoryAsk, gridHistorySequence as _gridHistorySequence } from './lib/grid-history.mjs';
 import { buildGridRanking, gridRankingGuideLine, topQueueIso, intentNamesNonUsRegion } from './lib/grid-ranking.mjs';
 import { PLAN_CALLER_IP_HEADER, mintPlanCallerIpToken, consumePlanCallerIpToken } from './lib/plan-caller-ip.mjs';
+import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_TIER } from './lib/keyless-first-full.mjs';
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
 import { firstPlanArm as _firstPlanArm, withKffArm as _withKffArm, KFF_ARM_EMAIL } from './lib/first-plan-depth-test.mjs';
 import { matchDcpiMarket as _matchDcpiMarket, dcpiMarketBySlug as _dcpiMarketBySlug, namesDcpiMarket as _namesDcpiMarket, DCPI_MARKETS as _DCPI_MARKETS, DCPI_MARKETS_AS_OF as _DCPI_MARKETS_AS_OF } from './lib/dcpi-market-match.mjs';
@@ -11410,7 +11411,7 @@ function _keylessFirstFullSessionDayKey(c, tool) {
 export async function _keylessFirstFullCharge(c, tool, cap, opts = {}) {
   try {
     if (!(cap > 0)) return false;
-    if (_isPaidFullOnly(tool)) return false;   // owner 2026-11-23: no keyless full answer to count for these
+    if (_isPaidFullOnly(tool) && !_kffEnergyExempt(tool)) return false;   // owner 2026-11-23 (2026-11-30: energy flag)
     const buckets = [_keylessFirstFullDayKey(c, tool), _keylessFirstFullSessionDayKey(c, tool)].filter(Boolean);
     const hydrating = Promise.all(buckets.map(({ id, key }) => _hydrateOnce(key, key, id, tool, cap)));
     if (FULL_CAP_PEEK_MS > 0) await hydrating;
@@ -11491,6 +11492,12 @@ export function _kffPreviewReason(c) {
 // The email-bound free key's gate for this tool, when it is a plain answer this lane can serve:
 // allowed, not a paid taste, not capped by FREE_TIER_LIMITS. null otherwise.
 export function _keylessFirstFullGate(name, args) {
+  // 2026-11-30 (DCHUB_KEYLESS_FIRST_FULL_ENERGY): a paid-full-only energy tool has no email-key full answer since
+  // 2026-11-23, so the day's first keyless call takes the lowest paid tier's gate. Everything else: as before.
+  if (_isPaidFullOnly(name) && _kffEnergyExempt(name)) {
+    const pg = applyTierGate(name, args, KEYLESS_FIRST_FULL_ENERGY_TIER, true, false, undefined, false);
+    return (pg.allowed && !pg.paid_taste && !pg.capped) ? pg : null;
+  }
   const g = applyTierGate(name, args, 'free', true, false, undefined, _emailFullDecisionTool(name));
   return (g.allowed && !g.paid_taste && !g.capped) ? g : null;
 }
@@ -31005,6 +31012,9 @@ function trackedTool(srv, name, description, schema, rawHandler) {
           // anonymous cap wall, the keyless trim, the free facility projection) lets this one through too.
           gate = { ..._kffGate, keyless_full_trial: true, keyless_first_full: true,
                    keyless_first_full_charged: _kffSeat === 'charge' };
+          // 2026-11-30: the energy lane's answer is the paid tier's, so the masks and the backend's caller-tier header
+          // read that tier for this one call (as a first-full plan's steps do); the telemetry row keeps _trackTier.
+          if (_isPaidFullOnly(name) && _kffEnergyExempt(name)) { c.kff_full_depth = true; c.tier = KEYLESS_FIRST_FULL_ENERGY_TIER; tier = c.tier; _gateTier = _nodeTier(tier); }
           // The quota stamp (_buildQuotaHint) says this call IS the day's first full answer.
           if (_kffSeat !== 'step') c._kffServed = { tool: name, charged: _kffSeat === 'charge' };
           if (name === 'execute_plan') { c._kffPlan = true; c._kffPlanHeld = undefined; }   // its steps carry the plan's token
