@@ -286,6 +286,7 @@ import { servicesFor as _servicesFor, frontDeskIntentClass as _fdIntentClass, fr
 import { answerMarkersOn as _answerMarkersOn, answerMarkers as _answerMarkers, withAnswerMarkers as _withAnswerMarkers } from './lib/answer-markers.mjs';
 import { shortWallLinkStep, withWallNextAsk, withEmailNextAsk as _withEmailNextAsk } from './lib/short-wall-link.mjs';
 import { renameNextAskField as _renameNextAskField, nextAskRenameOn as _nextAskRenameOn } from './lib/next-ask-field.mjs';
+import { neutralTierResult as _neutralTierResult, tierRequiredResultOn as _tierRequiredResultOn } from './lib/tier-required-result.mjs';
 import { withNextCall } from './lib/next-call.mjs';
 import { wallTagOn, wallTypeForResult, tagResultLinks, wallRelayUrlOn, planWallSource } from './lib/wall-tag.mjs';
 import { wallViaTagOn, wallLinkIssued, createWallViaMemo, wallViaHeaderFor, usableSessionId } from './lib/wall-via-tag.mjs';
@@ -11548,14 +11549,27 @@ export async function _keylessSiteFull(c, name, args, handler, keyed = false) {
 }
 // next_ask.free -> next_ask.callable_now (lib/next-ask-field.mjs). Skips: /mcp/chatgpt and ChatGPT clients, the legacy
 // wall copy, Grok platforms, the directory / Claude (incl. /mcp/muse) / core profiles, loopback plan steps.
+// The callers the late neutral-copy renames skip (next_ask.callable_now, neutral tier_required values).
+export function _neutralCopySkipSeat(c) {
+  return !!(c.loopback_step || _chatgptFrozenSeat(c) || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE
+    || /chatgpt|openai/i.test(String(c.platform || '')) || _pcIsGrok(c.platform)
+    || c.path === GROK_PATH || c.path === GROK_OAUTH_PATH   // /mcp/grok (G3): every request's ctx carries its path
+    || (c.listed_pack && c.listed_pack.pack === GROK_PACK_NAME));
+}
 export function _nextAskFieldStep(result, c = getCtx()) {
   try {
     if (!_nextAskRenameOn() || !c || !result || typeof result !== 'object') return result;
-    if (c.loopback_step || _chatgptFrozenSeat(c) || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE
-      || /chatgpt|openai/i.test(String(c.platform || '')) || _pcIsGrok(c.platform)
-      || c.path === GROK_PATH || c.path === GROK_OAUTH_PATH   // /mcp/grok (G3): every request's ctx carries its path
-      || (c.listed_pack && c.listed_pack.pack === GROK_PACK_NAME)) return result;
+    if (_neutralCopySkipSeat(c)) return result;
     return _renameNextAskField(result);
+  } catch (_) { return result; }
+}
+// tier_required values -> none | key | key_with_email | full_access_key in the result the agent receives
+// (lib/tier-required-result.mjs, owner 2026-11-30). Same skips as above. Kill switch DCHUB_TIER_REQUIRED_RESULT=0.
+export function _tierRequiredResultStep(result, c = getCtx()) {
+  try {
+    if (!_tierRequiredResultOn() || !c || !result || typeof result !== 'object') return result;
+    if (_neutralCopySkipSeat(c)) return result;
+    return _neutralTierResult(result);
   } catch (_) { return result; }
 }
 export function _chatgptFrozenSeat(c) {
@@ -29402,6 +29416,9 @@ function _sourceLineCb(name, fn) {
       // Owner 2026-11-29 (lib/next-ask-field.mjs): next_ask.free leaves the server as next_ask.callable_now. After every
       // internal reader of the old key; never on the frozen / reviewed surfaces. Kill switch DCHUB_NEXT_ASK_RENAME=0.
       _final = _nextAskFieldStep(_final, c);
+      // Owner 2026-11-30 (lib/tier-required-result.mjs): tier_required values leave as neutral words. After every internal
+      // reader (the gas-mask check reads 'identified' earlier); the backend signal bodies are built elsewhere and keep theirs.
+      _final = _tierRequiredResultStep(_final, c);
       _final = _withHeldDcpiLinks(_final);
       return _final;
     } finally {

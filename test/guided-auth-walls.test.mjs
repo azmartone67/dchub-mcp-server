@@ -88,7 +88,7 @@ describe('guided 401/402 through a real session', () => {
     for (const b of [lead, sc]) {
       expect(b.error).toBe('API 401');               // legacy key stays
       expect(b.next_tool).toBe('get_api_key');
-      expect(b.tier_required).toBe('free_key');
+      expect(b.tier_required).toBe('key');   // 2026-11-30: neutral word in the result on /mcp (was free_key; lib/tier-required-result.mjs)
       expect('required_plan' in b).toBe(false);
       expect(b.message).toMatch(/get_api_key/);
     }
