@@ -29,6 +29,7 @@ import { isPaidFullOnly } from '../lib/paid-full-only.mjs';
 // difference and is pinned in test/next-ask-field-rename-1129, so it is switched off here by its kill switch.
 process.env.DCHUB_NEXT_ASK_RENAME = '0';
 process.env.DCHUB_TIER_REQUIRED_RESULT = '0';   // same rule: the neutral tier_required values (owner 2026-11-30) are pinned in test/tier-required-result-1130
+process.env.DCHUB_PLAN_STEP_ACCESS_LEVEL = '0';   // same rule (owner 2026-11-30), pinned in test/plan-step-access-1130
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const ROWS = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: 'Row ' + i, market: 'dallas', capacity_mw: 100 + i, score: 50 + i }));

@@ -670,6 +670,7 @@ test/plan-query.test.mjs
 test/plan-report-1122.test.mjs
 test/plan-rerun.test.mjs
 test/plan-short-power-asks.test.mjs
+test/plan-step-access-1130.test.mjs
 test/plan-step-session-id.test.mjs
 test/plan-step-timeout-continue-1128.test.mjs
 test/plan-step-timeout-helpers-1128.test.mjs

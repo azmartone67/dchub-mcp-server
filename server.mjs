@@ -291,6 +291,7 @@ import { answerMarkersOn as _answerMarkersOn, answerMarkers as _answerMarkers, w
 import { shortWallLinkStep, withWallNextAsk, withEmailNextAsk as _withEmailNextAsk } from './lib/short-wall-link.mjs';
 import { renameNextAskField as _renameNextAskField, nextAskRenameOn as _nextAskRenameOn } from './lib/next-ask-field.mjs';
 import { neutralTierResult as _neutralTierResult, tierRequiredResultOn as _tierRequiredResultOn } from './lib/tier-required-result.mjs';
+import { planStepAccessResult as _planStepAccessResult, planStepAccessLevelOn as _planStepAccessLevelOn } from './lib/plan-step-access.mjs';
 import { withNextCall } from './lib/next-call.mjs';
 import { wallTagOn, wallTypeForResult, tagResultLinks, wallRelayUrlOn, planWallSource } from './lib/wall-tag.mjs';
 import { wallViaTagOn, wallLinkIssued, createWallViaMemo, wallViaHeaderFor, usableSessionId } from './lib/wall-via-tag.mjs';
@@ -11603,6 +11604,15 @@ export function _tierRequiredResultStep(result, c = getCtx()) {
     if (!_tierRequiredResultOn() || !c || !result || typeof result !== 'object') return result;
     if (_neutralCopySkipSeat(c)) return result;
     return _neutralTierResult(result);
+  } catch (_) { return result; }
+}
+// plan_query step access -> access_level (open | preview | keyed), lib/plan-step-access.mjs, owner 2026-11-30. Same skips.
+// Kill switch DCHUB_PLAN_STEP_ACCESS_LEVEL=0.
+export function _planStepAccessStep(result, c = getCtx()) {
+  try {
+    if (!_planStepAccessLevelOn() || !c || !result || typeof result !== 'object') return result;
+    if (_neutralCopySkipSeat(c)) return result;
+    return _planStepAccessResult(result);
   } catch (_) { return result; }
 }
 export function _chatgptFrozenSeat(c) {
@@ -29456,6 +29466,8 @@ function _sourceLineCb(name, fn) {
       // Owner 2026-11-30 (lib/tier-required-result.mjs): tier_required values leave as neutral words. After every internal
       // reader (the gas-mask check reads 'identified' earlier); the backend signal bodies are built elsewhere and keep theirs.
       _final = _tierRequiredResultStep(_final, c);
+      // Owner 2026-11-30 (lib/plan-step-access.mjs): a plan step's access class leaves as access_level (neutral word).
+      _final = _planStepAccessStep(_final, c);
       // DCPI hold #117162 on keyless answers (owner 2026-11-30, lib/dcpi-hold-verdicts.mjs): a caller with no key gets
       // no DCPI score or verdict for a held market. Runs on plan steps too (a keyless plan's steps are keyless calls),
       // so the plan composes without them. A keyed caller's steps sent keyless (DCHUB_PLAN_STEPS_CALLER_KEY=0) keep
