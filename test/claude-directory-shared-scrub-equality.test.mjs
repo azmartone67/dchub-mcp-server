@@ -14,6 +14,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createServer } from 'node:http';
 import * as OLD from './fixtures/chatgpt-directory.pre-claude.mjs';
 import * as NEW from '../lib/chatgpt-directory.mjs';
+import { DIRECTORY_FROZEN_TITLES } from '../lib/tool-job-titles.mjs';
 import { startHarness, fenceNetwork, GUESS_ARGS, SPONSOR_TEXT_BLOCK } from './helpers/claude-directory-harness.mjs';
 
 // Grok 2026-10-07: the /mcp/chatgpt profile now diverges from the frozen copy on purpose (a neutral
@@ -59,7 +60,12 @@ function withoutHeld(result) {
   // 2026-10-25: CHATGPT_ONLY_REMOVED leaves the ChatGPT profile on purpose (OpenAI tool scan);
   // drop it from the frozen copy's input too, so the rest must still match byte for byte.
   const chatgptOnly = new Set(NEW.CHATGPT_ONLY_REMOVED || []);
-  return { ...result, tools: (result.tools || []).filter((t) => !chatgptOnly.has(t.name)).map((t) => {
+  return { ...result, tools: (result.tools || []).filter((t) => !chatgptOnly.has(t.name)).map((t0) => {
+    // 2026-11-29 (lib/tool-job-titles.mjs): /mcp now titles eleven tools by the user's job; the directory profiles keep
+    // the titles they had. The frozen copy reads titles from /mcp, so it gets the pre-change /mcp titles here, and the
+    // live profile must still match what it served before byte for byte.
+    const ft = DIRECTORY_FROZEN_TITLES[t0.name];
+    const t = ft ? { ...t0, title: ft, ...(t0.annotations ? { annotations: { ...t0.annotations, title: ft } } : {}) } : t0;
     if (!t.inputSchema || !t.inputSchema.properties) return t;
     let properties = t.inputSchema.properties;
     // 2026-10-21: parameter text held at the reviewed wording (DIRECTORY_HELD_PARAM_TEXT).

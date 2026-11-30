@@ -24,11 +24,11 @@
     },
     {
       "name": "analyze_site",
-      "description": "Use this when the user asks whether a specific site or coordinate works for a data center (lat/lon, or a market name for a market-level read). Returns a 0-100 composite, verdict, power/gas/fiber/market/risk sub-scores, nearby infrastructure and power cost; capacity_mw adds a capacity_context block and does NOT move overall_score. Keyless returns the verdict band, the power band, the weakest factor and counts; a key (DCHUB_API_KEY, optional) adds factor bands, substation distance bands and a few full site reports each month; other scores and figures need a full-access key. Ex: \"Score 33.45,-112.07 for 100 MW.\" For multi-step data center or energy questions, start with execute_plan."
+      "description": "Use this when someone asks whether a specific site or coordinate works for a data center. Pass lat/lon (or a market name for a market-level read). Returns a 0-100 composite, verdict, power/gas/fiber/market/risk sub-scores, nearby infrastructure and power cost; capacity_mw adds a capacity_context block and does NOT move overall_score. Keyless returns the verdict band, the power band, the weakest factor and counts; a key (DCHUB_API_KEY, optional) adds factor bands, substation distance bands and a few full site reports each month; other scores and figures need a full-access key. Ex: \"Score 33.45,-112.07 for 100 MW.\" For multi-step data center or energy questions, start with execute_plan."
     },
     {
       "name": "compare_sites",
-      "description": "Use this when the user has 2-4 candidate data center sites and asks which is best. Pass locations as \"lat,lon;lat,lon\" and optional capacity_mw. Returns each site's analyze_site scores side by side plus a recommended winner and why. Keyless returns each site's verdict band and power band, with the other factors named; a key (DCHUB_API_KEY, optional) adds names and counts without figures; scores and figures need a full-access key, as does the pick. Ex: \"Phoenix vs Ashburn for 50 MW?\" For multi-step data center or energy questions, start with execute_plan."
+      "description": "Use this when someone has two to four candidate data center sites and asks which is best. Pass locations as \"lat,lon;lat,lon\" and optional capacity_mw. Returns each site's analyze_site scores side by side and the recommended site with the reason. Keyless returns each site's verdict band and power band, with the other factors named; a key (DCHUB_API_KEY, optional) adds names and counts without figures; scores and figures need a full-access key, as does the pick. Ex: \"Phoenix vs Ashburn for 50 MW?\" For multi-step data center or energy questions, start with execute_plan."
     },
     {
       "name": "rank_sites",
@@ -36,7 +36,7 @@
     },
     {
       "name": "rank_markets",
-      "description": "Use this when the user wants a ranked list of data-center markets, including where a data center can get grid power (criteria=\"ai_ready\", Data Center Power Index (DCPI)): top N by cheapest_power, most_capacity, most_operators, fastest_growing, best_overall, or ai_ready (where new AI load can land, per DCPI). Filter by region, min_capacity_mw. Returns ranked rows with score, MW and a slug for follow-ups; score is the sort value, not a 0-100 scale, and score_basis says what it is (ai_ready omits it and explains its composite in `methodology`). Below full access: a trimmed preview; DCHUB_API_KEY is optional. Ex: \"Top 10 US markets, ai_ready.\" For multi-step data center or energy questions, start with execute_plan."
+      "description": "Use this when someone asks which data center markets are best, or where a data center can get grid power (criteria=\"ai_ready\", Data Center Power Index (DCPI)): a ranked list, top N by cheapest_power, most_capacity, most_operators, fastest_growing, best_overall, or ai_ready (where new AI load can land, per DCPI). Filter by region, min_capacity_mw. Returns ranked rows with score, MW and a slug for follow-ups; score is the sort value, not a 0-100 scale, and score_basis says what it is (ai_ready omits it and explains its composite in `methodology`). Below full access: a trimmed preview; DCHUB_API_KEY is optional. Ex: \"Top 10 US markets, ai_ready.\" For multi-step data center or energy questions, start with execute_plan."
     },
     {
       "name": "get_composite_site_score",
@@ -48,7 +48,7 @@
     },
     {
       "name": "get_market_intel",
-      "description": "Use this when the user asks about a data-center market (metro supply, operators, pipeline, pricing): facility count, tracked MW, status mix, top providers, recent facilities or lease pricing. Pass market as a slug (e.g. northern-virginia). Returns stats, by_status, top_providers, recent_facilities, market_pricing (quote its basis). Verdict: use get_market_dcpi_rank. Keyless: a trimmed preview; DCHUB_API_KEY is optional, and a key unlocks full answers. Ex: \"1 MW colo price in Los Angeles?\" For multi-step data center or energy questions, start with execute_plan."
+      "description": "Use this when someone asks about one data-center market (supply, operators, pipeline, pricing context): facility count, tracked MW, status mix, top providers, recent facilities or lease pricing. Pass market as a slug (e.g. northern-virginia). Returns stats, by_status, top_providers, recent_facilities, market_pricing (quote its basis). Verdict: use get_market_dcpi_rank. Keyless: a trimmed preview; DCHUB_API_KEY is optional, and a key unlocks full answers. Ex: \"1 MW colo price in Los Angeles?\" For multi-step data center or energy questions, start with execute_plan."
     },
     {
       "name": "get_fiber_readiness",
