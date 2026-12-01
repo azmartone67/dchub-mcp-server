@@ -10959,16 +10959,24 @@ function _jwtPeek(token) {
     const [h, p] = token.split('.');
     const dec = (s) => JSON.parse(Buffer.from(s, 'base64url').toString('utf8'));
     const hdr = dec(h) || {}, pay = dec(p) || {};
-    const trunc = (v) => String(v ?? '').slice(0, 80);
+    const trunc = (v) => String(v ?? '').slice(0, 80).replace(/[\x00-\x1f\x7f]/g, '?');
     return {
       kid: trunc(hdr.kid), alg: trunc(hdr.alg),
       iss: trunc(pay.iss), aud: trunc(JSON.stringify(pay.aud)), exp: pay.exp,
+      // client_id: which OAuth application minted the token (WorkOS user tokens carry it). Diagnostics only.
+      client_id: trunc(pay.client_id || pay.azp),
     };
   } catch (_) { return null; }
 }
 const _workosTokenCache = new Map();   // jwt → { api_key, tier, exp }
 const _WORKOS_CACHE_TTL = 300_000;     // 5 min positive cache (mirrors validateKey)
 const _WORKOS_NEG_TTL   = 60_000;      // 1 min negative cache (bad/expired tokens)
+// Unverified shape of a refused bearer for the 401 log line: never the token, never its signature.
+function _invalidBearerShape(t) {
+  if (!_looksLikeJwt(t)) return 'jwt=no';
+  const pk = _jwtPeek(t);
+  return pk ? `jwt=yes iss=${pk.iss} aud=${pk.aud} client_id=${pk.client_id || '-'} exp=${pk.exp}` : 'jwt=unparseable';
+}
 function _looksLikeJwt(t) {
   return typeof t === 'string'
     && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t);
@@ -11076,7 +11084,8 @@ async function resolveWorkosBearer(token, opts) {
   const _clientId = (process.env.WORKOS_CLIENT_ID || '').trim();
   const _agentRegAudOk = _isAgentReg && !!_clientId && auds.includes(_clientId);
   if (_workosAudEnforce() && !_agentRegAudOk && !(_auds ? _auds.some((x) => auds.includes(x)) : auds.includes(_WORKOS_AUD))) {
-    console.log(`[oauth] workos jwt aud mismatch: got=${JSON.stringify(auds)} want=${_auds ? _auds.join('|') : _WORKOS_AUD}`);
+    console.log(`[oauth] workos jwt aud mismatch: got=${JSON.stringify(auds)} want=${_auds ? _auds.join('|') : _WORKOS_AUD}`
+      + ` client_id=${String(payload.client_id || payload.azp || '-').slice(0, 80)}`);
     _workosTokenCache.set(_cacheKey, { api_key: null, exp: Date.now() + _WORKOS_NEG_TTL });
     return null;
   }
@@ -44536,7 +44545,10 @@ app.post(MCP_PATHS, async (req, res) => {
           + 'resource_metadata="https://dchub.cloud/api/v1/oauth-protected-resource"');
         _bumpChallengeIssued(_ibKey);                  // r-invalid-bearer-bound: spend one
         _chBump('invalid_bearer', req.body?.method);   // r-oauth-funnel: Map bump only
-        console.log(`[oauth] 401 invalid bearer (${_logId(String(_bearer))}… method=${req.body?.method}) — challenging via resource_metadata`);
+        console.log(`[oauth] 401 invalid bearer (${_logId(String(_bearer))}… method=${req.body?.method}) — challenging via resource_metadata`
+          // Microsoft 365 "Could not verify connection" (ticket 5864963): say which door and what kind of token, so one
+          // failed attempt names its cause (aud / issuer / minting client), without logging the token.
+          + ` path=${_normPath(req)} ${_invalidBearerShape(_bearer)}`);
         return res.status(401).json({
           jsonrpc: '2.0',
           error: {
