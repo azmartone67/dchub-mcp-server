@@ -205,7 +205,20 @@ describe('colocation head-to-head eval (planner 5.32, real server, stub backend)
         const ia = o.intent_answer;
         expect(ia, 'intent_answer').toBeTruthy();
         expect(ia.kind).toBe('colocation');
-        if (q.cls === 'pricing_out_of_scope') expect(ia.headline).toMatch(/^DC Hub doesn't publish colocation pricing\./);
+        // December plan (Grok's six): a price ask and a sized ask lead with the facility rows, the verdict second.
+        if (q.cls === 'pricing_out_of_scope') {
+          expect(ia.headline).toMatch(/^Facilities on record for "Dallas": .*DC Hub doesn't publish colocation pricing\./);
+          expect(ia.headline).toContain('Data Center Power Index (DCPI) for Dallas-Fort Worth:');
+          // The stub grid read is a preview with time to power withheld: the drivers line says no dated figure came back.
+          expect(ia.headline).toContain('What drives price in Dallas-Fort Worth: power availability (the DCPI verdict), grid stress and time to power');
+          expect(ia.headline).not.toMatch(/\$/);
+        } else if (q.city) {
+          expect(ia.headline.startsWith(`Facilities on record for "${q.city}": `)).toBe(true);
+          expect(ia.headline.indexOf(`Data Center Power Index (DCPI) for ${q.lead}:`)).toBeGreaterThan(0);
+          expect(ia.facility_first).toBe(true);
+          expect(o.answer_guide).toContain('LEAD WITH THE FACILITY ROWS');
+          expect(o.answer_guide).not.toMatch(/LEAD WITH THE VERDICT/);
+        }
         else if (q.pair) {
           // Grok re-run 2026-11-17 (Q-b): a named pair leads side by side, then the market's DCPI.
           expect(ia.headline).toMatch(/^Equinix DC2 \(.*\) vs CoreSite VA1 \(/);
