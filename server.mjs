@@ -477,6 +477,7 @@ import { buildPriceNowAnswer as _buildPriceNowAnswer, buildGasPriceAnswer as _bu
   trimWholesaleContext as _trimWholesaleContext } from './lib/energy-answers.mjs';
 import { permittingAsk as _permittingAsk, permittingSequence as _permittingSequence, buildPermittingAnswer as _buildPermittingAnswer } from './lib/permitting-answer.mjs';
 import { buildNamedCampusAnswer as _buildNamedCampusAnswer } from './lib/named-project-facts.mjs';
+import { reconcileOwnership as _reconcileOwnership } from './lib/ownership-trio.mjs';
 import { sitingCaveat as _sitingCaveat, withSitingCaveat as _withSitingCaveat } from './lib/siting-caveat.mjs';
 import { phoenixDay as _gdlPhoenixDay } from './lib/cite-day.mjs';
 import { permitCheckStep as _permitCheckStep, permitCheckLine as _permitCheckLine, withPermitLine as _withPermitLine, PERMIT_WORD_RE as _PERMIT_WORD_RE } from './lib/plan-permit-check.mjs';
@@ -37676,9 +37677,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           if (g && g.names.some((n) => n.toLowerCase() === p.q.trim().toLowerCase())) { _grp = g; delete p.q; }
         }
       }
-      const _out = _grp
+      // 2026-12-01 (Brain Dec plan task 1): one operator/owner/developer trio per row, on the merged list too.
+      const _out = _reconcileOwnership(_grp
         ? await _searchOperatorGroup(_grp, p, (pp) => callAPI('/api/v1/facilities', pp))
-        : await callAPI('/api/v1/facilities', p);
+        : await callAPI('/api/v1/facilities', p));
       // Say which filters were not applied (see the normalisation in trackedTool): a silent
       // drop would read as "no facility matched".
       let _ig = null; try { _ig = getCtx()._params_not_applied; } catch (_) { _ig = null; }
@@ -37731,6 +37733,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           }
         }
       } catch (_e) { /* non-fatal */ }
+      // December plan (owner): top-level developer agrees with ownership.developer (lib/ownership-trio.mjs).
+      try { _reconcileOwnership(main); if (main && main.data) _reconcileOwnership(main.data); } catch (_e) { /* non-fatal */ }
       return { content: [{ type: 'text', text: _markUnverifiedText(main) }] };
     });
 
@@ -38864,7 +38868,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       min_capacity_mw: N.describe('Minimum project power capacity filter in megawatts (MW), e.g. 50 for hyperscale'),
       expected_completion_before: S.describe('Only projects with expected commissioning before this ISO-8601 date (YYYY-MM-DD), e.g. 2027-01-01'),
       limit: LIMIT, offset: OFFSET },
-    async (a) => ({ content: [{ type: 'text', text: JSON.stringify(await callAPI('/api/v1/pipeline', a)) }] }));
+    async (a) => ({ content: [{ type: 'text', text: JSON.stringify(_reconcileOwnership(await callAPI('/api/v1/pipeline', a))) }] }));
 
   // 2026-06-21: forward power-supply pipeline (EIA-860M planned generators).
   // Distinct from get_pipeline (data-center CONSTRUCTION) — this is new POWER
