@@ -46,7 +46,8 @@ describe('the DCPI evidence line', () => {
       const p = { market_name: name, market_slug: slug, verdict, composite_score: score, computed_at: '2026-11-24T00:31:05.118989+00:00',
         provenance: { as_of: '2026-11-24T00:31:05.118989+00:00', retrieved_at: '2026-11-24T00:40:22.208Z' } };
       const [f] = factsFromStep('get_market_dcpi_rank', p, { market_slug: slug });
-      expect(f.text).toBe(`${name} DCPI verdict: ${verdict} (${score}) (DCPI, as of 2026-11-23).`);
+      // GDL 2026-11-30 item 4: the backend's all-caps 'ASHBURN' is said 'Ashburn'.
+      expect(f.text).toBe(`${name === 'ASHBURN' ? 'Ashburn' : name} DCPI verdict: ${verdict} (${score}) (DCPI, as of 2026-11-23).`);
       clean(f.text);
       expect(f.as_of).toBe('2026-11-24');   // the machine field is unchanged
     });

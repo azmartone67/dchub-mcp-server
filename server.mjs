@@ -23918,7 +23918,9 @@ export const _PLAN_CLASSES = [
         // Item 6a: a by-fuel ask reads every matching row (its MW by fuel sums to the queue), not the geocoded slice.
         args_hint: { ...(d.iso ? { iso: d.iso } : {}), ...(d.mw ? { min_mw: d.mw } : {}), ...(d.__queueFuelAsk ? {} : { geocoded_only: true }) } },
       // A by-fuel ask is about the queue's make-up, not one survivor's site: no per-survivor site read.
-      ...(d.__queueFuelAsk ? [] : [{ step: 3, tool: 'analyze_site', depends_on: [2], estimated_calls: 1,
+      // GDL 2026-11-30 item 5: a large-load (demand) queue ask names no site, and the generation survivors step 2 mints
+      // are not what it asked about, so no per-survivor site read (it only ever came back skipped_unresolved).
+      ...(d.__queueFuelAsk || d.__queueNoSiteRead ? [] : [{ step: 3, tool: 'analyze_site', depends_on: [2], estimated_calls: 1,
         why: 'Pipe a survivor straight into the composite site read — pass its candidate_id (NOT transposed coordinates) for zero-drift chaining.',
         args_hint: { candidate_id: '<cand_… from a step-2 survivor>' } }]),
     ],
@@ -25914,7 +25916,7 @@ export function _planSignals(intent, context) {
   const __powerAvail = __epq && _epqPowerAvailAsk(text);
   const __factors = __multiFactor ? _epqFactors(text) : [];
   return { __fastestPower, __multiFactor, __powerAvail, __factors, iso, isoFromText, isoFromPlace, mw, coords, state, stateFromPlace, candidateId, market, since, ai, comparePair, hc, __citySlug,
-    __outlook, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __policyAsk, __policyText: __policyAsk ? text : null, __queueFuelAsk, __capacityMixAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
+    __outlook, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __policyAsk, __policyText: __policyAsk ? text : null, __queueFuelAsk, __queueNoSiteRead: /\blarge[-\s]load\b/i.test(text) && !coords, __capacityMixAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
 }
 // The colocation scope disclosure above: { widened_from, to } or null; `generic` is the text-based widening the plan
 // would carry without a colocation read. Pure; never throws.
