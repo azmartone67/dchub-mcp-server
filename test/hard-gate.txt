@@ -967,6 +967,7 @@ test/wall-gaps-rank-facilities-1122.test.mjs
 test/wall-identity-v2.test.mjs
 test/wall-key-line-first-1130.test.mjs
 test/wall-key-line.test.mjs
+test/wall-lead-key-tools-1201.test.mjs
 test/wall-link-every-wall.test.mjs
 test/wall-no-required-plan-all-tools.test.mjs
 test/wall-no-required-plan-compare-composite.test.mjs

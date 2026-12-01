@@ -15,6 +15,7 @@
 //     quota_wall_hit row;
 //   * all of it behind DCHUB_WALL_KEY_LINE_FIRST (default OFF): CONTROL, unset brings back today's digest-only repeat
 //     wall, so the sweep can fail. The argument-error fix is on by default (kill switch DCHUB_ARG_ERROR_NOT_WALL=0).
+import { LEAD_KEY_TOOLS, RETURNING_KEY_LINE_RE } from '../lib/wall-key-line.mjs';
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import net from 'node:net';
 import http from 'node:http';
@@ -125,7 +126,9 @@ async function sweep() {
         walls++;
         statuses.add(e.wall_status);
         const where = `${name} #${n} ${e.wall_status}`;
-        const m = c.prose.match(new RegExp(KEY_LINE_RE.source));
+        // Change 3 (2026-12-01): the LEAD_KEY_TOOLS walls carry the returning key line alone (no digest line at all).
+        const m = c.prose.match(new RegExp((LEAD_KEY_TOOLS.has(e.tool) ? RETURNING_KEY_LINE_RE : KEY_LINE_RE).source));
+        if (LEAD_KEY_TOOLS.has(e.tool) && c.prose.includes(DIGEST)) bad.push(`${where}: digest line on a lead-key wall`);
         if (e.email_ask !== 'key_line') bad.push(`${where}: email_ask ${e.email_ask || 'none'}`);
         if (!(e.offers_shown || []).includes('email_key')) bad.push(`${where}: offers_shown ${(e.offers_shown || []).join('+')}`);
         if (!m) { bad.push(`${where}: no key line [${c.prose.replace(/\s+/g, ' ').slice(0, 200)}]`); continue; }

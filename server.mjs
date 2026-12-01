@@ -172,6 +172,7 @@ import { listKeyToolAs as _listKeyToolAs, listResultKeyToolAs as _listResultKeyT
 import { planFactHeaderStep as _planFactHeaderStep, compactRequested as _planCompactRequested } from './lib/plan-fact-header.mjs';
 import { withKeyLineAheadOfDigest as _withKeyLineAheadOfDigest, keyLine as _keyLineText, keyLineEligible as _keyLineEligible,
   withReturningKeyLineForDigest as _withReturningKeyLineForDigest, returningKeyLineOn as _returningKeyLineOn,
+  LEAD_KEY_TOOLS as _LEAD_KEY_TOOLS,
   wallKeyLineFirstOn as _wallKeyLineFirstOn, WALL_KEY_LINE_RE as _WALL_KEY_LINE_RE } from './lib/wall-key-line.mjs';
 import { grokKeyStickyOn as _grokKeyStickyOn, withGrokKeepKey as _withGrokKeepKey } from './lib/grok-key-sticky.mjs';   // Grok funnel F1
 import { wallOfferFloorV2On as _wallOfferFloorV2On, grokKeyFloorEligible as _grokKeyFloorEligible, createRepeatWallCounter as _createRepeatWallCounter, isRepeatWall as _isRepeatWall } from './lib/wall-offer-floor-v2.mjs';   // Grok funnel F2   // Grok note N item 1
@@ -6046,7 +6047,7 @@ export function _wallOfferFloorStep(result, name, c = getCtx()) {
     const keyLineSent = !_keyLineEveryWallOn() && !repeatWall && _keyLineOncePerTool(c) && _askOnceHas(c.session_id, 'key_line', name);
     return _placeWallOffers(out, _wallOffers(ent, { tool: name, walled: true, depth: f.rawDepth, proOnly: f.proOnly,
       link: _humanLinkOf(out), workosEnabled, freeOfferShown, shownOffers, keyAsked: _askedForEmailInProse(out) || keyLineSent,
-      returning: _returningKeylessWall(c, ent) }), name, c);
+      returning: _leadKeyLineWall(c, ent, name) || _returningKeylessWall(c, ent) }), name, c);
   } catch (_) { return result; }
 }
 // DCHUB_WALL_IDENTITY_V2 (lib/wall-identity-v2.mjs, default OFF): the sign-in line on a walled answer, placed LAST in
@@ -15093,6 +15094,22 @@ function _returningKeylessWall(c, ent) {
     if (ent && (ent.keyed || ent.bound || ent.paid)) return false;
     if (/chatgpt|openai/i.test(String(c.platform || '')) || !_keylessAskEligible(c)) return false;
     return _keylessReturning.peek(c.client_ip) === true;
+  } catch (_) { return false; }
+}
+// Grok -> Brain 2026-12-01 change 3 (owner "ship it"): the three busiest keyless walls (funnel 7d to 12-01: search 1,876
+// walled calls, search_facilities 481, analyze_site 410) read the returning wall's ONE offer, the key line naming what a
+// key keeps, for EVERY keyless caller with no email on file, not only an IP seen in an earlier week (that read misses
+// callers whose egress IP rotates). No digest line on these walls (digest converted 0 of 84 identities in 7d). Same
+// exclusions as the returning wall, minus the IP read: nothing is awaited. Kill switch DCHUB_WALL_LEAD_KEY_TOOLS=0.
+export function _leadKeyToolsOn(env = process.env) {
+  return !/^(0|false|no|off)$/i.test(String((env && env.DCHUB_WALL_LEAD_KEY_TOOLS) || '').trim());
+}
+function _leadKeyLineWall(c, ent, name) {
+  try {
+    if (!_leadKeyToolsOn() || !_LEAD_KEY_TOOLS.has(String(name || ''))) return false;
+    if (!_returningKeyLineOn() || !c || c.api_key || c.email || c.loopback_step) return false;
+    if (ent && (ent.keyed || ent.bound || ent.paid)) return false;
+    return !/chatgpt|openai/i.test(String(c.platform || '')) && _keylessAskEligible(c);
   } catch (_) { return false; }
 }
 export function _setKeylessReturnLookupForTest(lookup) {
