@@ -18,7 +18,7 @@ afterEach(() => {
   if (prev.d === undefined) delete process.env[DCPI_FIX]; else process.env[DCPI_FIX] = prev.d;
 });
 const P4 = 'Which data center facilities are in the Ashburn market?';
-const strip = (p) => JSON.stringify(p).replace(/"planner_version":"5\.6[34578]"/g, '').replace(/"plan_id":"[^"]*"/g, '');
+const strip = (p) => JSON.stringify(p).replace(/"planner_version":"5\.6[345789]"/g, '').replace(/"plan_id":"[^"]*"/g, '');
 const ASHBURN = { city: 'Ashburn', lat: 39.0438, lon: -77.4874, radius_km: 10 };
 
 describe('version', () => {
