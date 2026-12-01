@@ -43139,6 +43139,9 @@ app.get('/health', (req, res) => {
     status: 'healthy',
     server: 'DC Hub MCP',
     version: SERVER_VERSION,
+    // The commit this process runs (2026-12-01): SOURCE_COMMIT is stamped into the image by the
+    // GitLab deploy job; RAILWAY_GIT_COMMIT_SHA covers a repo-sourced build. null when neither is set.
+    commit: process.env.SOURCE_COMMIT || process.env.RAILWAY_GIT_COMMIT_SHA || null,
     tools: CANONICAL_TOOL_COUNT,   // canonical count from mcp-server.json (matches live tools/list); CI-guarded by sync-tools-manifest
     // QA v2.12.63 item c: what each path's tools/list returns (the zone worker's GET /mcp/<path> reads it).
     ...(() => { const t = _servedToolCounts(); return t ? { tools_by_path: t } : {}; })(),
