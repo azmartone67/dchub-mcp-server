@@ -64,7 +64,8 @@ jobs:
             # almost daily, so with a real key this leg was red after most
             # releases for a state that needs no action. ONLY that body is
             # softened; any other 400 still fails the run.
-            400) if jq -e '.error == "too-early"' resp.json >/dev/null 2>&1; then
+            # [ -s ] first: jq 1.6 exits 0 for -e on an empty file, which would read an empty 400 as too-early.
+            400) if [ -s resp.json ] && jq -e '.error == "too-early"' resp.json >/dev/null 2>&1; then
                    echo "::notice::Context7 refreshed $LIBRARY too recently (HTTP 400 too-early); skipped, nothing to do."
                    echo "### Context7 refresh skipped (too early): $LIBRARY" >> "$GITHUB_STEP_SUMMARY"
                  else
