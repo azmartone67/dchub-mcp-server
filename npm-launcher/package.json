@@ -9,7 +9,7 @@
   "files": ["bin", "README.md", "LICENSE"],
   "engines": { "node": ">=18" },
   "dependencies": {
-    "mcp-remote": "^0.15.1"
+    "mcp-remote": "^0.16.6"
   },
   "keywords": ["mcp", "model-context-protocol", "mcp-server", "data-center", "datacenter", "energy", "electricity", "electricity-prices", "power-grid", "grid-power", "orchestration", "interconnection", "interconnection-queue", "fiber", "site-selection", "colocation", "data-center-power-index", "ai-agents", "dchub", "agentnode-ownership-DCnJE2aHh0gvHyYdg_0eA8iP4NBaHdi1"],
   "homepage": "https://dchub.cloud/connect",
