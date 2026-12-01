@@ -455,7 +455,7 @@ import { buildPolicyChangesAnswer as _buildPolicyChangesAnswer } from './lib/pol
 import { buildPriceNowAnswer as _buildPriceNowAnswer, buildGasPriceAnswer as _buildGasPriceAnswer,
   buildQueueWithdrawalsAnswer as _buildQueueWithdrawalsAnswer, buildQueueSliceAnswer as _buildQueueSliceAnswer,
   trimWholesaleContext as _trimWholesaleContext } from './lib/energy-answers.mjs';
-import { permittingAsk as _permittingAsk, permittingSequence as _permittingSequence, buildPermittingAnswer as _buildPermittingAnswer } from './lib/permitting-answer.mjs';
+import { permittingAsk as _permittingAsk, permittingSequence as _permittingSequence, buildPermittingAnswer as _buildPermittingAnswer, zoningVoteAsk as _zoningVoteAsk } from './lib/permitting-answer.mjs';
 import { buildNamedCampusAnswer as _buildNamedCampusAnswer } from './lib/named-project-facts.mjs';
 import { sitingCaveat as _sitingCaveat, withSitingCaveat as _withSitingCaveat } from './lib/siting-caveat.mjs';
 import { phoenixDay as _gdlPhoenixDay } from './lib/cite-day.mjs';
@@ -23596,7 +23596,7 @@ export const _PLAN_CLASSES = [
     id: 'permitting', recipe: null,
     patterns: [],
     rationale: 'Restrictions on building data centers are read from DC Hub\'s published permitting records: moratoriums (each with its stage and date), zoning restrictions, and data-center bill status, held to the state when one is named.',
-    sequence: (d) => _permittingSequence(_planLeadState(d)),
+    sequence: (d) => _permittingSequence(_planLeadState(d), { votes: !!d.__permitVotes }),
     alternatives: [
       { tool: 'get_air_permit_context', when: 'The question is air permitting for on-site generation, not a local restriction.',
         rejected_because: 'The question asked about moratoriums, land use or bills.' },
@@ -28313,6 +28313,7 @@ export function _planQuery(intent, context) {
       const siteHunt = !userPt && !addrScreen && _siteHuntAsk(text, d);
       if (siteHunt) { const k0 = _permittingAsk(text); if (k0) d.__siteHuntPermit = k0; }
       const kind = (userPt || addrScreen || siteHunt) ? null : _permittingAsk(text);
+      if (kind && _zoningVoteAsk(text)) d.__permitVotes = true;   // dec-morat: a zoning-vote ask also reads local reports
       let b = null; for (const s of scored) if (s !== pz && (!b || s.score > b.score)) b = s;
       const held = !!b && b.score > 0 && ['air_permits', 'incentives_tax', 'colocation', 'pricing_out_of_scope', 'named_campus', 'generation_mix', 'gas_price', 'grid_history'].includes(b.cls.id);
       const open = !b || b.score <= 0 || ['facility_search', 'dc_capacity', 'market_outlook', 'market_ranking', 'site_analysis', 'deals_ma'].includes(b.cls.id);
