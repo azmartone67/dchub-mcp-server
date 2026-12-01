@@ -24,7 +24,7 @@ const ASHBURN = { city: 'Ashburn', lat: 39.0438, lon: -77.4874, radius_km: 10 };
 describe('version', () => {
   it('PLANNER_VERSION stays 5.63 (flag-off plans byte-identical); 5.64 is the flag-on report', () => {
     expect(PLANNER_VERSION).toBe('5.67');
-    expect(FACILITY_LEAD_PLANNER_VERSION).toBe('5.68');
+    expect(FACILITY_LEAD_PLANNER_VERSION).toBe('5.69');
   });
 });
 
