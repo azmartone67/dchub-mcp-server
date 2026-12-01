@@ -110,7 +110,7 @@ describe('/mcp/core summary: every tool, every result kind', () => {
     expect(rm.summary).toContain('As of 2026-11-24T00:00:00Z.');
     expect(rm.summary).toContain('Sources: EIA-930');
     const fl = (await run('facility_lookup', {})).env;
-    expect(fl.summary).toMatch(/Facility list \(country US\): records shown 1, total matching 4821; first listed Example DC 1\./);
+    expect(fl.summary).toMatch(/Facility list \(country US\): records shown 1, total matching 4821; first listed "Example DC 1" \(OpCo, Ashburn\)\./);
     const fs = (await run('find_sites', {})).env;
     expect(fs.summary).toMatch(/Market shortlist \(region us\): markets shown 2, matched 2, of a universe of 312; first listed Dallas, Columbus\./);
     const pa = (await run('plan_and_answer', {})).env;

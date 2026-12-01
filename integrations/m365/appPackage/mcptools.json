@@ -1,0 +1,550 @@
+{
+  "tools": [
+    {
+      "name": "plan_and_answer",
+      "title": "Plan and answer a multi-part question",
+      "description": "Use this when a data-center question needs several kinds of data, e.g. \"where could 200 MW land in Texas with fiber and short time to power?\" or \"compare Phoenix and Columbus for an AI campus\". Pass the question unchanged as intent (query/question aliases accepted); optional hints (market, state, iso, lat, lon, capacity_mw). If intent is omitted, a US markets overview intent is used. A deterministic keyword planner (no language model) picks the lookups, runs them in order and returns each step with its own as_of and sources (the same planner as execute_plan on the full DC Hub server). Set dry_run to true to see the plan without running it. For a single lookup, the matching tool answers directly (evaluate_site, market_snapshot, grid_power). Returns headline step counts, one section per step, and an unavailable list for steps that could not run.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "intent": {
+            "description": "The question in plain language, passed unchanged",
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000
+          },
+          "query": {
+            "description": "Alias for intent",
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000
+          },
+          "question": {
+            "description": "Alias for intent",
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000
+          },
+          "dry_run": {
+            "description": "true returns the plan without running it; default false",
+            "type": "boolean"
+          },
+          "market": {
+            "description": "Market name or slug hint, for example phoenix",
+            "type": "string"
+          },
+          "state": {
+            "description": "Two-letter US state hint, for example TX",
+            "type": "string"
+          },
+          "iso": {
+            "description": "Grid operator hint, for example ERCOT or PJM",
+            "type": "string"
+          },
+          "lat": {
+            "description": "Latitude in decimal degrees, for example 39.04",
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "description": "Longitude in decimal degrees, for example -77.48",
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "capacity_mw": {
+            "description": "Target load in megawatts, for example 200",
+            "type": "number"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Plan and answer a multi-part question",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "find_sites",
+      "title": "Find candidate areas or markets",
+      "description": "Use this when the user has no site yet and asks where to look, e.g. \"areas in Ohio on 345 kV with gas within 8 km\" or \"which Texas markets could take 200 MW within 24 months?\". mode areas (default) needs a geography (state, or lat and lon with radius_km) and returns search areas anchored on real substations with measured distances, plus applied_filters and constraint_coverage showing which filters ran. mode markets returns a market shortlist filtered by capacity_mw, region, state, iso and max_months. Results are search areas or markets, not parcels, listings or land for sale. Score one with evaluate_site.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "areas (default) or markets",
+            "type": "string",
+            "enum": [
+              "areas",
+              "markets"
+            ]
+          },
+          "state": {
+            "description": "Two-letter US state, for example OH",
+            "type": "string"
+          },
+          "lat": {
+            "description": "Latitude in decimal degrees, for example 39.04",
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "description": "Longitude in decimal degrees, for example -77.48",
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "radius_km": {
+            "description": "Search radius around lat/lon in km, for example 60",
+            "type": "number"
+          },
+          "min_voltage_kv": {
+            "description": "Minimum substation voltage in kV (areas mode), for example 345",
+            "type": "number"
+          },
+          "max_gas_km": {
+            "description": "Maximum distance to a gas pipeline in km (areas mode)",
+            "type": "number"
+          },
+          "max_fiber_km": {
+            "description": "Maximum distance to fiber in km (areas mode)",
+            "type": "number"
+          },
+          "capacity_mw": {
+            "description": "Target load in MW; filters markets mode, echoed only in areas mode",
+            "type": "number"
+          },
+          "region": {
+            "description": "Region filter for markets mode, for example TX or us",
+            "type": "string"
+          },
+          "iso": {
+            "description": "Grid operator filter for markets mode, for example ERCOT",
+            "type": "string"
+          },
+          "max_months": {
+            "description": "Maximum time to power in months (markets mode)",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "description": "Maximum results, default set by the source",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        }
+      },
+      "annotations": {
+        "title": "Find candidate areas or markets",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "evaluate_site",
+      "title": "Evaluate one site",
+      "description": "Use this when the user has one candidate location and asks whether it suits a data center, e.g. \"is 39.04,-77.48 good for 100 MW?\". Pass lat and lon, or location as \"lat,lon\" or a market name (a market is read at its published centroid and the response says so). Returns a BUILD, CAUTION or AVOID verdict, a 0-100 composite over validated factors only, the limiting factor, and a coverage map of which factors were measured; unmeasured factors are listed in unavailable and never estimated. include adds factor sections: water, hazard, climate, fiber, tax, raw. At some access levels only the verdict, coverage and limiting factor are returned and scores are null. For 2 to 4 locations use compare_sites; for a whole market use market_snapshot.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "lat": {
+            "description": "Latitude in decimal degrees, for example 39.04",
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "description": "Longitude in decimal degrees, for example -77.48",
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "location": {
+            "description": "Alternative to lat/lon: \"lat,lon\" or a market name or slug, for example \"39.04,-77.48\" or \"phoenix\"",
+            "type": "string"
+          },
+          "state": {
+            "description": "Two-letter US state, improves water and tax lookups, for example VA",
+            "type": "string"
+          },
+          "capacity_mw": {
+            "description": "Target load in megawatts, echoed and passed to the raw section",
+            "type": "number"
+          },
+          "include": {
+            "description": "Optional factor sections to add",
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "water",
+                "hazard",
+                "climate",
+                "fiber",
+                "tax",
+                "raw"
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Evaluate one site",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "compare_sites",
+      "title": "Compare 2 to 4 sites or markets",
+      "description": "Use this when the user wants 2 to 4 data center candidates side by side, coordinates or named markets, e.g. \"39.04,-77.48 vs 33.45,-112.07 for 50 MW\" or \"Dallas vs Columbus\". Pass locations as a list of \"lat,lon\" strings or market names. Coordinates return the same composite read for each site (verdict, coverage, limiting factor, and scores where available) and the winner with its rationale when the source provides one. Market names return each market scorecard (Data Center Power Index (DCPI) verdict and bands); no winner is computed for markets. capacity_mw is echoed and does not change scores. For one site use evaluate_site; to rank many markets use rank_markets.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "locations": {
+            "minItems": 2,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "description": "2 to 4 candidates, each \"lat,lon\" or a market name, for example [\"39.04,-77.48\", \"33.45,-112.07\"]"
+          },
+          "capacity_mw": {
+            "description": "Target load in megawatts, echoed per candidate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "locations"
+        ]
+      },
+      "annotations": {
+        "title": "Compare 2 to 4 sites or markets",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "market_snapshot",
+      "title": "Snapshot of one market",
+      "description": "Use this when the user asks about one data-center market or metro, e.g. \"how is Northern Virginia looking?\" or \"Phoenix power verdict\". Pass market as a name or slug. detail scorecard (default) returns the Data Center Power Index (DCPI) verdict with excess-power and constraint scores and bands, time to power, and whether inputs are live or modeled (data_basis). detail brief adds a short market briefing (power, pipeline, operators, deals, news); detail full also adds market intelligence metrics. To rank several markets use rank_markets.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "market": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Market name or slug, for example \"phoenix\" or \"northern-virginia\""
+          },
+          "detail": {
+            "description": "scorecard (default), brief or full",
+            "type": "string",
+            "enum": [
+              "scorecard",
+              "brief",
+              "full"
+            ]
+          }
+        },
+        "required": [
+          "market"
+        ]
+      },
+      "annotations": {
+        "title": "Snapshot of one market",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "rank_markets",
+      "title": "Rank markets by one criterion",
+      "description": "Use this when the user wants data center markets ranked by one criterion, e.g. \"10 US markets that suit a 200 MW AI campus\" or \"markets with low power prices and at least 100 MW installed\". criteria selects the sort: ai_ready (buildability for new load, the default), ai_capacity (AI compute capacity index), or a sort by power price, installed capacity, operator count, growth or overall score (see the criteria values). Optional region, limit and min_capacity_mw. Returns rank, market, the sort value, signal_tier (how much rests on live versus modeled inputs) and per-row as_of where the source provides it. Pass a market slug to market_snapshot for detail.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "criteria": {
+            "description": "Sort criterion; default ai_ready. The other values sort by power price, installed capacity, operator count, growth or overall score",
+            "type": "string",
+            "enum": [
+              "ai_ready",
+              "ai_capacity",
+              "cheapest_power",
+              "most_capacity",
+              "most_operators",
+              "fastest_growing",
+              "best_overall"
+            ]
+          },
+          "region": {
+            "description": "Region filter, for example us, TX or europe",
+            "type": "string"
+          },
+          "limit": {
+            "description": "Number of markets, for example 10",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "min_capacity_mw": {
+            "description": "Minimum installed capacity in MW",
+            "type": "number"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Rank markets by one criterion",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "grid_power",
+      "title": "Grid power availability and cost",
+      "description": "Use this when the user asks about grid power availability or electricity cost, e.g. \"how much headroom does PJM have?\", \"time to power for 200 MW in ERCOT\", \"what is in the interconnection queue?\" or \"when does new generation land in Ohio?\". Pass iso (one, or a comma list such as \"PJM,ERCOT\" to compare), market (resolved to its grid operator) or state (year-by-year supply timeline). Returns demand, fuel mix, excess-power and constraint scores, time to power and queue depth, each with as_of and source. include adds telemetry, prices, queue or timeline sections. Fuel mix typically lags demand by about a day.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "iso": {
+            "description": "Grid operator, or a comma list to compare, for example \"PJM\" or \"PJM,ERCOT,CAISO\"",
+            "type": "string"
+          },
+          "market": {
+            "description": "Market name, resolved to its grid operator, for example \"dallas\"",
+            "type": "string"
+          },
+          "state": {
+            "description": "Two-letter US state for the supply timeline, for example OH",
+            "type": "string"
+          },
+          "capacity_mw": {
+            "description": "Load in MW for the timeline section",
+            "type": "number"
+          },
+          "include": {
+            "description": "Optional sections to add",
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "telemetry",
+                "prices",
+                "queue",
+                "timeline"
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Grid power availability and cost",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "fiber_connectivity",
+      "title": "Fiber and peering connectivity",
+      "description": "Use this when the user asks how well a site or metro is connected by fiber, e.g. \"is this parcel fiber-ready?\", \"how many carriers can serve it?\" or \"internet exchanges near Ashburn\". Pass lat and lon for a point read (near-net distance bucket, nearest carrier distance, carrier data coverage) or market for the metro profile (carriers and dark-fiber availability zones). include peering adds nearby exchange and network density for a point. If carrier_data_coverage is none_in_region, nothing was measured there; that is not the same as no fiber.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "lat": {
+            "description": "Latitude in decimal degrees, for example 39.04",
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "description": "Longitude in decimal degrees, for example -77.48",
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "market": {
+            "description": "Market name for the metro profile, for example \"Dallas-Fort Worth\"",
+            "type": "string"
+          },
+          "radius_km": {
+            "description": "Search radius for the point read in km, for example 50",
+            "type": "number"
+          },
+          "include": {
+            "description": "Optional sections to add",
+            "maxItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "peering"
+              ]
+            }
+          }
+        }
+      },
+      "annotations": {
+        "title": "Fiber and peering connectivity",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "facility_lookup",
+      "title": "Find or profile data-center facilities",
+      "description": "Use this when the user wants to find or profile existing data-center facilities, e.g. \"who operates this facility and how big is it?\" or \"data centers in Arizona over 50 MW\". Pass id (or an exact name) for one record, or filters (query, country, state, city, operator, min_capacity_mw) for a list. Records carry name, operator, location, capacity where disclosed, status and verification details. Facility data combines open map data, peering records and operator disclosures; see license. Deals and construction pipeline are not covered by this profile.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Facility id or slug from a previous result",
+            "type": "string"
+          },
+          "name": {
+            "description": "Exact facility name, used when no id is known",
+            "type": "string"
+          },
+          "query": {
+            "description": "Free-text search, for example \"Ashburn\"",
+            "type": "string"
+          },
+          "country": {
+            "description": "Country code, for example US",
+            "type": "string"
+          },
+          "state": {
+            "description": "State or province code, for example AZ",
+            "type": "string"
+          },
+          "city": {
+            "description": "City name",
+            "type": "string"
+          },
+          "operator": {
+            "description": "Operator name",
+            "type": "string"
+          },
+          "min_capacity_mw": {
+            "description": "Minimum capacity in MW",
+            "type": "number"
+          },
+          "limit": {
+            "description": "Maximum records in a list, for example 10",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        }
+      },
+      "annotations": {
+        "title": "Find or profile data-center facilities",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    },
+    {
+      "name": "get_evidence",
+      "title": "Citation and data freshness",
+      "description": "Use this when you quote a DC Hub figure, or the user asks where a number comes from or how current it is. Pass subject (what is being cited, e.g. \"Phoenix Data Center Power Index (DCPI) verdict CAUTION\"), and optionally layer, as_of and source_url from an earlier result. Returns a citation line, the license for that data layer, and current health and last-update time for each data feed. Pass since (ISO date) to also list records changed since then. It does not look up new figures.",
+      "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "subject": {
+            "description": "What is being cited, for example \"Phoenix DCPI verdict CAUTION\"",
+            "type": "string"
+          },
+          "layer": {
+            "description": "Data layer of the figure, for example dcpi, grid, fiber, facilities",
+            "type": "string"
+          },
+          "as_of": {
+            "description": "The as_of value from the result being cited",
+            "type": "string"
+          },
+          "source_url": {
+            "description": "A source link from the result being cited, if any",
+            "type": "string"
+          },
+          "since": {
+            "description": "ISO date or time; lists changes after it, for example 2026-09-01",
+            "type": "string"
+          }
+        }
+      },
+      "annotations": {
+        "title": "Citation and data freshness",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "execution": {
+        "taskSupport": "forbidden"
+      }
+    }
+  ]
+}
