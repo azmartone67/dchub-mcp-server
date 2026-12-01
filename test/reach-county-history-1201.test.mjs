@@ -52,6 +52,7 @@ describe('county ranking: routing words', () => {
     for (const t of COUNTY_ASKS) expect(countyRankAsk(t), t).toBe(true);
     for (const t of ['What is the time to power in Loudoun County?', 'Which counties in Virginia have the most data centers?',
       'Which Texas counties have the fastest permitting for data centers?',
+      'Rank Texas counties by shortest time to power for a 200 MW load, with DCPI.',
       'PJM demand history for the last 30 days']) expect(countyRankAsk(t), t).toBe(false);
   });
   it('no state named reads Texas and says so; a non-ERCOT grid named is read as that grid', () => {
