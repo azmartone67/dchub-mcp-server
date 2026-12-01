@@ -21,7 +21,7 @@
 // what gets written, what does not, and what the log says when it cannot write.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, chmodSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -134,11 +134,11 @@ describe('stage 3 takes its title from the file that matches the live listing', 
 describe('a staging write that fails is LOUD', () => {
   it('reports failure instead of short-circuiting into silence', () => {
     writeStatus({ paste_pending: 'true' });
-    mkdirSync(stage, { recursive: true });
-    chmodSync(stage, 0o500);            // readable + executable, NOT writable
-    let log;
-    try { log = run(); } finally { chmodSync(stage, 0o700); }
-    expect(existsSync(staged())).toBe(false);
+    // The staged FILE path is a directory, so `> "$STAGED"` fails for every user. A chmod 0500
+    // stage dir did not: CI runners that run as root write through it (GitLab, 2026-12-01).
+    mkdirSync(staged(), { recursive: true });
+    const log = run();
+    expect(statSync(staged()).isDirectory(), 'no file was written over the blocked path').toBe(true);
     expect(log, 'the write failed and the log said nothing — the 516-failure bug')
       .toMatch(/REMEDY NOT STAGED/);
   });
@@ -345,11 +345,8 @@ s.listen(0, '127.0.0.1', () => writeFileSync(${JSON.stringify(portFile)}, String
   it('a FAILED staging write beats run_failed — the 516-silent-failures case', () => {
     // run_failed is in _RED_KINDS in routes/ingest_runs.py, so this surfaces as a
     // red feed on /api/v1/ops/deadman instead of 516 lines in a local err log.
-    mkdirSync(stage, { recursive: true });
-    chmodSync(stage, 0o500);                       // unwritable
-    let beats;
-    try { beats = beatsFor({ paste_pending: 'true', remediate: ['fiber'] }); }
-    finally { chmodSync(stage, 0o700); }
+    mkdirSync(staged(), { recursive: true });      // the file path is a directory: unwritable, even as root
+    const beats = beatsFor({ paste_pending: 'true', remediate: ['fiber'] });
     expect(beats[0].status).toBe('run_failed');
   });
 });

@@ -350,6 +350,7 @@ test/gated-unlock-is-tokenized.test.mjs
 test/gating-numeric-locked-count.test.mjs
 test/gating.test.mjs
 test/gdl-colo-depth-1127.test.mjs
+test/gdl-hold-names-1130.test.mjs
 test/gdl-lib-text-1125.test.mjs
 test/gdl-permitting-sources-1125.test.mjs
 test/gdl-plan-cite-1125.test.mjs
@@ -585,6 +586,7 @@ test/no-deal-count-1122.test.mjs
 test/no-dxt-so-links.test.mjs
 test/no-free-wording-1121.test.mjs
 test/no-hold-verdict.test.mjs
+test/no-import-time-teaser-fetch-1201.test.mjs
 test/no-inline-regex-modifiers.test.mjs
 test/no-live-dcgi-claims.test.mjs
 test/no-push-to-protected-main.test.mjs
@@ -751,6 +753,7 @@ test/qa-p3-cleanups-1123.test.mjs
 test/qa-probe-markers.test.mjs
 test/qa-sweep-1114-fixes.test.mjs
 test/queue-collected-date.test.mjs
+test/queue-fact-file-dates-1201.test.mjs
 test/queue-line-file-dates-1127.test.mjs
 test/queue-project-mode-1125.test.mjs
 test/queue-project-mode-off-1125.test.mjs
