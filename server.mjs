@@ -473,6 +473,7 @@ import { siteScreenSteps as _siteScreenSteps } from './lib/site-screen-facts.mjs
 import { nearestTransmission as _nearestTransmission, NEAREST_LINE_RADIUS_KM as _NEAREST_LINE_RADIUS_KM } from './lib/site-point-depth.mjs';
 // 5.56 (Grok daily 2026-11-20, items 2-4): a named facility, a pipeline status ask, and both sides of a capacity ask.
 import { namedFacility as _namedFacility, buildNamedFacilityAnswer as _buildNamedFacilityAnswer } from './lib/named-facility.mjs';
+import { operatorGroupFor as _operatorGroupFor, searchOperatorGroup as _searchOperatorGroup, operatorInText as _operatorInText } from './lib/operator-alias.mjs';
 import { buildFacilitySearchAnswer as _buildFacilitySearchAnswer } from './lib/facility-search-answer.mjs';
 import { facilitiesAsk as _facilitiesAsk, facilityJoinArgs as _facilityJoinArgs, FACILITY_JOIN_SKIP as _FACILITY_JOIN_SKIP,
   SITE_CONTEXT_CLASSES as _SITE_CONTEXT_CLASSES, FIBER_TOOLS as _FJ_FIBER_TOOLS, DEFAULT_MAX_STEPS as _FJ_DEFAULT_MAX_STEPS } from './lib/facility-join.mjs';
@@ -24486,12 +24487,16 @@ export const _PLAN_CLASSES = [
     id: 'facility_search', recipe: null,
     patterns: [
       [/\bfacilit(?:y|ies)\b/i, 3], [/\bdata\s*cent(?:er|re)s?\s+in\b/i, 3],
+      // 2026-12-01: "which <operator> data centers are in Denver" (the verb between the noun and the place).
+      [/\bdata\s*cent(?:er|re)s\s+(?:are|is)\s+(?:located\s+)?in\b/i, 3],
       // 5.32: colo/colocation moved to the colocation class (it scored 2 here and kept the colo asks state-wide).
       [/\bfind\s+(?:all\s+)?data\s*cent/i, 3],
       [/\boperators?\b/i, 1.5], [/\btenants?\b/i, 2], [/\bcampus(?:es)?\b/i, 1],
       // 5.23: "who operates in Dallas" matched nothing (the line above needs the noun).
       [/\bwho\s+operates\b/i, 1.5],
       [/\bequinix|digital\s+realty|ntt|vantage|qts|cyrusone|switch|stack\b/i, 2],
+      // 2026-12-01: the operator filed under several names (lib/operator-alias.mjs); other operators score as before.
+      [/\b(?:csquare|centersquare|cyxtera|evoque)\b/i, 2],
       [/\bunder\s+construction\b/i, 2], [/\boperational\b/i, 1.5],
     ],
     rationale: 'Search first to mint facility slugs, then the full-profile read keys on whichever slug you pick.',
@@ -24514,8 +24519,13 @@ export const _PLAN_CLASSES = [
       // town (city= + state), not the metro query ("Northern Virginia"); a town with no row widens once to the metro.
       const town = !fn ? _planSubmarket(d) : null;
       const townSt = d.state || metro.state || d.stateFromPlace || null;
+      // 2026-12-01 (fix 2): an operator-wide ask searches by operator, held to the place's state (an operator's metro
+      // sites sit in suburbs a metro text query misses: Csquare Denver is Highlands Ranch and Englewood).
+      const op = !fn ? d.__opName : null;
+      const opState = op ? (d.state || metro.state || d.stateFromPlace || null) : null;
       const searchArgs = fn ? { query: fn.name, ...(metro.state ? { state: metro.state } : {}) }
-        : (town && townSt ? { city: town.city, state: townSt } : { ...metro });
+        : (op ? { operator: op, ...(opState ? { state: opState } : (metro.query ? { query: metro.query } : {})) }
+          : (town && townSt ? { city: town.city, state: townSt } : { ...metro }));
       const widenTo = town && townSt && metro && metro.query ? { ...metro } : null;
       return [
       { step: 1, tool: 'search_facilities', depends_on: [], estimated_calls: 1, ...(fn ? { named_facility: fn.name } : {}),
@@ -24529,6 +24539,10 @@ export const _PLAN_CLASSES = [
         // 5.32: the facility placeholder kind resolves only from search_facilities rows, never from the
         // market slug the intent named (get_facility{slug:"northern-virginia"} was a 404).
         args_hint: { slug: _FACILITY_SLUG_PLACEHOLDER } },
+      // 2026-12-01 (fix 2): an operator-in-a-market ask also gets that market's DCPI verdict, after the operator's sites.
+      ...(op && Array.isArray(d.__namedMarkets) && d.__namedMarkets[0] ? [{ step: 3, tool: 'get_market_dcpi_rank', depends_on: [], estimated_calls: 1,
+        why: `DCPI verdict for the market the question names: power availability around ${op}'s sites there.`,
+        args_hint: { market_slug: d.__namedMarkets[0] } }] : []),
       ];
     },
     alternatives: [
@@ -25894,6 +25908,9 @@ export function _planSignals(intent, context) {
   // 5.56 (Grok daily 2026-11-20, items 2 and 3): one named facility ("QTS Atlanta Metro") is searched by its name, and a
   // status word (under construction, planned, announced, pipeline) is the pipeline status a facility question asks for.
   const __facName = _namedFacility(text);
+  // 2026-12-01 (head-to-head QA, fix 2): an operator-wide ask ("Which Csquare data centers are in Denver?") searches by
+  // that operator in the place, not by the place alone. A named single facility keeps its own route.
+  const __opName = __facName ? null : _operatorInText(text);
   const __pipelineStatus = _pipelineStatusOf(text);
   const __capOperational = _capacityAsksOperational(text);
   const __largestCampus = _PLAN_LARGEST_CAMPUS_RE.test(text);
@@ -25946,7 +25963,7 @@ export function _planSignals(intent, context) {
   const __powerAvail = __epq && _epqPowerAvailAsk(text);
   const __factors = __multiFactor ? _epqFactors(text) : [];
   return { __fastestPower, __multiFactor, __powerAvail, __factors, iso, isoFromText, isoFromPlace, mw, coords, state, stateFromPlace, candidateId, market, since, ai, comparePair, hc, __citySlug,
-    __outlook, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __policyAsk, __policyText: __policyAsk ? text : null, __queueFuelAsk, __queueNoSiteRead: /\blarge[-\s]load\b/i.test(text) && !coords, __capacityMixAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
+    __outlook, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __policyAsk, __policyText: __policyAsk ? text : null, __queueFuelAsk, __queueNoSiteRead: /\blarge[-\s]load\b/i.test(text) && !coords, __capacityMixAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __opName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
 }
 // The colocation scope disclosure above: { widened_from, to } or null; `generic` is the text-based widening the plan
 // would carry without a colocation read. Pure; never throws.
@@ -37586,7 +37603,22 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // silently ignored. Map it through (callAPI drops undefined values).
       const p = { ...a };
       if (p.query !== undefined) { p.q = p.query; delete p.query; }
-      const _out = _reconcileOwnership(await callAPI('/api/v1/facilities', p));
+      // 2026-12-01 (head-to-head QA, fix 1): one operator filed under several names (Csquare / Centersquare / Cyxtera /
+      // Evoque) is searched under each and merged (lib/operator-alias.mjs). A bare query that IS one of those names is
+      // the same ask. The merged list never exceeds what one search returns (the keyless row cap holds).
+      // Kill switch: DCHUB_OPERATOR_ALIAS=0.
+      let _grp = null;
+      // A paged read (offset > 0) is not merged: a merged page has no next page to give.
+      if (process.env.DCHUB_OPERATOR_ALIAS !== '0' && !(Number(p.offset) > 0)) {
+        _grp = _operatorGroupFor(p.operator);
+        if (!_grp && p.operator === undefined && typeof p.q === 'string') {
+          const g = _operatorGroupFor(p.q);
+          if (g && g.names.some((n) => n.toLowerCase() === p.q.trim().toLowerCase())) { _grp = g; delete p.q; }
+        }
+      }
+      const _out = _reconcileOwnership(_grp
+        ? await _searchOperatorGroup(_grp, p, (pp) => callAPI('/api/v1/facilities', pp))
+        : await callAPI('/api/v1/facilities', p));
       // Say which filters were not applied (see the normalisation in trackedTool): a silent
       // drop would read as "no facility matched".
       let _ig = null; try { _ig = getCtx()._params_not_applied; } catch (_) { _ig = null; }
