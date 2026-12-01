@@ -27,6 +27,13 @@ RUN npm ci --omit=dev --no-audit --no-fund
 # Copy the rest
 COPY . .
 
+# The commit this image was built from. GitLab deploys upload with `railway up`,
+# which sets no RAILWAY_GIT_COMMIT_SHA, so the deploy job (ci-config mcp.yml)
+# rewrites this exact line to the commit before uploading; /health reports it
+# and the deploy's stale-commit guard reads it back. Empty in any other build.
+ARG SOURCE_COMMIT=""
+ENV SOURCE_COMMIT=$SOURCE_COMMIT
+
 # Glama probes on a TCP port. server.mjs binds PORT (default 8080).
 ENV PORT=8080
 ENV NODE_ENV=production
