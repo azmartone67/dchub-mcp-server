@@ -147,3 +147,20 @@ describe('1 redaction stays on the held market', () => {
     expect(out).not.toMatch(/CAUTION|43\.9/);
   });
 });
+
+describe('2 a name that is an address is not "address not on record"', () => {
+  const run = (name) => buildColocationAnswer({ intent: 'colocation near 350 E Cermak', intent_class: 'colocation',
+    metro: { id: 'chicago', label: 'Chicago', dcpi_slug: 'chicago' }, metros: [] }, [
+    { step: 1, tool: 'search_facilities', status: 'executed', args: { query: 'Chicago', state: 'IL' }, result: { total: 5, data: [] } },
+    { step: 2, tool: 'get_facility', status: 'executed', args: { slug: 'x' },
+      result: { data: { name, provider: 'Digital Realty', specs_not_on_record: ['tier_level', 'address', 'power_mw'] } } },
+  ], new Map());
+  it('the street name keeps address out of the list', () => {
+    const ne = run('Digital Realty 350 East Cermak Road').not_established.join(' ');
+    expect(ne).toContain('power capacity');
+    expect(ne).not.toMatch(/address[^.]*not on record/);
+  });
+  it('a name with no street still says it', () => {
+    expect(run('Equinix DA11').not_established.join(' ')).toMatch(/address[^.]*not on record/);
+  });
+});
