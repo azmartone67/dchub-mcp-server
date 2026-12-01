@@ -93,7 +93,8 @@ import { AGENT_DEMAND_TOOL, AGENT_DEMAND_PATH, AGENT_DEMAND_DESCRIPTION, agentDe
 import { buildHandoff, handoffEnabled, coreHandoffOn as _coreHandoffOn, planLooksWalled, boundPlaces, stripHandoffIfPointered } from './lib/handoff.mjs';
 import { buildIntentAnswer, attachIntentRelay } from './lib/intent-answers.mjs';
 import { maskCountyTtp as _maskCountyTtp } from './lib/county-ttp.mjs';
-import { capHistoryRows as _capHistoryRows, gridHistoryAsk as _gridHistoryAsk, gridHistorySequence as _gridHistorySequence } from './lib/grid-history.mjs';
+import { capHistoryRows as _capHistoryRows, gridHistoryAsk as _gridHistoryAsk, gridHistorySequence as _gridHistorySequence, HISTORY_STEP_CEILING_MS as _HISTORY_STEP_CEILING_MS } from './lib/grid-history.mjs';
+import { countyRankAsk as _countyRankAsk, countyRankScope as _countyRankScope, countyRankSequence as _countyRankSequence } from './lib/reach-answers.mjs';
 import { buildGridRanking, gridRankingGuideLine, topQueueIso, intentNamesNonUsRegion } from './lib/grid-ranking.mjs';
 import { PLAN_CALLER_IP_HEADER, mintPlanCallerIpToken, consumePlanCallerIpToken } from './lib/plan-caller-ip.mjs';
 import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_TIER } from './lib/keyless-first-full.mjs';
@@ -23535,6 +23536,20 @@ export const _PLAN_CLASSES = [
     coverage_notes: 'EIA-930 history from 2019 (hourly demand and generation by fuel, and EIA\'s daily totals). Peaks come from hourly values; hourly rows roll up to days and months in UTC, EIA\'s daily rows use the grid\'s local day. Non-US grids answer their live reading only.',
   },
   {
+    // December plan (reach, 2026-12-01; lib/reach-answers.mjs): "Which counties in Virginia have the shortest time to
+    // power? Rank by county." read one market's DCPI card. A county ranking reads the state's queue (its county
+    // time_to_power block) and power timeline. Scored only in _planQuery's entity overrides.
+    id: 'county_ttp', recipe: null,
+    patterns: [],
+    rationale: 'Counties ranked by time to power come from get_refined_queue\'s county block: the median months completed generation projects took from queue entry to grid sync, per county with enough completed projects (ERCOT); other grids carry one ISO-wide figure, said so.',
+    sequence: (d) => _countyRankSequence(d.__countyScope || _countyRankScope({})),
+    alternatives: [
+      { tool: 'site_selection_canvas', when: 'You want markets ranked by DCPI, not counties by time to power.',
+        rejected_because: 'The question asked for counties.' },
+    ],
+    coverage_notes: 'County figures exist for ERCOT (Texas) counties only, from ERCOTQueue completed-project dates; a county needs enough completed projects for its own median. Generation connecting, not load being served.',
+  },
+  {
     // 5.35 (gap 7): a natural-gas price ask ("Henry Hub", "$/MMBtu", "gas prices", DCGI) reads the gas index. It read
     // the electricity rate (get_energy_prices 13.04 cents/kWh) and never get_gas_index. Scored in _planQuery.
     id: 'gas_price', recipe: null,
@@ -24569,6 +24584,7 @@ export const _CLASS_WHY_LIVE = {
   siting_search: 'requires_current_market_scoring',
   generation_mix: 'requires_live_grid_telemetry',
   grid_history: 'requires_live_grid_telemetry',
+  county_ttp: 'requires_live_queue_data',
   gas_price: 'requires_current_market_pricing',
   named_campus: 'requires_facility_registry_data',
   project_list: 'requires_facility_registry_data',
@@ -26370,6 +26386,9 @@ export function _execStepCapMs(tool, env = process.env) {
   };
   if (tool === 'get_grid_scoreboard') return cap('DCHUB_PLAN_SCOREBOARD_MS', _EXEC_SCOREBOARD_MS_DEFAULT);
   if (tool === 'get_composite_site_score') return cap('DCHUB_PLAN_COMPOSITE_MS', _EXEC_COMPOSITE_MS_DEFAULT);
+  // December plan (reach, lib/grid-history.mjs HISTORY_STEP_CEILING_MS): a get_grid_data step (a live reading or an
+  // EIA-930 history window) answers within 10 s or reads timed_out, and the history answer names the direct call.
+  if (tool === 'get_grid_data') return cap('DCHUB_PLAN_GRID_DATA_MS', _HISTORY_STEP_CEILING_MS);
   return _EXEC_STEP_TIMEOUT_MS;
 }
 // 5.67 (Brain paste 2026-11-28, item B): when a step that later steps depend on times out. The anchor: "which ISO has
@@ -28260,9 +28279,9 @@ export function _planQuery(intent, context) {
     const best = (except) => { let b = null; for (const s of scored) if (!except.includes(s.cls.id) && (!b || s.score > b.score)) b = s; return b; };
     const win = (id, why) => { const w = scored.find((s) => s.cls.id === id); if (!w) return; const b = best([id]); w.score = Math.max(b ? b.score : 0, 2) + 1.5; w.hits = [why]; };
     const zero = (id) => { const z = scored.find((s) => s.cls.id === id); if (z) { z.score = 0; z.hits = []; } };
-    const top0 = best(['generation_mix', 'gas_price', 'named_campus', 'grid_history']);
+    const top0 = best(['generation_mix', 'gas_price', 'named_campus', 'grid_history', 'county_ttp']);
     const coloTop = !!top0 && (top0.cls.id === 'colocation' || top0.cls.id === 'pricing_out_of_scope') && top0.score > 0;
-    zero('generation_mix'); zero('gas_price'); zero('named_campus'); zero('grid_history');
+    zero('generation_mix'); zero('gas_price'); zero('named_campus'); zero('grid_history'); zero('county_ttp');
     const campus = coloTop ? null : _namedCampus(text);
     // Grok stay-ahead 2026-11-28 item 2: a list-of-projects ask (lib/named-rows-lead.mjs), after the named campus.
     const plist = (!campus && !coloTop && _namedRowsLeadOn()) ? _projectListAsk(text) : null;
@@ -28271,6 +28290,11 @@ export function _planQuery(intent, context) {
       d.__campus = campus; win('named_campus', 'a named campus (' + campus.name + ')');
     } else if (plist && (!top0 || top0.score <= 0 || ['capacity_search', 'dc_capacity', 'facility_search', 'market_outlook', 'market_ranking', 'siting_search', 'deals_ma', 'site_analysis', 'power_timeline'].includes(top0.cls.id))) {
       d.__projectList = plist; win('project_list', 'a list-of-projects ask');
+    } else if (!coloTop && _countyRankAsk(text)) {
+      // December plan (reach): counties ranked by time to power (lib/reach-answers.mjs).
+      d.__countyScope = _countyRankScope({ state: d.state || d.stateFromPlace || (Array.isArray(d.states) && d.states.length === 1 ? d.states[0] : null),
+        iso: d.iso || null, text });
+      win('county_ttp', 'counties ranked by time to power');
     } else if (!coloTop && _gridHistoryAsk(text) && _mixGrids(d, _STATE_ISO_META).length
         && (!top0 || top0.score <= 0 || ['grid_headroom', 'interconnection_queue', 'power_timeline', 'generation_mix', 'price', 'iso_comparison'].includes(top0.cls.id))) {
       d.__historyText = text;
