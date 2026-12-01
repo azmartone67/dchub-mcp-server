@@ -449,7 +449,7 @@ import { COLO_PATTERNS as _COLO_PATTERNS, coloSignals as _coloSignals, coloPrice
   facilityMetroArgs as _facilityMetroArgs, COLO_METROS as _COLO_METROS, coloFitNotes as _coloFitNotes } from './lib/colocation-plan.mjs';
 import { fiberOverlapSequence as _fiberOverlapSequence, dueDiligenceSequence as _ddSeq, dueDiligenceClass as _ddClass } from './lib/plan-workflows-1122.mjs';
 const _dueDiligenceClass = () => _ddClass((d) => _ddSeq(d, { stateScope: _planStateScope, isRto: _EXEC_IS_RTO, waterWhere: _planWaterWhere }));
-import { buildColocationAnswer as _buildColocationAnswer } from './lib/colocation-answer.mjs';
+import { buildColocationAnswer as _buildColocationAnswer, facilityFirstGuide as _facilityFirstGuide } from './lib/colocation-answer.mjs';
 // 5.38 (owner via Grok, 2026-11-17): a plan about a place reads both sides of it, data centers and power.
 import { pairStepFor as _pairStepFor, pairHeldBack as _pairHeldBack, pairHeldNote as _pairHeldNote, pairLines as _pairLines,
   PAIR_POWER_CLASSES as _PAIR_POWER_CLASSES, PAIR_DC_CLASSES as _PAIR_DC_CLASSES, sidesOf as _pairSidesOf,
@@ -26707,6 +26707,7 @@ export function _planDcpiLead(ia) {
       cite: typeof ia.verdict.source === 'string' ? ia.verdict.source : (typeof ia.source === 'string' ? ia.source : null),
       // Item 6k: an availability ask states the facility list first, then this verdict.
       instruction: ia.availability_ask ? 'State the facility list and the no-live-availability line first, then this verdict and its Source line.'
+        : ia.facility_first ? 'State the facility rows first (each with its fit-or-gap line when a size was asked), then this verdict and its Source line.'
         : 'State this verdict and its Source line first, before the supporting reads.' };
   } catch (_e) { return null; }
 }
@@ -37541,6 +37542,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         _source: 'DC Hub — dchub.cloud',
         ...(_findingNext ? { next_tools: [_findingNext] } : {}),
       };
+      // December plan: a facility-first colocation answer leads with its rows, the verdict second (lib/colocation-answer.mjs).
+      if (typeof out.answer_guide === 'string') out.answer_guide = _facilityFirstGuide(_intentAnswer, out.answer_guide);
       // Daily habit (owner 2026-11-17, lib/daily-habit.mjs): point at the daily check-in for the market(s) this
       // plan read, after any report_finding entry. Same surfaces as that entry (not the frozen / core profiles).
       try {

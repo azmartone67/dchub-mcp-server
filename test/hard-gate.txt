@@ -173,6 +173,7 @@ test/client-config-transport-matches-canon.test.mjs
 test/client-label-without-via-1128.test.mjs
 test/client-paths.test.mjs
 test/cm4-substation-pro-only.test.mjs
+test/colo-facility-first-1201.test.mjs
 test/colocation-answer-preview-count.test.mjs
 test/colocation-city-fit-1117.test.mjs
 test/colocation-h2h-round2-1117.test.mjs
