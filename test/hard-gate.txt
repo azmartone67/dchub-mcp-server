@@ -523,6 +523,8 @@ test/lp-preview-labels-and-layer-cite.test.mjs
 test/lp-pro-only.test.mjs
 test/lp-wall-paywall-signal.test.mjs
 test/m12-wall-relay-url.test.mjs
+test/m365-core-capability-freeze-1201.test.mjs
+test/m365-five-tools-output-1201.test.mjs
 test/manifest-description-heals.test.mjs
 test/mapledger-hint.test.mjs
 test/market-context-top-metro-tease-1123.test.mjs
