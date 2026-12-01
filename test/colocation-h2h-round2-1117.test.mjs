@@ -106,7 +106,14 @@ describe('Q-c: colocation price ask says "doesn\'t publish" and shows a dated dr
     const a = buildColocationAnswer({ intent: 'x', intent_class: 'pricing_out_of_scope', metro: cs.metro, metros: [], kw: cs.kw },
       [ex(1, 'get_market_dcpi_rank', { market_slug: 'phoenix' }, PHX_DCPI), ex(2, 'get_energy_prices', { state: 'AZ' }, AZ_ENERGY),
         ex(3, 'get_tax_incentives', { state: 'AZ' }, AZ_TAX)], null);
-    expect(a.headline).toMatch(/^DC Hub doesn't publish colocation pricing\. .* AZ all-sector average retail electricity rate: 10\.03 cents\/kWh \(2026 average, EIA, as of 2026-08-31\)\. Data Center Power Index \(DCPI\) for Phoenix: CAUTION/);
+    // December plan (Grok's six): no price figure rides a price ask's lead, energy rate included; the lead says what
+    // drives price from DC Hub's power data and that third-party indices and quotes exist. The rate stays as evidence.
+    expect(a.headline).toMatch(/^DC Hub doesn't publish colocation pricing\. .*Third-party colocation price indices and provider quotes exist.*What drives price in Phoenix.* Data Center Power Index \(DCPI\) for Phoenix: CAUTION/);
+    expect(a.headline).not.toMatch(/\$/);
+    // QA 2026-12-01: the energy component in kWh rides after the verdict, with the rate's own source and date.
+    expect(a.headline.indexOf('Energy component: a kW drawn at full load is about 730 kWh a month'))
+      .toBeGreaterThan(a.headline.indexOf('Data Center Power Index (DCPI) for Phoenix'));
+    expect(a.evidence.join(' ')).toContain('AZ all-sector average retail electricity rate: 10.03 cents/kWh (2026 average, EIA, as of 2026-08-31)');
     expect(a.evidence).toContain('Arizona data-center tax incentive: paused new applicants (as of 2026-07-01).');
     expect(JSON.stringify(a)).not.toMatch(/\$\s?\d|doesn't quote/);
   });

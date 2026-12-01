@@ -97,7 +97,8 @@ describe('5.32 routing: the head-to-head colocation asks', () => {
   it('a colocation price ask is pricing_out_of_scope: the drivers DC Hub covers, no price tool', () => {
     const p = _planQuery('What does colocation cost per kW in Dallas?', {});
     expect(p.intent_class).toBe('pricing_out_of_scope');
-    expect(tools(p)).toEqual(['get_market_dcpi_rank', 'get_energy_prices', 'get_grid_intelligence', 'get_tax_incentives']);
+    // December plan (Grok's six): the metro facility search rides the price ask, so its lead names facilities first.
+    expect(tools(p)).toEqual(['get_market_dcpi_rank', 'search_facilities', 'get_energy_prices', 'get_grid_intelligence', 'get_tax_incentives']);
     expect(p.planner_rationale).toMatch(/doesn't publish colocation pricing/);
     expect(JSON.stringify(p)).not.toMatch(/\$\s?\d/);
   });
@@ -205,9 +206,12 @@ describe('5.32 the colocation answer leads with the asked market', () => {
   ];
   const ia = buildColocationAnswer({ intent: 'Colocation options in Northern Virginia (Ashburn) for about 500 kW', intent_class: 'colocation', metro: NOVA, kw: 500 }, executed, null);
 
-  it('headline: Northern Virginia\'s DCPI verdict, then the metro facility count', () => {
+  it('headline (December plan): a sized ask leads with the facility rows, then Northern Virginia\'s DCPI verdict', () => {
     expect(ia.kind).toBe('colocation');
-    expect(ia.headline).toMatch(/^Data Center Power Index \(DCPI\) for Northern Virginia: AVOID, composite 20\/100\. 669 facilities/);
+    expect(ia.headline).toMatch(/^Facilities on record for "Northern Virginia": Level 3 Ashburn; NTT Ashburn VA7 Data Center/);
+    expect(ia.headline.indexOf('Data Center Power Index (DCPI) for Northern Virginia: AVOID, composite 20/100'))
+      .toBeGreaterThan(ia.headline.indexOf('Facilities on record'));
+    expect(ia.headline).not.toMatch(/669 facilities/);   // no facility count in the lead (owner rule)
     expect(ia.headline).not.toMatch(/Culpeper|Aldie/);
     expect(ia.verdict).toMatchObject({ scope: 'market', value: 'AVOID', subject: 'northern-virginia' });
   });
