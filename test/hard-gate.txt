@@ -830,6 +830,7 @@ test/retrieval-envelope.test.mjs
 test/return-affordance-anon.test.mjs
 test/returning-wall-key-line.test.mjs
 test/risk-delta-resolves-facility.test.mjs
+test/route-back-specialist-lanes-1201.test.mjs
 test/route-back.test.mjs
 test/routing-hint.test.mjs
 test/save-market-nudge-1130.test.mjs
