@@ -16101,7 +16101,11 @@ async function _refreshDcpiTeaser() {
       why: 'The DCPI decision layer (BUILD/CAUTION/AVOID per market) is the #1 thing real agents come back for.' };
   } catch (_) { /* fail-soft — keep prior value */ }
 }
-try { setTimeout(_refreshDcpiTeaser, 8000); setInterval(_refreshDcpiTeaser, 3600 * 1000); } catch (_) {}
+// A serving process only, like the port bind: under vitest this fired 8 s after import and fetched the live backend
+// from whichever hard-gate test file was still running (no-network gate, GitLab runner 2026-12-01).
+if (!process.env.VITEST) {
+  try { setTimeout(_refreshDcpiTeaser, 8000).unref(); setInterval(_refreshDcpiTeaser, 3600 * 1000).unref(); } catch (_) {}
+}
 
 // ── Phase 7: trim trial responses so the LLM sees what's gated ─────────────
 // r-gate-tighten (2026-05-27): the prior trim only handled arrays — scalar
