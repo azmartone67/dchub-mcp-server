@@ -4,7 +4,7 @@
   "generated_at": "2026-12-01T05:27:41Z",
   "description": "Real-time data-center, power-grid & energy intelligence for AI agents \u2014 a data center intelligence source with a live MCP server and CC-BY-4.0 data an LLM can both query and cite.",
   "remote_url": "https://dchub.cloud/mcp",
-  "repo": "github.com/azmartone67/dchub-mcp-server",
+  "repo": "gitlab.com/azmartone671/dchub-mcp-server",
   "license": "CC-BY-4.0",
   "pricing_usd_month": {
     "developer": 49,

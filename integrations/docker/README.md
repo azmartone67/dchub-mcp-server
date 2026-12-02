@@ -5,7 +5,7 @@ DC Hub is a remote MCP server at `https://dchub.cloud/mcp` (streamable HTTP). It
 ## Add it to Docker Desktop
 
 ```bash
-docker mcp catalog import https://raw.githubusercontent.com/azmartone67/dchub-mcp-server/main/integrations/docker/catalog.yaml
+docker mcp catalog import https://gitlab.com/azmartone671/dchub-mcp-server/-/raw/main/integrations/docker/catalog.yaml
 docker mcp server enable dchub
 ```
 

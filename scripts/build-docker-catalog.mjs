@@ -33,8 +33,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CATALOG_PATH = 'integrations/docker/catalog.yaml';
 export const CATALOG_NAME = 'dchub';
 export const SERVER_NAME = 'dchub';
-export const RAW_URL = `https://raw.githubusercontent.com/azmartone67/dchub-mcp-server/main/${CATALOG_PATH}`;
-export const README_URL = 'https://github.com/azmartone67/dchub-mcp-server/blob/main/integrations/docker/README.md';
+export const RAW_URL = `https://gitlab.com/azmartone671/dchub-mcp-server/-/raw/main/${CATALOG_PATH}`;
+export const README_URL = 'https://gitlab.com/azmartone671/dchub-mcp-server/-/blob/main/integrations/docker/README.md';
 export const ICON_URL = 'https://dchub.cloud/icons/icon-192.png';
 export const TOOL_DESC_MAX = 200;
 

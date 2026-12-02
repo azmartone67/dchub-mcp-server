@@ -78,4 +78,4 @@ Some layers (capacity listings, opened match results) are confidential and not f
 - Tool list and schemas: MCP `tools/list` on https://dchub.cloud/mcp
 - Full agent guide: https://dchub.cloud/llms.txt
 - Server card: https://dchub.cloud/.well-known/mcp/server-card.json
-- Source: https://github.com/azmartone67/dchub-mcp-server
+- Source: https://gitlab.com/azmartone671/dchub-mcp-server

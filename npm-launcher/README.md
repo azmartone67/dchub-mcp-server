@@ -44,7 +44,7 @@ Environment variables:
 - Connect guide for every client: https://dchub.cloud/connect
 - Tool catalog: https://dchub.cloud/llms.txt
 - Official MCP Registry: `cloud.dchub/mcp-server`
-- Source: https://github.com/azmartone67/dchub-mcp-server
+- Source: https://gitlab.com/azmartone671/dchub-mcp-server
 - Node SDK: [`dchub`](https://www.npmjs.com/package/dchub)
 
 MIT licensed. The hosted data service is operated by DC Hub.

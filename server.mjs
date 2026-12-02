@@ -173,6 +173,7 @@ import { listKeyToolAs as _listKeyToolAs, listResultKeyToolAs as _listResultKeyT
 import { planFactHeaderStep as _planFactHeaderStep, compactRequested as _planCompactRequested } from './lib/plan-fact-header.mjs';
 import { withKeyLineAheadOfDigest as _withKeyLineAheadOfDigest, keyLine as _keyLineText, keyLineEligible as _keyLineEligible,
   withReturningKeyLineForDigest as _withReturningKeyLineForDigest, returningKeyLineOn as _returningKeyLineOn,
+  LEAD_KEY_TOOLS as _LEAD_KEY_TOOLS,
   wallKeyLineFirstOn as _wallKeyLineFirstOn, WALL_KEY_LINE_RE as _WALL_KEY_LINE_RE } from './lib/wall-key-line.mjs';
 import { grokKeyStickyOn as _grokKeyStickyOn, withGrokKeepKey as _withGrokKeepKey } from './lib/grok-key-sticky.mjs';   // Grok funnel F1
 import { wallOfferFloorV2On as _wallOfferFloorV2On, grokKeyFloorEligible as _grokKeyFloorEligible, createRepeatWallCounter as _createRepeatWallCounter, isRepeatWall as _isRepeatWall } from './lib/wall-offer-floor-v2.mjs';   // Grok funnel F2   // Grok note N item 1
@@ -202,7 +203,7 @@ import * as _PR from './lib/plan-report.mjs';
 // capped result text, and /mcp/grok/oauth, its opt-in OAuth variant.
 import { SLIM_PACK_NAME, SLIM_TOOLS, slimForRequest as _slimForRequest, slimProfileToolsList as _slimProfileToolsList, slimInstructionsTail as _slimInstructionsTail, toolListLabel as _toolListLabel } from './lib/slim-profile.mjs';
 import { geminiSafeInputSchema as _geminiSafeInputSchema } from './lib/gemini-safe-schema.mjs';
-import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed, leanDefaultForPlatform as _leanDefaultForPlatform } from './lib/light-profile.mjs';
+import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed, leanDefaultForPlatform as _leanDefaultForPlatform, registryLeanPath as _registryLeanPath } from './lib/light-profile.mjs';
 // A2 (owner course-correct 2026-11-21): DCHUB_LIGHT_LIST_INSTRUCTIONS_V2 (default OFF), a light-list handshake names only listed tools.
 import { cliStarterOn as _cliStarterOn, isCliStarterIdentity as _isCliStarterIdentity, cliStarterOrder as _cliStarterOrder, cliStarterInstructions as _cliStarterInstructions } from './lib/cli-starter.mjs';
 import { lightListInstructionsV2On as _lightListInstructionsV2On, lightListInstructions as _lightListInstructions, lightListTail as _lightListTail } from './lib/light-list-instructions.mjs';
@@ -421,7 +422,26 @@ import { KEY_LINE_RE as _KEY_LINE_RE } from './lib/wall-key-line.mjs';
 import { humanLinkOf as _humanLinkOf, withDepthTrialLine as _withDepthTrialLine, depthTrialEligible as _depthTrialEligible } from './lib/wall-depth-trial.mjs';
 import { wallEntitlements as _wallEntitlementsOf, wallOffers as _wallOffers } from './lib/wall-offers.mjs';
 import { planCapacityTeaserOnly as _planCapacityTeaserOnly } from './lib/plan-capacity-teaser.mjs';
-import { planLeadStep as _planLeadStep } from './lib/plan-lead-text.mjs';
+import { planLeadStep as _planLeadStep, planLeadHasNoFigure as _planLeadHasNoFigure } from './lib/plan-lead-text.mjs';
+// Growth stall 2026-12-01 item 1: kill switch DCHUB_KFF_NO_FIGURE_REFUND=0 spends the seat on a no-figure plan again.
+// The first_full_answer block of a no-figure plan says the answer was not counted (block 0 JSON and structuredContent).
+export const KFF_NO_FIGURE_NOTE = 'This answer had no figure to state, so it did not use today\u2019s first full answer; the next execute_plan call today is answered in full.';
+export function _kffNoFigureBlock(result) {
+  try {
+    const fix = (o) => (o && typeof o === 'object' && o.first_full_answer && typeof o.first_full_answer === 'object')
+      ? { ...o, first_full_answer: { ...o.first_full_answer, used: 0, not_counted: 'no_figure', note: KFF_NO_FIGURE_NOTE } } : null;
+    const b0 = result && Array.isArray(result.content) ? result.content[0] : null;
+    if (b0 && b0.type === 'text' && typeof b0.text === 'string' && b0.text.trimStart().startsWith('{')) {
+      const j = fix(JSON.parse(b0.text));
+      if (j) result.content[0] = { ...b0, text: JSON.stringify(j, null, b0.text.startsWith('{\n') ? 2 : undefined) };
+    }
+    const sc = fix(result && result.structuredContent);
+    if (sc) result.structuredContent = sc;
+  } catch (_e) { /* the answer stands as built */ }
+}
+function _kffNoFigureRefundOn() { return !/^(0|false|no|off)$/i.test(String(process.env.DCHUB_KFF_NO_FIGURE_REFUND || '').trim()); }
+import * as _SKW from './lib/session-key-at-wall.mjs';   // growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF)
+import { appendBeforeFooter as _appendBeforeFooter } from './lib/keyless-return-ask.mjs';
 import { COLO_PATTERNS as _COLO_PATTERNS, coloSignals as _coloSignals, coloPriceIntent as _coloPriceIntent,
   colocationSequence as _colocationSequence, coloSupplyAsk as _coloSupplyAsk, coloPricingSequence as _coloPricingSequence, COLO_PRICING_NOTE as _COLO_PRICING_NOTE,
   guardPlanFacilitySteps as _guardPlanFacilitySteps, facilitySlugGuard as _facilitySlugGuard,
@@ -4367,7 +4387,7 @@ export function _reportSessionInit(req, { sessionId = null, userAgent = '', clie
       via: getVia(), src: _ls ? _ls.src : null, qaMarker, selfPath: !!_pathSelfTag(req), platform, path: _normPath(req),
       source: _pathSource(req) });
     // Item 7 (DCHUB_SLIM_PROFILE_TEST): which tool list this session was served, so tool-call rates compare by list.
-    if (ev) { try { ev.tool_list = _toolListLabel(_pathPack(req), _normPath(req)); } catch (_) { ev.tool_list = null; } }
+    if (ev) { try { ev.tool_list = _toolListLabel(_pathPack(req), _normPath(req), MCP_SOURCE_PATHS.has(_normPath(req))); } catch (_) { ev.tool_list = null; } }
     _postSessionInitEvent(ev, { apiBase: API_BASE, internalKey: INTERNAL_KEY });
   } catch (_) { /* telemetry never touches a handshake */ }
 }
@@ -5323,8 +5343,9 @@ export function _leanForUnnamed(req) {
 // its UA or X-MCP-Client, and a session whose clientInfo name another replica holds. Flag checks first (cheap).
 export function _leanForPlatform(req) {
   try {
-    if (_normPath(req) !== '/mcp' || !_leanListDefaultOn() || _wantsFullCatalog(req)) return false;
-    return _leanDefaultForPlatform({ path: '/mcp', platform: _genericLightPlatform(req) });
+    const p = _normPath(req);
+    if ((p !== '/mcp' && !_registryLeanPath(p)) || !_leanListDefaultOn() || _wantsFullCatalog(req)) return false;
+    return _leanDefaultForPlatform({ path: p, platform: _genericLightPlatform(req) });
   } catch (_) { return false; }
 }
 // The platform the classifier gives this request's client: the initialize's clientInfo.name, else a recalled session
@@ -5472,6 +5493,20 @@ export const MCP_PATHS = [
 //
 // Fail-soft: any throw returns null and the request proceeds down the exact
 // pre-fix path. Kill switch: DCHUB_INIT_PRECISE_ERROR_DISABLE=1.
+// Growth stall item 5b: an absent clientInfo on a bare-/mcp initialize becomes {name:'', version:''}, so the SDK
+// accepts it and the platform classifier sees an unnamed client. Returns true when it filled it.
+export function _fillMissingClientInfo(req, body, userAgent = '') {
+  try {
+    if (/^(0|false|no|off)$/i.test(String(process.env.DCHUB_INIT_CLIENTINFO_FILL || '').trim())) return false;
+    if (!body || body.method !== 'initialize' || !body.params || typeof body.params !== 'object') return false;
+    if (_normPath(req) !== '/mcp') return false;
+    // Only an ABSENT clientInfo is filled; a present one missing its version keeps the precise -32602 (r-init-precise-error).
+    if (body.params.clientInfo !== undefined && body.params.clientInfo !== null) return false;
+    body.params.clientInfo = { name: '', version: '' };
+    console.log(`[MCP] clientinfo_missing ua=${JSON.stringify(String(userAgent || '').slice(0, 120))}`);
+    return true;
+  } catch (_) { return false; }
+}
 export function _initRequestError(body) {
   try {
     if (/^(1|true|yes|on)$/i.test(String(process.env.DCHUB_INIT_PRECISE_ERROR_DISABLE || ''))) return null;
@@ -6031,7 +6066,7 @@ export function _wallOfferFloorStep(result, name, c = getCtx()) {
     const keyLineSent = !_keyLineEveryWallOn() && !repeatWall && _keyLineOncePerTool(c) && _askOnceHas(c.session_id, 'key_line', name);
     return _placeWallOffers(out, _wallOffers(ent, { tool: name, walled: true, depth: f.rawDepth, proOnly: f.proOnly,
       link: _humanLinkOf(out), workosEnabled, freeOfferShown, shownOffers, keyAsked: _askedForEmailInProse(out) || keyLineSent,
-      returning: _returningKeylessWall(c, ent) }), name, c);
+      returning: _leadKeyLineWall(c, ent, name) || _returningKeylessWall(c, ent) }), name, c);
   } catch (_) { return result; }
 }
 // DCHUB_WALL_IDENTITY_V2 (lib/wall-identity-v2.mjs, default OFF): the sign-in line on a walled answer, placed LAST in
@@ -7956,7 +7991,7 @@ export function _sessionKeyMintSkip(c, env = process.env) {
   return !!k && !k.startsWith('dch_trial_') && !_keyPresentedOnRequest(c);
 }
 
-export async function mintAutoTrial(tool_name) {
+export async function mintAutoTrial(tool_name, opts = null) {
   try {
     const c = getCtx();
     // Owner decision 2026-10-20 (agent panel re-run): no key is minted into a data
@@ -7965,7 +8000,8 @@ export async function mintAutoTrial(tool_name) {
     // claim_free_key, which every gated answer still names. null is this
     // function's documented "fall back to the existing preview" answer, as for the
     // directory profiles below. DCHUB_AUTO_TRIAL_MINT=1 restores the inline mint.
-    if (!_autoTrialMintOn()) return null;
+    // Growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL): the session-key step mints with force; every guard below still runs.
+    if (!_autoTrialMintOn() && !(opts && opts.force === true)) return null;
     // r-chatgpt-directory: the directory profile hands out no keys, so it mints
     // none. null is this function's documented "fall back to the exact existing
     // preview" answer, which is the owner's decision for that surface
@@ -15089,6 +15125,51 @@ function _returningKeylessWall(c, ent) {
     return _keylessReturning.peek(c.client_ip) === true;
   } catch (_) { return false; }
 }
+// Grok -> Brain 2026-12-01 change 3 (owner "ship it"): the three busiest keyless walls (funnel 7d to 12-01: search 1,876
+// walled calls, search_facilities 481, analyze_site 410) read the returning wall's ONE offer, the key line naming what a
+// key keeps, for EVERY keyless caller with no email on file, not only an IP seen in an earlier week (that read misses
+// callers whose egress IP rotates). No digest line on these walls (digest converted 0 of 84 identities in 7d). Same
+// exclusions as the returning wall, minus the IP read: nothing is awaited. Kill switch DCHUB_WALL_LEAD_KEY_TOOLS=0.
+export function _leadKeyToolsOn(env = process.env) {
+  return !/^(0|false|no|off)$/i.test(String((env && env.DCHUB_WALL_LEAD_KEY_TOOLS) || '').trim());
+}
+function _leadKeyLineWall(c, ent, name) {
+  try {
+    if (!_leadKeyToolsOn() || !_LEAD_KEY_TOOLS.has(String(name || ''))) return false;
+    if (!_returningKeyLineOn() || !c || c.api_key || c.email || c.loopback_step) return false;
+    if (ent && (ent.keyed || ent.bound || ent.paid)) return false;
+    return !/chatgpt|openai/i.test(String(c.platform || '')) && _keylessAskEligible(c);
+  } catch (_) { return false; }
+}
+// Growth stall item 2: see lib/session-key-at-wall.mjs. Never awaits the mint; never throws.
+export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, env = process.env } = {}) {
+  try {
+    if (!_SKW.sessionKeyAtWallOn(env) || !c || c.loopback_step || _isCleanPlatform()) return result;
+    if (c.profile === DIRECTORY_PROFILE || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE) return result;
+    if (/chatgpt|openai/i.test(String(c.platform || '')) || isBotOrInternalCtx(c) || _isQaCaller(c)) return result;
+    const sid = usableSessionId(c.session_id);
+    if (!sid || !sessionMeta.has(sid)) return result;
+    const m = sessionMeta.get(sid);
+    const sc = result && result.structuredContent;
+    const walled = !!(sc && typeof sc === 'object' && !Array.isArray(sc) && _isRelayWall(sc, c));
+    const keyed = !!c.api_key && c.api_key !== m.skw_key;
+    const what = _SKW.decide(m, { keyed, walled });
+    sessionMeta.set(sid, m);
+    if (what === 'announce') return (c.api_key === m.skw_key) ? _SKW.withKeyHandedOver(result, m.skw_key, _appendBeforeFooter) : result;
+    if (what !== 'mint') return result;
+    Promise.resolve().then(() => mint(name, { force: true })).then((r) => {
+      try {
+        const mm = sessionMeta.get(sid);
+        if (mm && _SKW.settle(mm, r, _mintRefused(r))) {
+          sessionMeta.set(sid, mm);
+          console.log(`[session_key] minted at wall tool=${name} sid=${_logId(String(sid))}`);
+        } else if (mm) sessionMeta.set(sid, mm);
+      } catch (_) { /* the next wall may try again (MAX_TRIES) */ }
+    }, () => { try { const mm = sessionMeta.get(sid); if (mm) { mm.skw_minting = false; sessionMeta.set(sid, mm); } } catch (_) {} });
+    return result;
+  } catch (_) { return result; }
+}
+export function _sessionMetaForTest() { return sessionMeta; }
 export function _setKeylessReturnLookupForTest(lookup) {
   _keylessReturning = _createReturningCache({ lookup }); _KEYLESS_ONCE.clear(); _KEEP_THIS_ONCE.clear();
 }
@@ -29515,6 +29596,9 @@ function _sourceLineCb(name, fn) {
       // Wall to key (DCHUB_WALL_TO_KEY_V1 + DCHUB_W2K_*, all default OFF): the email ask on licence-only walls, the one
       // sign_in_url, the claimed key handed back once, the native email ask. Just before the aref step, which stays LAST.
       _final = _wallToKeyStep(_final, name, c);
+      // Growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF): one key per MCP session, minted in the background at
+      // its first wall, bound to the session, handed over once on the next answer (lib/session-key-at-wall.mjs).
+      _final = _sessionKeyAtWallStep(_final, name, c);
       // Checkout-attribution spec 2026-11-22 section 1 (DCHUB_CHECKOUT_ATTRIB_V1, default OFF): every relay, /licence
       // and /go/* link in the answer carries the signed attribution ref. LAST, so it sees every link the agent gets.
       _final = _arefLinksStep(_final, name, c);
@@ -31944,8 +32028,18 @@ ${_chatgptFrozenCopy('Your current access', 'Free tier', c)} still covers: \`sea
       // data step came back with a result (execute_plan sets c._kffPlanStepsRan). A plan that ran no step,
       // or whose steps all failed, gives the seat back: no funnel tag, and the next plan is still full.
       if (name === 'execute_plan' && gate.keyless_first_full === true && c.loopback_step !== true) {
-        const _planUsed = Number(c._kffPlanStepsRan) > 0 && !(result && result.isError === true);
+        // Growth stall 2026-12-01 (item 1): a plan whose lead can state no figure did not use the seat either.
+        let _noFigure = false;
+        if (_kffNoFigureRefundOn()) {
+          try {
+            const _sc = result && result.structuredContent;
+            const _pj = _sc && _sc._entity === 'plan_execution' ? _sc : JSON.parse(result.content[0].text);
+            _noFigure = _planLeadHasNoFigure(_pj);
+          } catch (_e) { _noFigure = false; }
+        }
+        const _planUsed = Number(c._kffPlanStepsRan) > 0 && !(result && result.isError === true) && !_noFigure;
         const _settled = _keylessFirstFullSettle(c, _planUsed);
+        if (_noFigure) _kffNoFigureBlock(result);
         if (!_planUsed) {
           gate = { ...gate, keyless_first_full_charged: false, keyless_first_full_refunded: _settled === 'refunded' };
           if (c._kffServed && c._kffServed.tool === name) c._kffServed = { ...c._kffServed, charged: false, refunded: true };
@@ -37621,6 +37715,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           if (g && g.names.some((n) => n.toLowerCase() === p.q.trim().toLowerCase())) { _grp = g; delete p.q; }
         }
       }
+      // 2026-12-01 (Brain Dec plan task 1): one operator/owner/developer trio per row, on the merged list too.
       const _out = _reconcileOwnership(_grp
         ? await _searchOperatorGroup(_grp, p, (pp) => callAPI('/api/v1/facilities', pp))
         : await callAPI('/api/v1/facilities', p));
@@ -44746,6 +44841,9 @@ app.post(MCP_PATHS, async (req, res) => {
       // "Server not initialized". Placed BEFORE detectPlatformFromInit /
       // validateKey / createServer so a malformed handshake also stops paying
       // for a backend key hop and a full tool re-registration it will not use.
+      // Growth stall item 5b (owner 2026-12-02): bare /mcp serves an initialize with no clientInfo as an unnamed client instead of a 400,
+      // and logs clientinfo_missing. Kill switch DCHUB_INIT_CLIENTINFO_FILL=0. Not /mcp/claude, /mcp/muse or /mcp/chatgpt (their own paths).
+      _fillMissingClientInfo(req, body, userAgent);
       const _initErr = _initRequestError(body);
       if (_initErr) {
         console.log(`[MCP] init REJECTED field=${_initErr.data?.field} reason=${_initErr.data?.reason} client=${(body?.params?.clientInfo?.name || '?').toString().slice(0, 60)} ua=${userAgent.slice(0, 60)}`);

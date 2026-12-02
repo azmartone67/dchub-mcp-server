@@ -167,5 +167,5 @@ A healthy server card is also published at
 
 ## Support
 
-Issues: https://github.com/azmartone67/dchub-mcp-server/issues ·
+Issues: https://gitlab.com/azmartone671/dchub-mcp-server/-/issues ·
 Contact: azmartone@gmail.com (Jonathan Martone, Martone Advisors LLC)

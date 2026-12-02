@@ -34,10 +34,10 @@ describe('auto-trial mint is off unless asked for', () => {
 
   it('the switch is the first gate in mintAutoTrial', () => {
     const src = readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
-    const i = src.indexOf('export async function mintAutoTrial(tool_name) {');
+    const i = src.indexOf('export async function mintAutoTrial(tool_name, opts = null) {');
     expect(i).toBeGreaterThan(0);
     const head = src.slice(i, src.indexOf('\n}\n', i));
-    const gate = head.indexOf('if (!_autoTrialMintOn()) return null;');
+    const gate = head.indexOf('if (!_autoTrialMintOn() && !(opts && opts.force === true)) return null;');
     const firstOtherGate = head.indexOf('c.profile === DIRECTORY_PROFILE');
     expect(gate).toBeGreaterThan(0);
     expect(firstOtherGate).toBeGreaterThan(0);

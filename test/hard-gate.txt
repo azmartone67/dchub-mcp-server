@@ -481,6 +481,7 @@ test/keyless-wall-grok-audit.test.mjs
 test/keyless-wall-lib.test.mjs
 test/kff-energy-back-1130.test.mjs
 test/kff-grid-data-backend-gate-1119.test.mjs
+test/kff-no-figure-refund-1201.test.mjs
 test/kff-plan-full-depth-real-loopback.test.mjs
 test/kff-plan-preview-says-what-was-held-back.test.mjs
 test/kff-plan-reason-and-held-back-1120.test.mjs
@@ -808,6 +809,7 @@ test/registry-description-render.test.mjs
 test/registry-discover-relevance.test.mjs
 test/registry-discover-scaffold.test.mjs
 test/registry-name-single-source.test.mjs
+test/registry-path-lean-1202.test.mjs
 test/registry-publish-ref-gated.test.mjs
 test/registry-reflex-honesty.test.mjs
 test/registry-refresh-gate.test.mjs
@@ -854,6 +856,7 @@ test/serc-charlotte-1124.test.mjs
 test/server-json-npm-package.test.mjs
 test/server-json-route.test.mjs
 test/session-init-event.test.mjs
+test/session-key-at-wall-1201.test.mjs
 test/session-list-event.test.mjs
 test/session-release-covers-every-map.test.mjs
 test/sessionless-bind-email-unlock-e2e.test.mjs
@@ -975,6 +978,7 @@ test/wall-gaps-rank-facilities-1122.test.mjs
 test/wall-identity-v2.test.mjs
 test/wall-key-line-first-1130.test.mjs
 test/wall-key-line.test.mjs
+test/wall-lead-key-tools-1201.test.mjs
 test/wall-link-every-wall.test.mjs
 test/wall-no-required-plan-all-tools.test.mjs
 test/wall-no-required-plan-compare-composite.test.mjs

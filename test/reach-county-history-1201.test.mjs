@@ -205,7 +205,10 @@ describe('execute_plan on a stub backend', () => {
     const ms = Date.now() - t0;
     const o = sc(r);
     expect(o.intent_class).toBe('grid_history');
-    expect(o.intent_answer.headline).toMatch(/^PJM total demand by day, 2026-11-02 to 2026-12-01 \(30 rows\): newest 2026-11-30 82,900 MWh; the older rows and the min-max range over the window are withheld at this access level \(EIA-930, as of 2026-11-30\)\./);
+    // The server reads the real clock, so the window moves daily; gridHistoryArgs is pinned against NOW above.
+    const win = gridHistoryArgs(HISTORY_ASKS[0], new Date());
+    expect(o.intent_answer.headline.startsWith(`PJM total demand by day, ${win.start} to ${win.end} (30 rows): `)).toBe(true);
+    expect(o.intent_answer.headline).toMatch(/^PJM total demand by day, \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2} \(30 rows\): newest 2026-11-30 82,900 MWh; the older rows and the min-max range over the window are withheld at this access level \(EIA-930, as of 2026-11-30\)\./);
     expect(lead(r)).toMatch(/PJM total demand by day/);
     expect(lead(r)).not.toMatch(/no figure in them could be summarised/);
     expect(o.executed.map((e) => e.tool)).not.toContain('discover_tools');
