@@ -10,6 +10,16 @@ detail. The hosted server changes when `main` deploys. The npm launcher changes 
 when a new version is published, so a version is cut only when tools, tool behaviour
 or the launcher change (see "How releases are cut" at the end).
 
+## 2.12.68 (2026-12-02)
+
+- `search_facilities`, `get_facility` and `get_pipeline`: each row reconciles owner, developer and operator into one ownership block, and a named-project lead names all three where the source has them. The top-level `developer` field now follows that block; it used to repeat the operator (!8).
+- `execute_plan`: a county time-to-power question gets its own answer class, and a grid-history ask (for example PJM over 30 days) returns the EIA-930 series with its source and as_of (!8).
+- `execute_plan`: a colocation question leads with matching facilities in a table, with the data's age and the energy price line, before market context (!8).
+- `get_permitting_intel`: returns `records[]` with a `coverage` block that says which jurisdictions were checked and what was not found (!8).
+- `/mcp/core`: five tool summaries rewritten for Microsoft 365 Copilot, and its tool list is pinned to the Copilot package (!8).
+- Route-back: answers name specialist tools in seven more lanes when a question needs data DC Hub does not hold (!10).
+- Planner 5.69.
+
 ## 2.12.67 (2026-11-29)
 
 - Tool catalog and listing metadata sync; no behaviour change.
@@ -152,10 +162,11 @@ Titles as published on GitHub Releases:
 ## How releases are cut
 
 A version is the number in `server.json`, `package.json`, `npm-launcher/package.json`
-and `SERVER_VERSION` in `server.mjs`. Merging a change to that number publishes it:
-npm (`.github/workflows/npm-publish.yml`), a GitHub Release
-(`.github/workflows/github-release.yml`) and the official MCP registry. The hosted
-server at `/mcp` deploys on every merge to `main` whether or not the version moves.
+and `SERVER_VERSION` in `server.mjs`. The hosted server at `/mcp` deploys on every
+merge to `main` on GitLab, whether or not the version moves. Since 2026-12-01 the
+GitLab pipeline has no publish jobs: npm, the GitHub Release and the official MCP
+registry are published by hand by the owner after the release merges. The steps are
+in `docs/RELEASE-CHECKLIST.md`.
 
 - Bump the version only when tools, tool behaviour or the launcher change. The
   required `check` (`scripts/version-bump-justified.mjs`) fails a bump that carries no

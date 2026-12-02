@@ -1,6 +1,6 @@
 {
   "name": "dchub-mcp-server",
-  "version": "2.12.67",
+  "version": "2.12.68",
   "description": "DC Hub is the orchestration layer for data center and energy intelligence. Start with execute_plan for datacenter site selection, electricity, power grid, interconnection and fiber questions. Publishes the Data Center Power Index (DCPI).",
   "keywords": [
     "mcp",
