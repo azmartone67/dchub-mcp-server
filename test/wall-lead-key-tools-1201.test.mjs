@@ -17,6 +17,7 @@ const PROD_FLAGS = ['DCHUB_WALL_KEY_LINE_FIRST', 'DCHUB_WALL_COPY_V2', 'DCHUB_WA
 const PROD_VALUES = { DCHUB_ANON_DAILY_CAP: '30' };   // the stub's anon-usage count (999) is past it: the call walls
 const saved = {};
 
+let anonCount = 999;   // 999 = past the hard wall (10x the cap); a test sets 45 for the soft cap
 describe('change 3: the key line leads the busiest keyless walls', () => {
   let H, fence; const events = [];
   const ROWS = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: 'Row ' + i, market: 'dallas', capacity_mw: 100 + i, score: 50 + i }));
@@ -26,7 +27,7 @@ describe('change 3: the key line leads the busiest keyless walls', () => {
     fence = fenceNetwork();
     H = await startHarness({ env: { DCHUB_WALL_ISERROR: '0', DCHUB_PREVIEW_ISERROR: '0' }, extraRoutes: async (p, req, body) => {
       if (p === '/api/v1/mcp/funnel-event') { if (body && body.event === 'quota_wall_hit') events.push(body); return { ok: true }; }
-      if (p === '/api/v1/mcp/anon-usage') return { count: 999 };
+      if (p === '/api/v1/mcp/anon-usage') return { ok: true, count: anonCount };
       if (p === '/api/v1/mcp/anon-returning') return { ok: true, returning: false };   // never seen before
       if (p === '/api/v1/relay/short') return { ok: true, url: 'https://dchub.cloud/u/abcdef' };
       if (p.startsWith('/api/v1/mcp/') || p.startsWith('/api/v1/keys/') || p.startsWith('/api/v1/sources/')) return undefined;
@@ -37,7 +38,7 @@ describe('change 3: the key line leads the busiest keyless walls', () => {
     if (H) await H.stop(); if (fence) fence.restore();
     for (const k of [...PROD_FLAGS, ...Object.keys(PROD_VALUES)]) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
   });
-  afterEach(() => { delete process.env.DCHUB_WALL_LEAD_KEY_TOOLS; });
+  afterEach(() => { delete process.env.DCHUB_WALL_LEAD_KEY_TOOLS; anonCount = 999; });
   const _peer = net.Socket.prototype._getpeername; const PORTS = new Set();
   beforeAll(() => { net.Socket.prototype._getpeername = function () { const p = _peer.call(this); if (H && this.localPort === H.PORT && p && PORTS.has(p.port)) return { ...p, address: '203.0.113.9' }; return p; }; });
   afterAll(() => { net.Socket.prototype._getpeername = _peer; });
@@ -91,5 +92,32 @@ describe('change 3: the key line leads the busiest keyless walls', () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(prose).toMatch(/`subscribe_digest`/);
     expect(prose).not.toMatch(new RegExp(RETURNING_KEY_LINE_RE.source));
+  });
+
+  // Live 2026-12-02: a real sessionless caller past 30 calls read the cap wall's own "Give your email" ask, never this line.
+  it.each(['search', 'search_facilities'])('%s at the daily soft cap, no session: the key line once, no second ask', async (name) => {
+    anonCount = 45;
+    const { prose, rows } = await call(name);
+    expect(rows.map((e) => [e.wall_status, e.email_ask])).toEqual([['anon_daily_cap', 'key_line']]);
+    const got = prose.match(new RegExp(RETURNING_KEY_LINE_RE.source, 'g')) || [];
+    expect(got, 'the key line, once').toHaveLength(1);
+    expect(prose).toContain('A keyed caller is not subject to this anonymous limit.');
+    expect(prose).not.toMatch(/Give your email to keep this answer|make ONE call|subscribe_digest/);
+    expect(prose.match(/Ask your (?:user|human)/g)).toHaveLength(1);
+    expect(NOTE_F_WORDS.test(prose.split('\n').find((l) => l.includes(KEY_KEEPS)))).toBe(false);
+    expect(rows[0].offers_shown).toContain('email_key');
+    expect(rows[0].offers_shown).not.toContain('digest');
+  });
+
+  it('CONTROL at the soft cap: get_pipeline, and search under the kill switch, do not read this line', async () => {
+    anonCount = 45;
+    const other = await call('get_pipeline');
+    expect(other.rows.length).toBeGreaterThan(0);
+    expect(other.prose).not.toMatch(new RegExp(RETURNING_KEY_LINE_RE.source));
+    process.env.DCHUB_WALL_LEAD_KEY_TOOLS = '0';
+    const off = await call('search');
+    expect(off.rows.map((e) => [e.wall_status, e.email_ask])).toEqual([['anon_daily_cap', 'line']]);
+    expect(off.prose).toMatch(/Ask your human for their email, then make ONE call/);
+    expect(off.prose).not.toMatch(new RegExp(RETURNING_KEY_LINE_RE.source));
   });
 });

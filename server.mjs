@@ -418,7 +418,7 @@ import * as _VF from './lib/wall-value-first.mjs';        // DCHUB_WALL_VALUE_FI
 const _headlineOf = _VF.headlineOf;
 import * as _LB from './lib/licence-block.mjs';           // DCHUB_LICENCE_BLOCK (default OFF)
 import { withheldFields as _withheldFields, withheldListFit as _withheldListFit, reconcilePreviewScope as _reconcilePreviewScope } from './lib/withheld-copy.mjs';
-import { KEY_LINE_RE as _KEY_LINE_RE } from './lib/wall-key-line.mjs';
+import { KEY_LINE_RE as _KEY_LINE_RE, RETURNING_KEY_LINE as _RETURNING_KEY_LINE } from './lib/wall-key-line.mjs';
 import { humanLinkOf as _humanLinkOf, withDepthTrialLine as _withDepthTrialLine, depthTrialEligible as _depthTrialEligible } from './lib/wall-depth-trial.mjs';
 import { wallEntitlements as _wallEntitlementsOf, wallOffers as _wallOffers } from './lib/wall-offers.mjs';
 import { planCapacityTeaserOnly as _planCapacityTeaserOnly } from './lib/plan-capacity-teaser.mjs';
@@ -1449,6 +1449,8 @@ export function _withheldLabelAllowed(c, env = process.env) {
   return !(c.profile === DIRECTORY_PROFILE || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE);
 }
 _setWithheldLabelGate(() => { try { return _withheldLabelAllowed(ctx.getStore()); } catch (_) { return false; } });
+const _SESSIONLESS_CAP_TAIL = ' A keyed caller is not subject to this anonymous limit. '
+  + 'If they prefer not to give an email, call `' + _CLAIM_TOOL + '` without one.';
 export function _sessionlessCapEmailAsk(c, name, { wide = false } = {}) {
   try {
     if (!_sessionlessEmailAskOn() || !_keylessEmailFirstOn() || !c || c.api_key || c.email || c.loopback_step) return '';
@@ -1457,8 +1459,7 @@ export function _sessionlessCapEmailAsk(c, name, { wide = false } = {}) {
     if (c.profile === DIRECTORY_PROFILE || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE) return '';
     // Daily habit (owner 2026-11-17, lib/daily-habit.mjs): ONE call to the claim tool with {email, market} mints the
     // key, binds the email and follows the call's market. No allowance wording.
-    return _dhClaimAgentText(c._wallMarket) + ' A keyed caller is not subject to this anonymous limit. '
-      + 'If they prefer not to give an email, call `' + _CLAIM_TOOL + '` without one.';
+    return _dhClaimAgentText(c._wallMarket) + _SESSIONLESS_CAP_TAIL;
   } catch (_) { return ''; }
 }
 // The keyless plan's one email ask (lib/plan-wall-sink.mjs): the same exclusions as the other email asks
@@ -6056,7 +6057,7 @@ export function _wallOfferFloorStep(result, name, c = getCtx()) {
     // The claim hand-off line asks for the email in prose and nothing marks it until _finishWallRow
     // (lib/offers-shown.mjs finalAskMark): read the mark the same way, so that ask counts here too.
     const shownOffers = _offersShown(out, c._emailAsk || _finalAskMark({ emailAsk: c._emailAsk, gap: c._askGap, result: out }));
-    const freeOfferShown = _hasFreeOffer(shownOffers);
+    const freeOfferShown = _hasFreeOffer(shownOffers) || !!c._capKeyLine;   // the sessionless cap wall already carries the key line
     // Ask once per tool per session (owner 2026-11-09): the free-key line went out on this tool earlier in the session,
     // so the same tool again reads the floor's one digest line only (test/ask-once-per-tool), never the key ask again.
     // F2 R2 (DCHUB_WALL_OFFER_FLOOR_V2, default off): the 3rd wall or more of this identity on this tool in 24h reads the
@@ -6070,7 +6071,7 @@ export function _wallOfferFloorStep(result, name, c = getCtx()) {
     // Behind DCHUB_WALL_KEY_LINE_FIRST (default OFF): off, the memo stands as before.
     const keyLineSent = !_keyLineEveryWallOn() && !repeatWall && _keyLineOncePerTool(c) && _askOnceHas(c.session_id, 'key_line', name);
     return _placeWallOffers(out, _wallOffers(ent, { tool: name, walled: true, depth: f.rawDepth, proOnly: f.proOnly,
-      link: _humanLinkOf(out), workosEnabled, freeOfferShown, shownOffers, keyAsked: _askedForEmailInProse(out) || keyLineSent,
+      link: _humanLinkOf(out), workosEnabled, freeOfferShown, shownOffers, keyAsked: _askedForEmailInProse(out) || keyLineSent || !!c._capKeyLine,
       returning: _leadKeyLineWall(c, ent, name) || _returningKeylessWall(c, ent) }), name, c);
   } catch (_) { return result; }
 }
@@ -32260,8 +32261,13 @@ ${_chatgptFrozenCopy('Your current access', 'Free tier', c)} still covers: \`sea
               // Its own prose block: the lean step keeps it (SESSIONLESS_EMAIL_ASK_LEAD) and shrinks _upgrade to
               // machine fields, so email_ask names the call there.
               trimmed._upgrade.email_ask = _dhClaimAsk(c._wallMarket);
-              _markEmailAsk(c, 'line');
-              return { content: [{ type: 'text', text: JSON.stringify(trimmed) }, { type: 'text', text: _askS }],
+              // Growth stall item 3: on the LEAD_KEY_TOOLS the cap wall says what a key keeps, like their other walls;
+              // c._capKeyLine keeps the floor step from adding it a second time. Kill switch DCHUB_WALL_LEAD_KEY_TOOLS=0.
+              const _keyLineS = _leadKeyLineWall(c, null, name);
+              c._capKeyLine = _keyLineS;
+              _markEmailAsk(c, _keyLineS ? 'key_line' : 'line');
+              return { content: [{ type: 'text', text: JSON.stringify(trimmed) },
+                                 { type: 'text', text: _keyLineS ? _RETURNING_KEY_LINE + _SESSIONLESS_CAP_TAIL : _askS }],
                        structuredContent: trimmed };
             }
             // 2026-07-24 growthfix: mirror the payload into structuredContent.
