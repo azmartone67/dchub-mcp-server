@@ -9,6 +9,7 @@ import http from 'node:http';
 import { startHarness, fenceNetwork } from './helpers/claude-directory-harness.mjs';
 import * as PC from '../lib/paywall-contract.mjs';
 import * as VF from '../lib/wall-value-first.mjs';
+import { capToolResultText } from '../lib/grok-profile.mjs';
 import { WALL_COPY_VERSION } from '../lib/wall-user-line.mjs';
 
 process.env.DCHUB_KEYLESS_FIRST_FULL = '0';   // the gated preview, not the keyless first full answer
@@ -157,5 +158,24 @@ describe('a grid answer leads with its own dated demand', () => {
     expect(VF.headlineOf({ iso: 'PJM', demand_mw: 100058 })).toBe(null);
     expect(VF.headlineOf({ iso: 'PJM', demand_mw: null, demand_period: '2026-12-02T16' })).toBe(null);
     expect(VF.headlineOf({ demand_mw: 5, demand_period: '2026-12-02T16' })).toBe(null);
+  });
+});
+
+describe('Grok size cap keeps the dated figure on top', () => {
+  const VALUE = 'PJM demand 94,901 MW (DC Hub, as of 2026-12-02).\nWithheld here: DCPI sub-scores.\nSee the full answer: https://dchub.cloud/u/abcdef';
+  const HUMAN = '\u2192 **For your human:** Your AI assistant got a preview of get_grid_intelligence from DC Hub: https://dchub.cloud/u/abcdef';
+  const DATA = JSON.stringify({ iso: 'PJM', rows: Array.from({ length: 400 }, (_, i) => ({ id: i, name: 'row number ' + i })) });
+  const cap = (first) => capToolResultText({ content: [first, DATA, HUMAN].map((t) => ({ type: 'text', text: t })), structuredContent: { iso: 'PJM' } },
+    { tool: 'get_grid_intelligence', max: 12000 });
+  it('the value line first, the relay line and the cap note after it', () => {
+    const t = cap(VALUE).content.map((b) => b.text);
+    expect(DATA.length).toBeGreaterThan(12000);          // over the cap, so the reorder really runs
+    expect(t[0]).toBe(VALUE);
+    expect(t.slice(1).join('\n')).toMatch(/For your human/);
+    expect(t.filter((x) => x.startsWith('PJM demand'))).toHaveLength(1);
+  });
+  it('a block with no dated figure is not a lead: the relay line keeps its place near the top', () => {
+    const t = cap('Withheld here: DCPI sub-scores.\nSee the full answer: https://dchub.cloud/u/abcdef').content.map((b) => b.text);
+    expect(t[0]).toMatch(/For your human/);
   });
 });
