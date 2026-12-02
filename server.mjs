@@ -202,7 +202,7 @@ import * as _PR from './lib/plan-report.mjs';
 // capped result text, and /mcp/grok/oauth, its opt-in OAuth variant.
 import { SLIM_PACK_NAME, SLIM_TOOLS, slimForRequest as _slimForRequest, slimProfileToolsList as _slimProfileToolsList, slimInstructionsTail as _slimInstructionsTail, toolListLabel as _toolListLabel } from './lib/slim-profile.mjs';
 import { geminiSafeInputSchema as _geminiSafeInputSchema } from './lib/gemini-safe-schema.mjs';
-import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed, leanDefaultForPlatform as _leanDefaultForPlatform } from './lib/light-profile.mjs';
+import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed, leanDefaultForPlatform as _leanDefaultForPlatform, registryLeanPath as _registryLeanPath } from './lib/light-profile.mjs';
 // A2 (owner course-correct 2026-11-21): DCHUB_LIGHT_LIST_INSTRUCTIONS_V2 (default OFF), a light-list handshake names only listed tools.
 import { cliStarterOn as _cliStarterOn, isCliStarterIdentity as _isCliStarterIdentity, cliStarterOrder as _cliStarterOrder, cliStarterInstructions as _cliStarterInstructions } from './lib/cli-starter.mjs';
 import { lightListInstructionsV2On as _lightListInstructionsV2On, lightListInstructions as _lightListInstructions, lightListTail as _lightListTail } from './lib/light-list-instructions.mjs';
@@ -4385,7 +4385,7 @@ export function _reportSessionInit(req, { sessionId = null, userAgent = '', clie
       via: getVia(), src: _ls ? _ls.src : null, qaMarker, selfPath: !!_pathSelfTag(req), platform, path: _normPath(req),
       source: _pathSource(req) });
     // Item 7 (DCHUB_SLIM_PROFILE_TEST): which tool list this session was served, so tool-call rates compare by list.
-    if (ev) { try { ev.tool_list = _toolListLabel(_pathPack(req), _normPath(req)); } catch (_) { ev.tool_list = null; } }
+    if (ev) { try { ev.tool_list = _toolListLabel(_pathPack(req), _normPath(req), MCP_SOURCE_PATHS.has(_normPath(req))); } catch (_) { ev.tool_list = null; } }
     _postSessionInitEvent(ev, { apiBase: API_BASE, internalKey: INTERNAL_KEY });
   } catch (_) { /* telemetry never touches a handshake */ }
 }
@@ -5341,8 +5341,9 @@ export function _leanForUnnamed(req) {
 // its UA or X-MCP-Client, and a session whose clientInfo name another replica holds. Flag checks first (cheap).
 export function _leanForPlatform(req) {
   try {
-    if (_normPath(req) !== '/mcp' || !_leanListDefaultOn() || _wantsFullCatalog(req)) return false;
-    return _leanDefaultForPlatform({ path: '/mcp', platform: _genericLightPlatform(req) });
+    const p = _normPath(req);
+    if ((p !== '/mcp' && !_registryLeanPath(p)) || !_leanListDefaultOn() || _wantsFullCatalog(req)) return false;
+    return _leanDefaultForPlatform({ path: p, platform: _genericLightPlatform(req) });
   } catch (_) { return false; }
 }
 // The platform the classifier gives this request's client: the initialize's clientInfo.name, else a recalled session
