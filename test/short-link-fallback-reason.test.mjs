@@ -44,6 +44,55 @@ beforeEach(() => {
 let n = 0;
 const relay = () => relayFor(1791700000 + (++n));
 
+describe('the test-only budget stretch (2026-12-02) never reaches production', () => {
+  const STALL = (url, init) => new Promise((_, reject) => {
+    init.signal.addEventListener('abort', () => reject(init.signal.reason));
+  });
+  const withEnv = async (vars, fn) => {
+    const prev = Object.fromEntries(Object.keys(vars).map((k) => [k, process.env[k]]));
+    for (const [k, v] of Object.entries(vars)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    try { return await fn(); } finally {
+      for (const [k, v] of Object.entries(prev)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    }
+  };
+
+  it('the setup file stretches both budgets for every test file', () => {
+    expect(process.env.DCHUB_TEST_SHORT_LINK_TIMEOUT_MS).toBe('20000');
+    expect(S._shortLinkBudgetMs(1000)).toBe(20000);
+    expect(S._shortLinkBudgetMs(1500)).toBe(20000);
+  });
+
+  it('without VITEST (production) the stretch is ignored: 1000 and 1500 exactly', async () => {
+    await withEnv({ VITEST: undefined, DCHUB_TEST_SHORT_LINK_TIMEOUT_MS: '20000' }, async () => {
+      expect(S._shortLinkBudgetMs(1000)).toBe(1000);
+      expect(S._shortLinkBudgetMs(1500)).toBe(1500);
+      // And through the real mint: a stalled backend is still cut at ~1 s, not 20 s.
+      const t0 = Date.now();
+      const u = relay();
+      expect(await S._shortRelayPageLink(u, 'analyze_site', STALL)).toBe(u);
+      expect(Date.now() - t0).toBeLessThan(5000);
+    });
+  });
+
+  it('junk or non-positive values fall back to the production budget', () => {
+    for (const v of ['', '0', '-5', 'abc', '1.5']) {
+      process.env.DCHUB_TEST_SHORT_LINK_TIMEOUT_MS = v;
+      expect(S._shortLinkBudgetMs(1000), v).toBe(1000);
+    }
+    process.env.DCHUB_TEST_SHORT_LINK_TIMEOUT_MS = '20000';
+  });
+
+  it('under VITEST the mint really uses the stretched value (a short stretch cuts a stall early)', async () => {
+    await withEnv({ DCHUB_TEST_SHORT_LINK_TIMEOUT_MS: '150' }, async () => {
+      const t0 = Date.now();
+      const u = relay();
+      expect(await S._shortRelayPageLink(u, 'analyze_site', STALL)).toBe(u);
+      expect(S._shortLinkStats().fallback).toEqual({ timeout: 1 });
+      expect(Date.now() - t0).toBeLessThan(900);
+    });
+  });
+});
+
 describe('the failing conditions, reproduced', () => {
   it('a backend that stalls past the budget: long link, reason=timeout, and the budget is enforced', async () => {
     // The production condition: proxy logs show 499 "client has closed the request" at ~1000 ms.
@@ -51,8 +100,13 @@ describe('the failing conditions, reproduced', () => {
       init.signal.addEventListener('abort', () => reject(init.signal.reason));
     });
     const u = relay();
+    // The real 1 s budget: drop the test-only stretch (test/setup-short-link-budget.mjs) for this call.
+    const stretch = process.env.DCHUB_TEST_SHORT_LINK_TIMEOUT_MS;
+    delete process.env.DCHUB_TEST_SHORT_LINK_TIMEOUT_MS;
     const t0 = Date.now();
-    const out = await S._shortRelayPageLink(u, 'analyze_site', stall);
+    let out;
+    try { out = await S._shortRelayPageLink(u, 'analyze_site', stall); }
+    finally { if (stretch !== undefined) process.env.DCHUB_TEST_SHORT_LINK_TIMEOUT_MS = stretch; }
     const ms = Date.now() - t0;
     expect(out).toBe(u);
     expect(ms).toBeGreaterThanOrEqual(900);

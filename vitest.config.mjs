@@ -8,7 +8,7 @@ export default defineConfig({
     include: ["test/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
     // Live-prod suites (mcp, regression) sign their probes to dchub.cloud when
     // WEB_BOT_AUTH_PRIVATE_JWK is set; a no-op otherwise.
-    setupFiles: ["./lib/web-bot-auth-preload.mjs"],
+    setupFiles: ["./lib/web-bot-auth-preload.mjs", "./test/setup-short-link-budget.mjs"],
     // ★2026-09-04 — the 5s default is not a timeout, it is a load meter.
     // 158 files run in parallel across 14 workers and several of them import
     // server.mjs (19k lines) more than once per test via vi.resetModules(), at
