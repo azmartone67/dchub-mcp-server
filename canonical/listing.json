@@ -1,6 +1,6 @@
 {
   "_comment": "Committed snapshot of GET https://dchub.cloud/api/v1/canon/listing (dchub-backend routes/canon_v1.py). Written by scripts/refresh-listing.mjs; the sync check reads this file offline. First live refresh 2026-10-09 (seed was Grok refresh-oct9 listing-copy.md; values were identical).",
-  "as_of": "2026-11-29T13:42:42Z",
+  "as_of": "2026-12-02T19:21:27Z",
   "auth": "None required to start (previews); get_api_key returns a key in one call; OAuth 2.0 supported",
   "canon_version": "1.0.0",
   "capacity_blurb": "Capacity Source by DC Hub: operators and brokers list available data-center capacity (a fee applies only if a deal closes); buyers and AI agents source it by size (kW or MW) and location with the source_capacity MCP tool or at https://dchub.cloud/listings. Contacts are shared only if the provider accepts.",
@@ -21,9 +21,9 @@
   "copy_source": {
     "path": "canonical/listing-copy.json",
     "repo": "azmartone67/dchub-mcp-server",
-    "sha256": "dcf1dc76cab7b855bfca4e27d0e6eb1b6598d2518df4869459b52c14a1846768"
+    "sha256": "48ca9f9d857ee6a7b4c448a23f930dd81353f66bbd266d30fc0aa3bb8b8f802d"
   },
-  "copy_updated_at": "2026-11-28",
+  "copy_updated_at": "2026-11-29",
   "endpoint": "https://dchub.cloud/mcp",
   "glama_400": "The orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. Start with execute_plan for one dated, cited answer. The Data Center Power Index (DCPI) scores markets daily. Built to work alongside research, brokerage and publishing platforms. Connect: https://dchub.cloud/mcp · https://dchub.cloud/connect. Source: DC Hub (dchub.cloud), as of.",
   "license": "CC-BY-4.0",
