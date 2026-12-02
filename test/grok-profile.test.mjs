@@ -232,6 +232,22 @@ describe('G2: capToolResultText on the live get_grid_scoreboard answer', () => {
     expect(body.truncation.rows_total.rows).toBe(300);
   });
 
+  it('an execute_plan lead stays content[0] too; the relay line follows it (growth stall 2026-12-01, live Dallas 5 MW)', () => {
+    const leadTxt = 'DC Hub answer for Dallas (market) | ERCOT (ISO): Tracked 7,302 MW | Generation queue 461.4 GW (as of 2026-10-31). Source: DC Hub (dchub.cloud), as of 2026-09-26.';
+    const human = '→ **For your human:** Your AI assistant got a preview of execute_plan from DC Hub: https://dchub.cloud/u/h2uemv';
+    const payload = { _entity: 'plan_execution', rows: Array.from({ length: 300 }, (_, i) => ({ i, pad: 'y'.repeat(100) })) };
+    const r = { content: [{ type: 'text', text: leadTxt }, { type: 'text', text: JSON.stringify(payload) }, { type: 'text', text: human }],
+      structuredContent: { _entity: 'plan_execution', ok: true } };
+    const out = cap(r);
+    expect(len(out)).toBeLessThanOrEqual(12000);
+    expect(out.content[0].text).toBe(leadTxt);
+    expect(out.content[1].text).toBe(human);
+    expect(out.content[2].text).toMatch(/over this connector's 12,000-character limit/);
+    // CONTROL: the same result that is not a plan answer keeps the relay line on top.
+    const other = cap({ ...r, structuredContent: { ok: true } });
+    expect(other.content[0].text).toBe(human);
+  });
+
   it('an answer-first lead stays content[0] (cite beside it); the human line and the note follow it (live 2026-11-30 Ohio)', () => {
     const leadTxt = "DC Hub's Data Center Power Index (DCPI) rates 63 of PJM's 64 markets AVOID and 1 CAUTION (2026-11-30). Typical time to power is about 50 months (ISO-level, filings-derived, not a promise for any site; 2026-11-29). Generation queue 373 GW (2026-11-29).";
     const cite = 'Source: DC Hub (dchub.cloud), as of 2026-11-30';

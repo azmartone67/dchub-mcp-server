@@ -16,6 +16,7 @@
 // tool runs again against the plain stub (the trial / Pro / Land & Power walls), and two plans run
 // whose steps wall. Each tool: sessionless twice, in one session three times (the ask-once memo).
 // CONTROL: DCHUB_WALL_OFFER_FLOOR=0 brings back walls with no offer, so the assertion can fail.
+import { LEAD_KEY_TOOLS } from '../lib/wall-key-line.mjs';
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import net from 'node:net';
 import http from 'node:http';
@@ -172,7 +173,9 @@ function offenders(name, calls) {
     for (const e of c.rows) {
       const offers = Array.isArray(e.offers_shown) ? e.offers_shown : [];
       if (!OFFER_ASKS.has(e.email_ask)) bad.push(`${name} ${c.where} row ${e.tool}/${e.wall_status}: email_ask ${e.email_ask || 'none'}`);
-      if (!offers.includes('email_unlock') && !offers.includes('digest')) bad.push(`${name} ${c.where} row ${e.tool}/${e.wall_status}: offers ${offers.join('+') || 'none'}`);
+      // Change 3 (2026-12-01): on the LEAD_KEY_TOOLS walls the one offer is the key line (email_key, ask key_line), no digest.
+      const leadKey = LEAD_KEY_TOOLS.has(e.tool) && e.email_ask === 'key_line' && offers.includes('email_key');
+      if (!leadKey && !offers.includes('email_unlock') && !offers.includes('digest')) bad.push(`${name} ${c.where} row ${e.tool}/${e.wall_status}: offers ${offers.join('+') || 'none'}`);
       // Owner 2026-11-11 ("Measure allowed only"): every wall here is one the floor is allowed on, plan step rows
       // included (they leave with the plan answer's standing), so the funnel counts it in the 95% target.
       if (e.offer_floor !== 'allowed') bad.push(`${name} ${c.where} row ${e.tool}/${e.wall_status}: offer_floor ${e.offer_floor || 'absent'}`);
