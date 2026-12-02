@@ -96,7 +96,8 @@ describe('Q-c: per-figure dates, not one stamp', () => {
 
   it('the DCPI verdict carries its own date', () => {
     expect(a.headline).toMatch(/DCPI\) for Phoenix: CAUTION, composite 43\.5\/100 \(as of 2026-11-17\)\./);
-    expect(a.headline).toContain('(2026 average, EIA, as of 2026-08-31)');
+    // December plan: the energy rate is evidence on a price ask, never the lead.
+    expect(a.evidence.join(' ')).toContain('(2026 average, EIA, as of 2026-08-31)');
   });
   it('the lead\'s Source line does not stamp the older step date over the dated figures', () => {
     const lead = planLeadText({ _entity: 'plan_execution', intent: 'x', executed: [], intent_answer: a,
