@@ -104,8 +104,9 @@ const LEAN_CLIENTS = [
   ['opencode', {}],
   ['github-copilot', { 'user-agent': 'node' }],
   ['vscode agent host', {}],
-  ['mcp-client', { 'user-agent': 'node' }],
 ];
+// Owner 2026-11-30 lean-off (shipped 2026-12-01): an unnamed client gets the full catalog unless DCHUB_LEAN_UNNAMED=1.
+const UNNAMED = ['mcp-client', { 'user-agent': 'node' }];
 // Cursor left this list 2026-11-30 (owner option B): it is a light host again, see cursor-lean-option-b-1130.test.mjs.
 const FULL_CLIENTS = [
   ['grok', { 'user-agent': 'grok-mcp/1.0' }],
@@ -127,7 +128,19 @@ describe('Decision E: the light list by default', () => {
     expect(G.leanListDefaultOn({ DCHUB_LEAN_LIST_DEFAULT: '1' })).toBe(true);
   });
 
-  it('opencode, GitHub Copilot (VS Code) and an unnamed client get the ten tools, execute_plan first, under 30 KB', async () => {
+  it('an unnamed client gets the full catalog by default; DCHUB_LEAN_UNNAMED=1 brings back its light list', async () => {
+    const full = await listAs(...UNNAMED);
+    expect(full.names.length, 'full catalog').toBeGreaterThan(40);
+    expect(full.names).toContain('search');
+    process.env.DCHUB_LEAN_UNNAMED = '1';
+    try {
+      const lean = await listAs(...UNNAMED);
+      expect(lean.names).toEqual(TEN);
+      expect(lean.bytes).toBeLessThanOrEqual(30000);
+    } finally { delete process.env.DCHUB_LEAN_UNNAMED; }
+  });
+
+  it('opencode and GitHub Copilot (VS Code) get the ten tools, execute_plan first, under 30 KB', async () => {
     for (const [name, h] of LEAN_CLIENTS) {
       const { names, bytes } = await listAs(name, h);
       expect(names, name).toEqual(TEN);
@@ -175,8 +188,10 @@ describe('Decision E: the light list by default', () => {
   });
 
   it('while the item-8 test is on, its arms decide for unnamed clients (no unnamed caller is forced lean)', () => {
-    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', env: ON })).toBe(true);
-    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', env: {} }), 'default off').toBe(false);
+    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', env: ON }), 'lean-off 2026-12-01').toBe(false);
+    const UN = { ...ON, DCHUB_LEAN_UNNAMED: '1' };
+    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', env: UN })).toBe(true);
+    expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', env: { DCHUB_LEAN_UNNAMED: '1' } }), 'default off').toBe(false);
     expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: true, userAgent: 'node', genericTestOn: true, env: ON })).toBe(false);
     expect(G.leanDefaultForUnnamed({ path: '/mcp/claude', unnamed: true, userAgent: 'node', env: ON })).toBe(false);
     expect(G.leanDefaultForUnnamed({ path: '/mcp', unnamed: false, userAgent: 'node', env: ON })).toBe(false);

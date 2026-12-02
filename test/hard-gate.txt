@@ -480,6 +480,7 @@ test/keyless-wall-grok-audit.test.mjs
 test/keyless-wall-lib.test.mjs
 test/kff-energy-back-1130.test.mjs
 test/kff-grid-data-backend-gate-1119.test.mjs
+test/kff-no-figure-refund-1201.test.mjs
 test/kff-plan-full-depth-real-loopback.test.mjs
 test/kff-plan-preview-says-what-was-held-back.test.mjs
 test/kff-plan-reason-and-held-back-1120.test.mjs
@@ -968,6 +969,7 @@ test/wall-gaps-rank-facilities-1122.test.mjs
 test/wall-identity-v2.test.mjs
 test/wall-key-line-first-1130.test.mjs
 test/wall-key-line.test.mjs
+test/wall-lead-key-tools-1201.test.mjs
 test/wall-link-every-wall.test.mjs
 test/wall-no-required-plan-all-tools.test.mjs
 test/wall-no-required-plan-compare-composite.test.mjs
