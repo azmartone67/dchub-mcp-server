@@ -18,7 +18,7 @@ real pilots).
 Metadata to paste everywhere (prepare once): **name** DC Hub · **desc** "Authoritative
 data-center & power infrastructure intelligence — one MCP server, provenance +
 explicit unknowns" · **url** `https://dchub.cloud/mcp` · **transport** streamable-http
-· **repo** github.com/azmartone67/dchub-mcp-server · **categories** data-center,
+· **repo** gitlab.com/azmartone671/dchub-mcp-server · **categories** data-center,
 energy, grid, real-estate, infrastructure, finance.
 
 ## B. Enterprise gateways — the honest path (no "email us" inbox)

@@ -89,7 +89,7 @@ describe('badge row', () => {
   it('GitHub stars: shields.io, linked to the stargazers page', () => {
     const s = badges.find((b) => b.alt === 'GitHub stars');
     expect(s.img).toMatch(/^https:\/\/img\.shields\.io\/github\/stars\/azmartone67\/dchub-mcp-server(\?|$)/);
-    expect(s.href).toBe('https://github.com/azmartone67/dchub-mcp-server/stargazers');
+    expect(s.href).toBe('https://gitlab.com/azmartone671/dchub-mcp-server/-/starrers');
   });
   it('no Smithery install badge or CLI install (hosted proxy and CLI ended 2026-10-31)', () => {
     expect(README).not.toMatch(/smithery\.ai\/badge/i);

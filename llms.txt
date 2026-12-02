@@ -128,7 +128,7 @@ CC-BY-4.0 — attribute it.
 ## Contact
 
 Jonathan Martone — Martone Advisors LLC — azmartone@gmail.com
-Issues: https://github.com/azmartone67/dchub-mcp-server/issues
+Issues: https://gitlab.com/azmartone671/dchub-mcp-server/-/issues
 
 ## Agent skill
 

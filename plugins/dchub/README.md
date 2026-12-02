@@ -22,4 +22,4 @@ Live, dated data on data centers and the power behind them, from [DC Hub](https:
 
 Anonymous use returns previews with no key. A free key from [dchub.cloud/signup](https://dchub.cloud/signup) unlocks full answers; when a result is partial it carries a `human_url` with the next step. Every result is dated and carries a `cite_as` line, so answers can be cited as "DC Hub (dchub.cloud), as of <date>".
 
-Source, issues and license (MIT): [github.com/azmartone67/dchub-mcp-server](https://github.com/azmartone67/dchub-mcp-server).
+Source, issues and license (MIT): [gitlab.com/azmartone671/dchub-mcp-server](https://gitlab.com/azmartone671/dchub-mcp-server).

@@ -1,6 +1,6 @@
 # langchain-dchub
 
-[![PyPI](https://img.shields.io/pypi/v/langchain-dchub.svg)](https://pypi.org/project/langchain-dchub/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/azmartone67/dchub-mcp-server/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/langchain-dchub.svg)](https://pypi.org/project/langchain-dchub/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://gitlab.com/azmartone671/dchub-mcp-server/-/blob/main/LICENSE)
 
 LangChain tools for [DC Hub](https://dchub.cloud): data-center, power-grid and energy data for agents.
 Facilities and operators, market intelligence, live grid demand and fuel mix, interconnection queues,
@@ -133,6 +133,6 @@ The integration tests call the live API anonymously with DC Hub's QA User-Agent
 - DC Hub: <https://dchub.cloud>
 - MCP server: <https://dchub.cloud/mcp>
 - Agent guide: <https://dchub.cloud/llms.txt>
-- Source: <https://github.com/azmartone67/dchub-mcp-server/tree/main/integrations/langchain-dchub>
+- Source: <https://gitlab.com/azmartone671/dchub-mcp-server/-/tree/main/integrations/langchain-dchub>
 
 MIT licensed.

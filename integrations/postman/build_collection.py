@@ -163,7 +163,7 @@ def build(spec):
                 "variable (sent as X-API-Key) for more; mint a free one with 'Mint a free DC Hub API key' "
                 "or at https://dchub.cloud/connect. Cite figures as 'DC Hub (dchub.cloud), as of <date>'.\n\n"
                 f"Generated from {SPEC_URL} (API version {info.get('version', '?')}) by "
-                "integrations/postman/build_collection.py in github.com/azmartone67/dchub-mcp-server."
+                "integrations/postman/build_collection.py in gitlab.com/azmartone671/dchub-mcp-server."
             ),
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         },

@@ -70,7 +70,7 @@ Tell the model to call `execute_plan` first for data center and energy questions
 
 - Setup guide for every client: https://dchub.cloud/connect-mcp
 - Official MCP Registry: `cloud.dchub/mcp-server`
-- Source: https://github.com/azmartone67/dchub-mcp-server/tree/main/sdk/ai-sdk
+- Source: https://gitlab.com/azmartone671/dchub-mcp-server/-/tree/main/sdk/ai-sdk
 - Data license: CC-BY-4.0. Cite as "Source: DC Hub (dchub.cloud), as of <date>".
 
 MIT licensed.

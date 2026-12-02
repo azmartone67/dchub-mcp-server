@@ -37,7 +37,7 @@
   "homepage": "https://dchub.cloud",
   "repository": {
     "type": "git",
-    "url": "https://github.com/azmartone67/dchub-mcp-server"
+    "url": "https://gitlab.com/azmartone671/dchub-mcp-server"
   },
   "peerDependencies": {
     "@modelcontextprotocol/sdk": ">=1.20.0",

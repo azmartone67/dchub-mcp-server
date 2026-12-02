@@ -19,7 +19,7 @@ and site selection data. Nothing runs locally.
 ## Install
 
 - In Kiro: Powers panel → **Add Custom Power** → **Import power from GitHub**, and
-  enter `https://github.com/azmartone67/dchub-mcp-server/tree/main/kiro-power`.
+  enter `https://gitlab.com/azmartone671/dchub-mcp-server/-/tree/main/kiro-power`.
 - From a local clone: Powers panel → **Add Custom Power** → **Import power from a
   folder**, and select this `kiro-power` directory.
 
@@ -48,7 +48,7 @@ https://dchub.cloud/privacy
 
 - Email: jonathan@dchub.cloud
 - Support page: https://dchub.cloud/support
-- Issues: https://github.com/azmartone67/dchub-mcp-server/issues
+- Issues: https://gitlab.com/azmartone671/dchub-mcp-server/-/issues
 
 ## License
 

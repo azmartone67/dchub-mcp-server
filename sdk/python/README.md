@@ -1,6 +1,6 @@
 # dchub — Python SDK for DC Hub
 
-[![PyPI](https://img.shields.io/pypi/v/dchub.svg)](https://pypi.org/project/dchub/) [![Python](https://img.shields.io/pypi/pyversions/dchub.svg)](https://pypi.org/project/dchub/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/azmartone67/dchub-mcp-server/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/dchub.svg)](https://pypi.org/project/dchub/) [![Python](https://img.shields.io/pypi/pyversions/dchub.svg)](https://pypi.org/project/dchub/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://gitlab.com/azmartone671/dchub-mcp-server/-/blob/main/LICENSE)
 
 Live data-center and energy intelligence for AI agents. [DC Hub](https://dchub.cloud) adds live,
 dated figures that complement broker research, market-data providers and trade publications: facilities, markets (Data Center Power Index / DCPI),
@@ -103,7 +103,7 @@ defs = dchub_tool_definitions(via="acme-energy")   # 5 starter tools; tools="all
 Descriptions are prefixed "From DC Hub (dchub.cloud):" and results pass through unchanged
 (`cite_as`, `as_of`, `human_url` intact). `via` names your server in DC Hub's per-partner
 counts: <https://dchub.cloud/mcp/builders>. Node version and the rules that come with the
-data: [sdk/COMPOSE.md](https://github.com/azmartone67/dchub-mcp-server/blob/main/sdk/COMPOSE.md).
+data: [sdk/COMPOSE.md](https://gitlab.com/azmartone671/dchub-mcp-server/-/blob/main/sdk/COMPOSE.md).
 
 ## LangChain
 

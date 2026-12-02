@@ -1,6 +1,6 @@
 # DC Hub for Dify
 
-**Author:** dchub · **Version:** 0.0.1 · **Type:** tool · **Source:** https://github.com/azmartone67/dchub-mcp-server/tree/main/integrations/dify-plugin
+**Author:** dchub · **Version:** 0.0.1 · **Type:** tool · **Source:** https://gitlab.com/azmartone671/dchub-mcp-server/-/tree/main/integrations/dify-plugin
 
 DC Hub is the orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. This plugin lets Dify agents, chatflows and workflows answer site-selection and power questions with dated, citable data: the Data Center Power Index (DCPI), grid conditions, interconnection queues, fiber, facilities and site context.
 
