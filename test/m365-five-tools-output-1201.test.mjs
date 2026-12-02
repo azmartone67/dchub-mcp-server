@@ -72,6 +72,16 @@ describe('M365 five tools: the summary carries what the result says', () => {
     expect(env.summary).toContain('first listed "Chandler, AZ, PHX1-PHX8" (CyrusOne), "Aligned Energy Data Center" (Phoenix), "Phoenix, AZ" (Flexential).');
   });
 
+  it('find_sites (areas) describes the first area from the fields its row carries', async () => {
+    const row = { lat: 32.1, lon: -102.4, anchor: { type: 'substation', kv_band: '345-499 kV' }, fiber_distance_km: 0.49, gas_distance_km: 6.46, market: { market: 'Midland\u2013Odessa' } };
+    const env = await run('find_sites', { state: 'TX', capacity_mw: 200 }, { anchors_considered: 10, candidates: [row] });
+    expect(env.summary).toContain('Search areas in TX: first area near 32.1,-102.4 (345-499 kV substation, fiber route 0.49 km, gas 6.46 km, nearest scored market Midland-Odessa); areas shown 1');
+    const bare = await run('find_sites', { state: 'TX' }, { anchors_considered: 10, candidates: [{ lat: 32.1, lon: -102.4, gas_distance_km: null, market: null }] });
+    expect(bare.summary).toContain('first area near 32.1,-102.4; areas shown 1');
+    const none = await run('find_sites', { state: 'TX' }, { anchors_considered: 0, candidates: [] });
+    expect(none.summary).not.toMatch(/first area|undefined|null/);
+  });
+
   it('the withheld list names no internal marker and no row list', () => {
     const s = C.composeSummary({ tool: 't', lead: 'Lead', level: 'preview', withheld_fields: ['_locked_fields', 'anchor.name', 'data'], withheld_rows: { data: 5 } });
     expect(s).toContain('Withheld at this access level: anchor.name.');
