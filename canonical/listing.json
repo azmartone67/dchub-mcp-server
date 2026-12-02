@@ -33,7 +33,7 @@
   "price_line": null,
   "registry_name": "cloud.dchub/mcp-server",
   "short_description": "The orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity.",
-  "source_repo": "https://github.com/azmartone67/dchub-mcp-server",
+  "source_repo": "https://gitlab.com/azmartone671/dchub-mcp-server",
   "tagline": "The orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity.",
   "tight": "DC Hub is the orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. MCP: https://dchub.cloud/mcp",
   "tool_count": 99,

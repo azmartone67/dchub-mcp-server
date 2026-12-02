@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "DC Hub API and MCP",
-    "description": "Live, dated data on data centers and their power: facilities, markets (DCPI), grids, interconnection queues, energy prices, fiber, site risk and capacity for lease.\n\nNo key is needed to start: anonymous calls return previews. Set the `apiKey` collection variable (sent as X-API-Key) for more; mint a free one with 'Mint a free DC Hub API key' or at https://dchub.cloud/connect. Cite figures as 'DC Hub (dchub.cloud), as of <date>'.\n\nGenerated from https://dchub.cloud/openapi.json (API version 2.12.46) by integrations/postman/build_collection.py in github.com/azmartone67/dchub-mcp-server.",
+    "description": "Live, dated data on data centers and their power: facilities, markets (DCPI), grids, interconnection queues, energy prices, fiber, site risk and capacity for lease.\n\nNo key is needed to start: anonymous calls return previews. Set the `apiKey` collection variable (sent as X-API-Key) for more; mint a free one with 'Mint a free DC Hub API key' or at https://dchub.cloud/connect. Cite figures as 'DC Hub (dchub.cloud), as of <date>'.\n\nGenerated from https://dchub.cloud/openapi.json (API version 2.12.46) by integrations/postman/build_collection.py in gitlab.com/azmartone671/dchub-mcp-server.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

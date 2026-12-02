@@ -30,9 +30,9 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://dchub.cloud"
-Documentation = "https://github.com/azmartone67/dchub-mcp-server/tree/main/integrations/langchain-dchub#readme"
-Repository = "https://github.com/azmartone67/dchub-mcp-server/tree/main/integrations/langchain-dchub"
-Issues = "https://github.com/azmartone67/dchub-mcp-server/issues"
+Documentation = "https://gitlab.com/azmartone671/dchub-mcp-server/-/tree/main/integrations/langchain-dchub#readme"
+Repository = "https://gitlab.com/azmartone671/dchub-mcp-server/-/tree/main/integrations/langchain-dchub"
+Issues = "https://gitlab.com/azmartone671/dchub-mcp-server/-/issues"
 MCP = "https://dchub.cloud/mcp"
 
 [dependency-groups]

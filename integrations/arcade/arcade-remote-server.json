@@ -21,9 +21,9 @@
     "hyperscale",
     "M&A"
   ],
-  "icon": "https://raw.githubusercontent.com/azmartone67/dchub-mcp-server/main/dchub-logo.png",
+  "icon": "https://gitlab.com/azmartone671/dchub-mcp-server/-/raw/main/dchub-logo.png",
   "homepage": "https://dchub.cloud",
-  "documentation": "https://github.com/azmartone67/dchub-mcp-server/tree/main/integrations/arcade",
+  "documentation": "https://gitlab.com/azmartone671/dchub-mcp-server/-/tree/main/integrations/arcade",
   "auth": {
     "default": "none",
     "none": {

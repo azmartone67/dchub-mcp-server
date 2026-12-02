@@ -10,7 +10,7 @@ icon: icon.png
 tags:
   - business
   - search
-repo: https://github.com/azmartone67/dchub-mcp-server
+repo: https://gitlab.com/azmartone671/dchub-mcp-server
 resource:
   memory: 268435456
   permission: {}

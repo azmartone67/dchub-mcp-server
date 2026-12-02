@@ -14,7 +14,7 @@ DC Hub (dchub.cloud) is the orchestration layer for data center and energy quest
 MCP server: https://dchub.cloud/mcp  
 Start with execute_plan(intent="<the user's question>"): it picks and chains the right tools and returns one dated, cited answer.
 
-[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=dchub&config=%7B%22name%22%3A%20%22dchub%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//dchub.cloud/mcp%22%7D) [![Add to Cursor](https://img.shields.io/badge/Cursor-Add_MCP-black?logo=cursor)](https://cursor.com/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9) [![Glama score](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server) [![GitHub stars](https://img.shields.io/github/stars/azmartone67/dchub-mcp-server?style=flat&logo=github)](https://github.com/azmartone67/dchub-mcp-server/stargazers) [![npm](https://img.shields.io/npm/v/dchub-mcp-server?logo=npm)](https://www.npmjs.com/package/dchub-mcp-server) [![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-cloud.dchub%2Fmcp--server-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=cloud.dchub) [![HOL Plugins trust score](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddc-hub%252Fdchub%26metric%3Dtrust%26style%3Dflat)](https://hol.org/registry/plugins/dc-hub%2Fdchub?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=listed_link&utm_content=dc-hub%2Fdchub) [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=dchub&config=%7B%22url%22%3A%22https%3A%2F%2Fdchub.cloud%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D) [![Add to LM Studio](https://img.shields.io/badge/LM_Studio-Add_MCP-4B32C3)](https://lmstudio.ai/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=dchub&config=%7B%22name%22%3A%20%22dchub%22%2C%20%22type%22%3A%20%22http%22%2C%20%22url%22%3A%20%22https%3A//dchub.cloud/mcp%22%7D) [![Add to Cursor](https://img.shields.io/badge/Cursor-Add_MCP-black?logo=cursor)](https://cursor.com/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9) [![Glama score](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server) [![GitHub stars](https://img.shields.io/github/stars/azmartone67/dchub-mcp-server?style=flat&logo=github)](https://gitlab.com/azmartone671/dchub-mcp-server/-/starrers) [![npm](https://img.shields.io/npm/v/dchub-mcp-server?logo=npm)](https://www.npmjs.com/package/dchub-mcp-server) [![Official MCP Registry](https://img.shields.io/badge/MCP_Registry-cloud.dchub%2Fmcp--server-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=cloud.dchub) [![HOL Plugins trust score](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddc-hub%252Fdchub%26metric%3Dtrust%26style%3Dflat)](https://hol.org/registry/plugins/dc-hub%2Fdchub?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=listed_link&utm_content=dc-hub%2Fdchub) [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=dchub&config=%7B%22url%22%3A%22https%3A%2F%2Fdchub.cloud%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D) [![Add to LM Studio](https://img.shields.io/badge/LM_Studio-Add_MCP-4B32C3)](https://lmstudio.ai/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9)
 
 ## Start
 
@@ -341,7 +341,7 @@ Listed at [smithery.ai/servers/azmartone67/dchub](https://smithery.ai/servers/az
 Add DC Hub to Docker Desktop's MCP Toolkit from its catalog file:
 
 ```bash
-docker mcp catalog import https://raw.githubusercontent.com/azmartone67/dchub-mcp-server/main/integrations/docker/catalog.yaml
+docker mcp catalog import https://gitlab.com/azmartone671/dchub-mcp-server/-/raw/main/integrations/docker/catalog.yaml
 docker mcp server enable dchub
 ```
 
@@ -371,7 +371,7 @@ EIA hourly RTO data · OpenStreetMap substations, transmission lines and gas pip
 
 ## Open source
 
-This MCP server's transport layer is open source. The data + business logic lives at [dchub.cloud](https://dchub.cloud). Issues: [GitHub Issues](https://github.com/azmartone67/dchub-mcp-server/issues).
+This MCP server's transport layer is open source. The data + business logic lives at [dchub.cloud](https://dchub.cloud). Issues: [GitHub Issues](https://gitlab.com/azmartone671/dchub-mcp-server/-/issues).
 
 ## Complementary MCP servers
 

@@ -32,7 +32,7 @@ test = ["pytest>=7"]
 Homepage = "https://dchub.cloud"
 Playground = "https://dchub.cloud/playground"
 MCP = "https://dchub.cloud/mcp"
-Repository = "https://github.com/azmartone67/dchub-mcp-server"
+Repository = "https://gitlab.com/azmartone671/dchub-mcp-server"
 
 [tool.setuptools]
 packages = ["dchub"]
