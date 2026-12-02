@@ -857,6 +857,7 @@ test/server-json-npm-package.test.mjs
 test/server-json-route.test.mjs
 test/session-init-event.test.mjs
 test/session-key-at-wall-1201.test.mjs
+test/session-key-handover-replicas-1202.test.mjs
 test/session-list-event.test.mjs
 test/session-release-covers-every-map.test.mjs
 test/sessionless-bind-email-unlock-e2e.test.mjs

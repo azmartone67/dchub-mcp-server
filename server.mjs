@@ -15169,7 +15169,16 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
     const keyed = !!c.api_key && c.api_key !== m.skw_key;
     const what = _SKW.decide(m, { keyed, walled });
     sessionMeta.set(sid, m);
-    if (what === 'announce') return (c.api_key === m.skw_key) ? _SKW.withKeyHandedOver(result, m.skw_key, _appendBeforeFooter) : result;
+    if (what === 'announce') {
+      // 2026-12-02 (item 2 acceptance, 2 replicas): hand the key over on any call that runs on it OR on no key at all
+      // (a stateless call on the other replica carries no session key in ctx, and it is the same caller). Only a call
+      // that presents a DIFFERENT key keeps the hand-over for later; it used to spend it silently, so the key reached
+      // the caller 7 calls after the first wall instead of on the next one.
+      if (!c.api_key || c.api_key === m.skw_key) return _SKW.withKeyHandedOver(result, m.skw_key, _appendBeforeFooter);
+      m.skw_announced = false;
+      sessionMeta.set(sid, m);
+      return result;
+    }
     if (what !== 'mint') return result;
     Promise.resolve().then(() => mint(name, { force: true })).then((r) => {
       try {
