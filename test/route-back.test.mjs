@@ -114,7 +114,10 @@ describe('classifier: a small deterministic rule set over the intent text', () =
   });
 
   it('control: every need id has a rule and the rules are not all-matching', () => {
-    expect(NEED_RULES.map((r) => r.id).sort()).toEqual(['brokerage_deal_execution', 'colocation_procurement', 'lease_comps_research', 'news_editorial', 'research_reports']);
+    // the five original needs; the seven specialist lanes (owner 2026-12-01) are pinned in route-back-specialist-lanes-1201.test.mjs
+    expect(NEED_RULES.map((r) => r.id).sort()).toEqual(['brokerage_deal_execution', 'colocation_procurement', 'dark_fiber_broadband',
+      'energy_infrastructure_near_point', 'europe_cadastral_zoning', 'europe_grid_connection_power', 'historical_grid_queue_data',
+      'lease_comps_research', 'news_editorial', 'research_reports', 'site_hazard_depth', 'us_address_zoning_permits']);
     expect(classifyNeeds('x')).toEqual([]);
   });
 });

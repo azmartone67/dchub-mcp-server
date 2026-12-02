@@ -82,7 +82,7 @@ import { withKeylessHeldVerdicts as _withKeylessHeldVerdicts } from './lib/dcpi-
 import { buildRankedAnswer, attachRankedRelay } from './lib/ranked-answer.mjs';
 import * as _RTL from './lib/ranked-table-lead.mjs';   // Change 1 2026-11-28, kill DCHUB_RANKED_TABLE_LEAD=0
 import { unlistedToolError } from './lib/unlisted-tool.mjs';
-import { createRouteBackRegistry, buildRouteBack, routeBackEnabled, ROUTE_BACK_PATH, ROUTE_BACK_TIMEOUT_MS } from './lib/route-back.mjs';
+import { createRouteBackRegistry, buildRouteBack, routeBackEnabled, routeBackNamesNeed, HINT_NEED_IDS, ROUTE_BACK_PATH, ROUTE_BACK_TIMEOUT_MS } from './lib/route-back.mjs';
 import { takeRerunToken as _takeRerunToken, computeRerun as _computeRerun, applyRerun as _applyRerun } from './lib/plan-rerun.mjs';
 import { planId as _planIdOf, compactReplay as _compactReplay } from './lib/plan-replay-id.mjs';
 import { facilityLeadOn as _facilityLeadOn, facilityLeadRoutingAdjust as _facilityLeadRoutingAdjust, marketArgBoostAllowed as _facilityLeadMarketArgBoostAllowed, FACILITY_LEAD_PLANNER_VERSION as _FACILITY_LEAD_PLANNER_VERSION } from './lib/plan-facility-lead.mjs';
@@ -37034,6 +37034,11 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           _mlg = _mapledgerHint({ signals: _sig, executed });
         }
       } catch (_e) { _mlg = null; }
+      // One mention per organisation (owner 2026-12-01): a specialist lane that route_back already named drops the
+      // next step that would name an organisation from the same lane a second time.
+      if (_pgps && routeBackNamesNeed(_rb, HINT_NEED_IDS.parcel_next_step, _pgps.field)) _pgps = null;
+      if (_dmw && routeBackNamesNeed(_rb, HINT_NEED_IDS.wildfire_next_step, _dmw.field)) _dmw = null;
+      if (_mlg && routeBackNamesNeed(_rb, HINT_NEED_IDS.parcel_zoning_next_step, _mlg.field)) _mlg = null;
       // 2026-11-12: a plan whose source_capacity found nothing closes on the register offer, ahead of
       // route_back and the complement (DC Hub's own path first). Every surface gets the sentence; the
       // structured field follows the answer-block gate.

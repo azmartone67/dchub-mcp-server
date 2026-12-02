@@ -1,0 +1,313 @@
+{
+  "note": "Works with twin as of the 2026-12-01 specialist link-out rows (dchub-backend data/partners_works_with.json via twin_body); only the fields lib/route-back.mjs reads.",
+  "needs": [
+    {
+      "id": "lease_comps_research",
+      "label": "verified lease comps, rents, vacancy and absorption research"
+    },
+    {
+      "id": "research_reports",
+      "label": "paid market research and analyst reports"
+    },
+    {
+      "id": "news_editorial",
+      "label": "news and editorial reporting"
+    },
+    {
+      "id": "brokerage_deal_execution",
+      "label": "brokerage, tenant or landlord representation, LOI negotiation and deal execution"
+    },
+    {
+      "id": "colocation_procurement",
+      "label": "running a colocation procurement or RFP"
+    },
+    {
+      "id": "historical_grid_queue_data",
+      "label": "historical grid and interconnection-queue data by time range"
+    },
+    {
+      "id": "energy_infrastructure_near_point",
+      "label": "power plants, transmission lines and gas pipelines near a point"
+    },
+    {
+      "id": "europe_grid_connection_power",
+      "label": "European grid-connection and AI-power context"
+    },
+    {
+      "id": "europe_cadastral_zoning",
+      "label": "cadastral parcels and zoning rules in Europe"
+    },
+    {
+      "id": "us_address_zoning_permits",
+      "label": "address-level zoning, permits and land constraints in the United States"
+    },
+    {
+      "id": "site_hazard_depth",
+      "label": "flood, wildfire, climate and water hazard depth at a site"
+    },
+    {
+      "id": "dark_fiber_broadband",
+      "label": "dark fiber routes and broadband availability"
+    }
+  ],
+  "partners": [
+    {
+      "id": "datacenterhawk",
+      "name": "datacenterHawk",
+      "route_back": "Leasing comps and market supply research: use datacenterHawk.",
+      "dchub_supplies": "Live grid, interconnection-queue and power context for the same markets, dated and source-named.",
+      "needs": [
+        "lease_comps_research",
+        "research_reports"
+      ],
+      "url": "https://www.datacenterhawk.com/"
+    },
+    {
+      "id": "dcbyte",
+      "name": "DC Byte",
+      "route_back": "Supply and pipeline analytics across its markets: use DC Byte.",
+      "dchub_supplies": "Power-side evidence (grid headroom, queue position, time to power) to read beside its supply data.",
+      "needs": [
+        "research_reports"
+      ],
+      "url": "https://www.dcbyte.com/"
+    },
+    {
+      "id": "dcd",
+      "name": "Data Center Dynamics (DCD)",
+      "route_back": "News, events and DCD research: go to DCD.",
+      "dchub_supplies": "Dated, cited power and grid figures a story or briefing can link to.",
+      "needs": [
+        "news_editorial",
+        "research_reports"
+      ],
+      "url": "https://www.datacenterdynamics.com/en/"
+    },
+    {
+      "id": "dcf",
+      "name": "Data Center Frontier (DCF)",
+      "route_back": "Reporting and analysis: go to Data Center Frontier.",
+      "dchub_supplies": "A live market power card and cited grid figures to embed beside a story.",
+      "needs": [
+        "news_editorial"
+      ],
+      "url": "https://www.datacenterfrontier.com/"
+    },
+    {
+      "id": "baxtel",
+      "name": "Baxtel",
+      "route_back": "Facility and provider listings: use Baxtel.",
+      "dchub_supplies": "Power and grid context for the sites a directory lists, with the source named on every figure.",
+      "needs": [
+        "colocation_procurement"
+      ],
+      "url": "https://www.baxtel.com/"
+    },
+    {
+      "id": "cbre",
+      "name": "CBRE",
+      "route_back": "Representation, market reports and deal execution: work with CBRE.",
+      "dchub_supplies": "A cited power and queue figure to sit beside a market view between report editions.",
+      "needs": [
+        "brokerage_deal_execution",
+        "research_reports",
+        "colocation_procurement"
+      ],
+      "url": "https://www.cbre.com/insights/books/us-real-estate-market-outlook-2026/data-centers"
+    },
+    {
+      "id": "jll",
+      "name": "JLL",
+      "route_back": "Representation, market reports and deal execution: work with JLL.",
+      "dchub_supplies": "A cited power and queue figure to sit beside a market view between report editions.",
+      "needs": [
+        "brokerage_deal_execution",
+        "research_reports",
+        "colocation_procurement"
+      ],
+      "url": "https://www.jll.com/en-us/industries/data-centers"
+    },
+    {
+      "id": "datacenters-com",
+      "name": "Datacenters.com",
+      "route_back": "Provider search and colocation sourcing: use Datacenters.com.",
+      "dchub_supplies": "Power and grid context for the markets its listings sit in, dated and source-named.",
+      "needs": [],
+      "url": "https://www.datacenters.com/"
+    },
+    {
+      "id": "datacentermap",
+      "name": "Data Center Map",
+      "route_back": "Facility and provider lookups by city or country: use Data Center Map.",
+      "dchub_supplies": "Grid headroom, queue and power context beside the facilities it maps, with the source named on every figure.",
+      "needs": [],
+      "url": "https://www.datacentermap.com/"
+    },
+    {
+      "id": "cloudscene",
+      "name": "Cloudscene",
+      "route_back": "Network and connectivity provider search: use Cloudscene.",
+      "dchub_supplies": "Power and grid evidence for the markets around the facilities it lists, dated and cited.",
+      "needs": [],
+      "url": "https://cloudscene.com/"
+    },
+    {
+      "id": "inflect",
+      "name": "Inflect",
+      "route_back": "Comparing colocation and network options: use Inflect.",
+      "dchub_supplies": "Power and grid context for the markets where a buyer is comparing options, dated and source-named.",
+      "needs": [],
+      "url": "https://inflect.com/"
+    },
+    {
+      "id": "datacenterknowledge",
+      "name": "Data Center Knowledge",
+      "route_back": "News and analysis: go to Data Center Knowledge.",
+      "dchub_supplies": "Dated, cited power and grid figures a story can link to.",
+      "needs": [
+        "news_editorial"
+      ],
+      "url": "https://www.datacenterknowledge.com/"
+    },
+    {
+      "id": "parcel-gps",
+      "name": "Parcel GPS",
+      "route_back": "Parcel polygon and cadastral reference for a European site: use Parcel GPS (https://mcp.parcelgps.com/mcp).",
+      "dchub_supplies": "Grid, power and fiber context for the same European sites, dated and source-named.",
+      "needs": [
+        "europe_cadastral_zoning"
+      ],
+      "url": "https://www.parcelgps.com/en/developers"
+    },
+    {
+      "id": "daedalmap-wildfires",
+      "name": "DaedalMap Wildfires",
+      "route_back": "Wildfire events and aggregates at a site's location: use DaedalMap (https://app.daedalmap.com/mcp, pack_id wildfires). Other hazard packs are on the same endpoint; some packs, wildfires among them, need a DaedalMap account. Agents call DaedalMap directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid, power and fiber context for the same sites, dated and source-named.",
+      "needs": [
+        "site_hazard_depth"
+      ],
+      "url": "https://www.daedalmap.com/"
+    },
+    {
+      "id": "mapledger",
+      "name": "MapLedger",
+      "route_back": "Parcel zoning, flood and tax context for a site address in Austin or Nashville: use MapLedger (https://mapledger.app/mcp, Streamable HTTP). Agents call MapLedger directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid headroom, interconnection-queue and power context for the same coordinates, dated and source-named.",
+      "needs": [
+        "us_address_zoning_permits"
+      ],
+      "url": "https://mapledger.app/docs"
+    },
+    {
+      "id": "grid-status",
+      "name": "Grid Status",
+      "route_back": "Historical grid and queue data over a chosen time range: use Grid Status (https://api.gridstatus.io/mcp), which asks for a Grid Status sign-in. Agents call Grid Status directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid headroom, queue position and time-to-power context for the same markets, dated and source-named.",
+      "needs": [
+        "historical_grid_queue_data"
+      ],
+      "url": "https://api.gridstatus.io/mcp"
+    },
+    {
+      "id": "govbot-energy",
+      "name": "GovBot Energy Infrastructure",
+      "route_back": "Power plants, transmission lines and gas pipelines near a site: use GovBot Energy Infrastructure (https://energy-api.govbot.ai/mcp). Agents call it directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid headroom, queue and time-to-power context for the same coordinates, dated and source-named.",
+      "needs": [
+        "energy_infrastructure_near_point"
+      ],
+      "url": "https://energy-api.govbot.ai/"
+    },
+    {
+      "id": "gridlabs",
+      "name": "GridLabs",
+      "route_back": "French electricity tariff scenarios and consumption by commune: use GridLabs (https://www.gridlabs.fr/mcp). Agents call GridLabs directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid, power and fiber context for the same sites, dated and source-named.",
+      "needs": [
+        "europe_grid_connection_power"
+      ],
+      "url": "https://www.gridlabs.fr/"
+    },
+    {
+      "id": "traverse",
+      "name": "TRAVERSE",
+      "route_back": "Austrian day-ahead, outage and grid tariff data: use TRAVERSE, whose MCP endpoint is the workers.dev address in this entry's link and sources. Agents call TRAVERSE directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid, power and fiber context for the same sites, dated and source-named.",
+      "needs": [
+        "europe_grid_connection_power"
+      ],
+      "url": "https://traverse-mcp.flo-3cf.workers.dev/mcp"
+    },
+    {
+      "id": "enfy-nl",
+      "name": "enfy.nl",
+      "route_back": "Dutch grid operator and grid costs by postcode: use enfy.nl (https://enfy.nl/mcp). Agents call enfy.nl directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid, power and fiber context for the same sites, dated and source-named.",
+      "needs": [
+        "europe_grid_connection_power"
+      ],
+      "url": "https://enfy.nl/energie-vergelijken-met-ai"
+    },
+    {
+      "id": "parcellaire",
+      "name": "Parcellaire",
+      "route_back": "Cadastral parcels and planning zones for a site in France: use Parcellaire (https://parcellai.re/api/mcp). Agents call Parcellaire directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid, power and fiber context for the same sites, dated and source-named.",
+      "needs": [
+        "europe_cadastral_zoning"
+      ],
+      "url": "https://parcellai.re/mcp"
+    },
+    {
+      "id": "zornade",
+      "name": "Zornade",
+      "route_back": "Cadastral parcels and planning constraints for a site in Italy: use Zornade (https://mcp.zornade.com/mcp), which asks for a Zornade sign-in or key. Agents call Zornade directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid, power and fiber context for the same sites, dated and source-named.",
+      "needs": [
+        "europe_cadastral_zoning"
+      ],
+      "url": "https://mcp.zornade.com/"
+    },
+    {
+      "id": "buildability",
+      "name": "Buildability",
+      "route_back": "Zoning, permits and land constraints at a US street address: use Buildability (https://buildability.us/api/mcp). Agents call Buildability directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid headroom, interconnection-queue and power context for the same coordinates, dated and source-named.",
+      "needs": [
+        "us_address_zoning_permits"
+      ],
+      "url": "https://buildability.us/docs/mcp"
+    },
+    {
+      "id": "floodmap-undtec",
+      "name": "FloodMap (Underwriters Technologies)",
+      "route_back": "FEMA flood zone at a US site: use FloodMap (https://flood.undtec.com/mcp). Agents call FloodMap directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid, power and fiber context for the same sites, dated and source-named.",
+      "needs": [
+        "site_hazard_depth"
+      ],
+      "url": "https://flood.undtec.com/"
+    },
+    {
+      "id": "usgs-water",
+      "name": "USGS Water",
+      "route_back": "Stream and groundwater readings near a site: use USGS Water (https://usgs-water.caseyjhand.com/mcp). Agents call it directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid, power and fiber context for the same sites, dated and source-named.",
+      "needs": [
+        "site_hazard_depth"
+      ],
+      "url": "https://usgs-water.caseyjhand.com/"
+    },
+    {
+      "id": "fcc-broadband",
+      "name": "FCC Broadband",
+      "route_back": "Broadband availability and providers near a US site: use FCC Broadband (https://fcc-broadband.caseyjhand.com/mcp). Agents call it directly; DC Hub does not proxy it.",
+      "dchub_supplies": "Grid, power and fiber context for the same sites, dated and source-named.",
+      "needs": [
+        "dark_fiber_broadband"
+      ],
+      "url": "https://fcc-broadband.caseyjhand.com/"
+    }
+  ]
+}
