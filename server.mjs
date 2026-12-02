@@ -12998,6 +12998,20 @@ async function _shortLinkBackendReason(resp) {
   return 'backend_' + resp.status + (/^[a-z_]{1,40}$/.test(code) ? ':' + code : '');
 }
 
+// Test-only stretch of the two short-link budgets (2026-12-02). Under a saturated CI runner a
+// stub that answers in microseconds is still read after the 1 s (/u relay) or 1.5 s (/go/c)
+// AbortSignal fires, the mint "times out", and the answer ships the long link: three suites
+// flaked that way (preview-scope-m21 /mcp/chatgpt on-vs-off, analyze-site-email-unlock-teaser,
+// and the relay-short paths). Fake timers cannot help (AbortSignal.timeout is not patched; see
+// _readDeadline). PRODUCTION IS UNCHANGED: the override is read only when VITEST is set, which
+// vitest sets and the Railway service never does. test/setup-short-link-budget.mjs sets it for
+// every file; the tests that prove the real budget delete it.
+export function _shortLinkBudgetMs(prodMs) {
+  if (!process.env.VITEST) return prodMs;
+  const v = Number(process.env.DCHUB_TEST_SHORT_LINK_TIMEOUT_MS);
+  return Number.isInteger(v) && v > 0 ? v : prodMs;
+}
+
 export async function _shortRelayLink(longUrl, tool, fetchImpl = fetch) {
   const TAG = 'wall-short-link';
   let t0 = 0;
@@ -13019,7 +13033,7 @@ export async function _shortRelayLink(longUrl, tool, fetchImpl = fetch) {
       headers: { 'X-Internal-Key': INTERNAL_KEY, 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({ plan: f.plan, ref: f.ref, sid: f.sid, tool: tool || '', host,
                              copy_version: WALL_COPY_VERSION }),
-      signal: AbortSignal.timeout(1500),
+      signal: AbortSignal.timeout(_shortLinkBudgetMs(1500)),
     });
     if (!resp.ok) { _shortLinkFallback(TAG, await _shortLinkBackendReason(resp), tool, t0); return longUrl; }
     const data = await resp.json();
@@ -13076,7 +13090,7 @@ export async function _shortRelayPageLink(relayUrl, tool, fetchImpl = fetch, cop
       method: 'POST',
       headers: { 'X-Internal-Key': INTERNAL_KEY, 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({ relay_url: relayUrl, tool: tool || '', host, copy_version: copyVersion }),
-      signal: AbortSignal.timeout(_RELAY_SHORT_TIMEOUT_MS),
+      signal: AbortSignal.timeout(_shortLinkBudgetMs(_RELAY_SHORT_TIMEOUT_MS)),
     });
     if (!resp.ok) { _shortLinkFallback(TAG, await _shortLinkBackendReason(resp), tool, t0); return relayUrl; }
     const data = await resp.json();

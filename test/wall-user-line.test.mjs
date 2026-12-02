@@ -196,8 +196,13 @@ describe('keyless analyze_site wall (Land & Power)', () => {
     expect(before.structuredContent.for_your_human.url).toMatch(/\?via=mcp-wall&wall=pro_wall&src=analyze_site$/);
     for (const mode of ['http500', 'junk', 'throw', 'slow']) {
       relayMode = mode; relayPosts.length = 0;
+      // 'slow' answers at 2 s, so it needs the real 1 s budget, not the test-only stretch (setup-short-link-budget).
+      const stretch = process.env.DCHUB_TEST_SHORT_LINK_TIMEOUT_MS;
+      if (mode === 'slow') delete process.env.DCHUB_TEST_SHORT_LINK_TIMEOUT_MS;
       const t0 = Date.now();
-      const r = await call('analyze_site', LOC, seat());
+      let r;
+      try { r = await call('analyze_site', LOC, seat()); }
+      finally { if (stretch !== undefined) process.env.DCHUB_TEST_SHORT_LINK_TIMEOUT_MS = stretch; }
       expect(Date.now() - t0, mode).toBeLessThan(1500);
       expect(relayPosts.length, mode).toBe(1);
       expect(norm(r), mode).toBe(norm(before));

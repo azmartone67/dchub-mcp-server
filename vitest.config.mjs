@@ -1,14 +1,19 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
+
+// Timing-bound files run alone, after the rest of the suite (see `projects` below).
+const SUITE = ["test/**/*.{test,spec}.?(c|m)[jt]s?(x)"];
+const ISOLATED_TIMING = ["test/planner-528-e2e.test.mjs"];
 
 // The repo's vitest suite lives in test/. The sdk/ packages ship their own
 // runners (Python pytest, Node `node --test`), so scope collection to test/**
 // to keep them out of the vitest run.
 export default defineConfig({
   test: {
-    include: ["test/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
+    // include is set per project (see `projects`): extends:true concatenates
+    // arrays, so a root include would pull the whole suite into every project.
     // Live-prod suites (mcp, regression) sign their probes to dchub.cloud when
     // WEB_BOT_AUTH_PRIVATE_JWK is set; a no-op otherwise.
-    setupFiles: ["./lib/web-bot-auth-preload.mjs"],
+    setupFiles: ["./lib/web-bot-auth-preload.mjs", "./test/setup-short-link-budget.mjs"],
     // ★2026-09-04 — the 5s default is not a timeout, it is a load meter.
     // 158 files run in parallel across 14 workers and several of them import
     // server.mjs (19k lines) more than once per test via vi.resetModules(), at
@@ -45,5 +50,16 @@ export default defineConfig({
     // Real unhandled errors and rejections still fail the run: only the log
     // transport changes. Cost: logs are no longer prefixed with their test.
     disableConsoleIntercept: true,
+    // ★2026-12-02 — planner-528-e2e D1 asserts a wall-clock bound (a slow step
+    // ends under 6.5 s). On a full-suite smoke run (any MR that touches
+    // vitest.config.mjs runs every file, not the selected subset) the parallel
+    // workers starve its event loop: mcp!19 measured 6594, 7045 and 6982 ms in
+    // three runs, against ~5.1 s alone. The bound is unchanged; the file just
+    // runs in its own group after every other file has finished (groupOrder 1),
+    // so nothing competes with it.
+    projects: [
+      { extends: true, test: { name: "suite", include: SUITE, exclude: [...configDefaults.exclude, ...ISOLATED_TIMING] } },
+      { extends: true, test: { name: "isolated-timing", include: ISOLATED_TIMING, sequence: { groupOrder: 1 } } },
+    ],
   },
 });
