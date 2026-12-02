@@ -29,8 +29,8 @@
   ],
   "version": "2.12.67",
   "repository": {
-    "url": "https://gitlab.com/azmartone671/dchub-mcp-server",
-    "source": "gitlab"
+    "url": "https://github.com/azmartone67/dchub-mcp-server",
+    "source": "github"
   },
   "packages": [
     {
