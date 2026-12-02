@@ -4,13 +4,25 @@
 // B2: Reno on /mcp/chatgpt: the CAISO-only queue read says Reno is on NV Energy's grid (WECC).
 // B9: a stateless call with a non-token Mcp-Session-Id never puts that header into a redeem_url.
 // D1: a slow get_grid_scoreboard step ends at 5 s inside a plan; provenance is carried once per plan.
+//   2026-12-02: the step's wall time was bounded at 6.5 s, 1.5 s above its 5 s cap, and failed on a saturated CI
+//   runner (6,992 ms: the 5 s timer itself fired late). The feed now answers at 30 s, so the bounds sit far from
+//   both the cap and the feed: the step must end after its cap (>= 4.5 s, which load can only lengthen) and well
+//   before the feed (< 15 s). Uncapped, the scoreboard returns on its own feed timeouts (~12 s, status executed,
+//   caught by timed_out). The cap's value, 5 s, is pinned directly instead of through the clock.
 // Pure-function tests: test/planner-528-named-towns.test.mjs.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { startHarness, fenceNetwork, PRO_KEY } from './helpers/claude-directory-harness.mjs';
 
 const PRO = { 'x-api-key': PRO_KEY, 'user-agent': 'dchub-qa-readonly', 'x-dc-client-ip': '203.0.113.28' };
-const SCOREBOARD_DELAY_MS = 9000;
+const SCOREBOARD_DELAY_MS = 30000;
 let H, fence;
+// Late feeds still asleep at teardown are released, so stop() does not wait out the 30 s delay.
+const sleepers = new Set();
+const sleep = (ms) => new Promise((r) => {
+  const done = () => { clearTimeout(t); sleepers.delete(done); r(); };
+  const t = setTimeout(done, ms);
+  sleepers.add(done);
+});
 const geocodeHits = [];
 const sc = (r) => r.msg.result.structuredContent || JSON.parse(r.msg.result.content[0].text);
 const steps = (o) => JSON.stringify(o.executed.map((e) => [e.tool, e.status, e.args, e.ms]));
@@ -31,13 +43,14 @@ beforeAll(async () => {
     }
     // Every grid feed the scoreboard fans out to answers late.
     if (p.startsWith('/api/v1/iso/') || p.startsWith('/api/v1/grid/extended/')) {
-      await new Promise((r) => setTimeout(r, SCOREBOARD_DELAY_MS));
+      await sleep(SCOREBOARD_DELAY_MS);
       return undefined;
     }
     return undefined;
   } });
 }, 240_000);
 afterAll(async () => {
+  for (const done of [...sleepers]) done();
   if (H) await H.stop();
   if (fence) fence.restore();
 }, 60_000);
@@ -103,8 +116,10 @@ describe('execute_plan 5.28 (real server.mjs on loopback)', () => {
     const sb = o.executed.find((e) => e.tool === 'get_grid_scoreboard');
     expect(sb, steps(o)).toBeTruthy();
     expect(sb.status, steps(o)).toBe('timed_out');
-    expect(sb.ms, steps(o)).toBeLessThan(6500);
-    expect(ms, steps(o)).toBeLessThan(SCOREBOARD_DELAY_MS - 1000);
+    expect(H.S._execStepCapMs('get_grid_scoreboard', {})).toBe(5000);   // the cap itself, not inferred from a clock
+    expect(sb.ms, steps(o)).toBeGreaterThanOrEqual(4500);               // it ran to its cap (load only lengthens this)
+    expect(sb.ms, steps(o)).toBeLessThan(15000);                        // capped well before the 30 s feed
+    expect(ms, steps(o)).toBeLessThan(20000);                           // the plan answers well before the feed does
   }, 120_000);
 });
 
