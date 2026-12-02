@@ -28,7 +28,7 @@ describe('1: an unknown id is an error, end to end', () => {
 
   it('the handler result keeps isError through the over-cap and capped rewrites', () => {
     const at = SRC.indexOf('const result = _noDataGuard(await handler(gate.params || args));');
-    const cap = SRC.indexOf('await _anonOverCap(c.client_ip)', at);
+    const cap = SRC.indexOf('await _anonOverCapFor(c)', at);
     const guard = SRC.indexOf('if (result && result.isError === true) return result;', at);
     expect(at).toBeGreaterThan(0);
     expect(guard).toBeGreaterThan(at);
