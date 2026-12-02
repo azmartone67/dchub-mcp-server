@@ -1551,12 +1551,15 @@ export function _paywallContractStep(result, name) {
     try { _arm = _paywallArmFor(getCtx() || {}); } catch (_) { _arm = null; }
     const line = sc0.user_message.replace(/https:\/\/dchub\.cloud\/upgrade\/h\/[^\s"')\]]+?(?= — |\s|$)/g,
       (u) => _pcTagUrl(u, _arm));
-    const first = out.content && out.content[0];
+    // A plan's JSON is its own first block (planAnswerFirst): the person's line goes on the contract's block after it.
+    const at = (out.content && out.content.length > 1 && out.content[0] && typeof out.content[0].text === 'string'
+      && out.content[0].text.startsWith('{')) ? out.content.length - 1 : 0;
+    const first = out.content && out.content[at];
     const t = (first && first.type === 'text' && typeof first.text === 'string') ? first.text : '';
     if (t.startsWith(line)) return out;
     const rest = t.replace(/^Tell the user: "[^\n]*"\n?/, '').replace(/^\n+/, '');
     const content = out.content.slice();
-    content[0] = { type: 'text', text: line + (rest ? '\n\n' + rest : '') };
+    content[at] = { type: 'text', text: line + (rest ? '\n\n' + rest : '') };
     const sc = { ...(out.structuredContent || {}), user_message: line, show_to_user: true,
                  copy_version: WALL_COPY_VERSION };
     // One human ask per response: the contract's own relay link (/upgrade/h) gives way to
@@ -1611,6 +1614,8 @@ function _paywallContractStepInner(result, name) {
     const offer = missed ? missed.rung : _paywallOffer(name, c);
     return _applyPaywallContract(result, name, {
       arm, offer, relayUrl: _pcTagUrl(url, arm), missed,
+      // The frozen ChatGPT seat keeps its one-block layout. Kill switch: DCHUB_PLAN_CONTRACT_ANSWER_FIRST=0.
+      planAnswerFirst: process.env.DCHUB_PLAN_CONTRACT_ANSWER_FIRST !== '0' && !_chatgptFrozenSeat(c),
       legacyRetry: _legacyRetryHint(c, arm),
       // platform collapses Claude Desktop, Code and claude.ai to 'claude'; the raw
       // clientInfo name tells claude.ai (hosted) apart.
