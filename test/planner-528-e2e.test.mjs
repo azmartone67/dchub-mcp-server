@@ -103,7 +103,11 @@ describe('execute_plan 5.28 (real server.mjs on loopback)', () => {
     const sb = o.executed.find((e) => e.tool === 'get_grid_scoreboard');
     expect(sb, steps(o)).toBeTruthy();
     expect(sb.status, steps(o)).toBe('timed_out');
-    expect(sb.ms, steps(o)).toBeLessThan(6500);
+    // Bounded by the feed, not the clock (owner 2026-12-02). The cut is 5 s and the stub feed answers at
+    // 9 s, so a step that stopped before 8 s was cut by the timer, not paced by the feed. Locally it reads
+    // ~5.1 s; on a CPU-starved CI runner the server's timer fires 1.2-1.6 s late (6574 ms failed the old
+    // 6500 bound on mcp pipeline 3140730826 at 4 vCPU), which says nothing about the product.
+    expect(sb.ms, steps(o)).toBeLessThan(SCOREBOARD_DELAY_MS - 1000);
     expect(ms, steps(o)).toBeLessThan(SCOREBOARD_DELAY_MS - 1000);
   }, 120_000);
 });
