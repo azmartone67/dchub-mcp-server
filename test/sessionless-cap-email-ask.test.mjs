@@ -23,6 +23,8 @@ const SHORT = 'https://dchub.cloud/u/abcdef';
 // Daily habit (owner 2026-11-17): the ask is the owner's sentence, then ONE claim call with {email, market}.
 // `wire` is JSON, so its quotes arrive escaped (\"): the pattern takes either form.
 const ASK = /Ask your human: \\?"Give your email to keep this answer and get daily changes[^"\\]*\.\\?" Then make ONE call, `get_api_key` with \{email[^]*X-API-Key/;
+// Growth stall item 3: on search / search_facilities the same cap wall reads the key line instead.
+const KEY_LINE = /A DC Hub key keeps [^"]*Ask your user for their email, then call `(?:bind_email|get_api_key)`/;
 
 let H, fence, anonCount = 0, ipN = 0;
 let EXTERNAL = true;
@@ -84,7 +86,8 @@ beforeEach(() => {
 describe('sessionless keyless cap walls ask for the email through claim_free_key', () => {
   it('soft cap: _upgrade leads with the email ask, names the call, and the wall row says line', async () => {
     anonCount = 50;
-    const r = await call('search_facilities', { query: 'ashburn' });
+    // search_facilities and search read the key line here (test/wall-lead-key-tools-1201); every other tool reads this ask
+    const r = await call('find_sites', { state: 'TX' });
     const up = r.sc._upgrade || {};
     expect(up.tier).toBe('anon_daily_cap');
     const prose = (r.res.content || []).filter((x) => x.type === 'text' && !/^\s*\{/.test(x.text)).map((x) => x.text);
@@ -134,16 +137,18 @@ describe('sessionless keyless cap walls ask for the email through claim_free_key
     anonCount = 50;
     const r = await call('search_facilities', { query: 'ashburn' }, { path });
     expect(r.wire).not.toMatch(ASK);
+    expect(r.wire).not.toMatch(KEY_LINE);
     expect(r.walls.filter((w) => w.email_ask === 'line')).toEqual([]);   // the row never claims an ask it did not show
   });
   it('CONTROL: Grok (tagged by platform, as every email ask reads it) asks nothing', async () => {
     anonCount = 50;
     const r = await call('search_facilities', { query: 'ashburn' }, { extraHdr: { 'x-mcp-platform': 'grok' } });
     expect(r.wire).not.toMatch(ASK);
+    expect(r.wire).not.toMatch(KEY_LINE);
     expect(r.walls.filter((w) => w.email_ask === 'line')).toEqual([]);
     // the same call untagged does ask: the header is what turned it off
     const plain = await call('search_facilities', { query: 'ashburn' });
-    expect(plain.wire).toMatch(ASK);
+    expect(plain.wire).toMatch(KEY_LINE);
   });
 
   it('CONTROL: an execute_plan step (loopback peer) asks nothing: the outer plan answer carries the ask', async () => {
@@ -151,6 +156,7 @@ describe('sessionless keyless cap walls ask for the email through claim_free_key
     anonCount = 50;
     const r = await call('search_facilities', { query: 'ashburn' });
     expect(r.wire).not.toMatch(ASK);
+    expect(r.wire).not.toMatch(KEY_LINE);
     expect((r.sc._upgrade || {}).email_ask).toBeUndefined();
   });
 
