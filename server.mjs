@@ -420,7 +420,24 @@ import { KEY_LINE_RE as _KEY_LINE_RE } from './lib/wall-key-line.mjs';
 import { humanLinkOf as _humanLinkOf, withDepthTrialLine as _withDepthTrialLine, depthTrialEligible as _depthTrialEligible } from './lib/wall-depth-trial.mjs';
 import { wallEntitlements as _wallEntitlementsOf, wallOffers as _wallOffers } from './lib/wall-offers.mjs';
 import { planCapacityTeaserOnly as _planCapacityTeaserOnly } from './lib/plan-capacity-teaser.mjs';
-import { planLeadStep as _planLeadStep } from './lib/plan-lead-text.mjs';
+import { planLeadStep as _planLeadStep, planLeadHasNoFigure as _planLeadHasNoFigure } from './lib/plan-lead-text.mjs';
+// Growth stall 2026-12-01 item 1: kill switch DCHUB_KFF_NO_FIGURE_REFUND=0 spends the seat on a no-figure plan again.
+// The first_full_answer block of a no-figure plan says the answer was not counted (block 0 JSON and structuredContent).
+export const KFF_NO_FIGURE_NOTE = 'This answer had no figure to state, so it did not use today\u2019s first full answer; the next execute_plan call today is answered in full.';
+export function _kffNoFigureBlock(result) {
+  try {
+    const fix = (o) => (o && typeof o === 'object' && o.first_full_answer && typeof o.first_full_answer === 'object')
+      ? { ...o, first_full_answer: { ...o.first_full_answer, used: 0, not_counted: 'no_figure', note: KFF_NO_FIGURE_NOTE } } : null;
+    const b0 = result && Array.isArray(result.content) ? result.content[0] : null;
+    if (b0 && b0.type === 'text' && typeof b0.text === 'string' && b0.text.trimStart().startsWith('{')) {
+      const j = fix(JSON.parse(b0.text));
+      if (j) result.content[0] = { ...b0, text: JSON.stringify(j, null, b0.text.startsWith('{\n') ? 2 : undefined) };
+    }
+    const sc = fix(result && result.structuredContent);
+    if (sc) result.structuredContent = sc;
+  } catch (_e) { /* the answer stands as built */ }
+}
+function _kffNoFigureRefundOn() { return !/^(0|false|no|off)$/i.test(String(process.env.DCHUB_KFF_NO_FIGURE_REFUND || '').trim()); }
 import { COLO_PATTERNS as _COLO_PATTERNS, coloSignals as _coloSignals, coloPriceIntent as _coloPriceIntent,
   colocationSequence as _colocationSequence, coloSupplyAsk as _coloSupplyAsk, coloPricingSequence as _coloPricingSequence, COLO_PRICING_NOTE as _COLO_PRICING_NOTE,
   guardPlanFacilitySteps as _guardPlanFacilitySteps, facilitySlugGuard as _facilitySlugGuard,
@@ -31908,8 +31925,18 @@ ${_chatgptFrozenCopy('Your current access', 'Free tier', c)} still covers: \`sea
       // data step came back with a result (execute_plan sets c._kffPlanStepsRan). A plan that ran no step,
       // or whose steps all failed, gives the seat back: no funnel tag, and the next plan is still full.
       if (name === 'execute_plan' && gate.keyless_first_full === true && c.loopback_step !== true) {
-        const _planUsed = Number(c._kffPlanStepsRan) > 0 && !(result && result.isError === true);
+        // Growth stall 2026-12-01 (item 1): a plan whose lead can state no figure did not use the seat either.
+        let _noFigure = false;
+        if (_kffNoFigureRefundOn()) {
+          try {
+            const _sc = result && result.structuredContent;
+            const _pj = _sc && _sc._entity === 'plan_execution' ? _sc : JSON.parse(result.content[0].text);
+            _noFigure = _planLeadHasNoFigure(_pj);
+          } catch (_e) { _noFigure = false; }
+        }
+        const _planUsed = Number(c._kffPlanStepsRan) > 0 && !(result && result.isError === true) && !_noFigure;
         const _settled = _keylessFirstFullSettle(c, _planUsed);
+        if (_noFigure) _kffNoFigureBlock(result);
         if (!_planUsed) {
           gate = { ...gate, keyless_first_full_charged: false, keyless_first_full_refunded: _settled === 'refunded' };
           if (c._kffServed && c._kffServed.tool === name) c._kffServed = { ...c._kffServed, charged: false, refunded: true };
