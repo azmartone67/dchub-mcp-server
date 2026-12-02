@@ -93,7 +93,8 @@ import { AGENT_DEMAND_TOOL, AGENT_DEMAND_PATH, AGENT_DEMAND_DESCRIPTION, agentDe
 import { buildHandoff, handoffEnabled, coreHandoffOn as _coreHandoffOn, planLooksWalled, boundPlaces, stripHandoffIfPointered } from './lib/handoff.mjs';
 import { buildIntentAnswer, attachIntentRelay } from './lib/intent-answers.mjs';
 import { maskCountyTtp as _maskCountyTtp } from './lib/county-ttp.mjs';
-import { capHistoryRows as _capHistoryRows, gridHistoryAsk as _gridHistoryAsk, gridHistorySequence as _gridHistorySequence } from './lib/grid-history.mjs';
+import { capHistoryRows as _capHistoryRows, gridHistoryAsk as _gridHistoryAsk, gridHistorySequence as _gridHistorySequence, HISTORY_STEP_CEILING_MS as _HISTORY_STEP_CEILING_MS } from './lib/grid-history.mjs';
+import { countyRankAsk as _countyRankAsk, countyRankScope as _countyRankScope, countyRankSequence as _countyRankSequence } from './lib/reach-answers.mjs';
 import { buildGridRanking, gridRankingGuideLine, topQueueIso, intentNamesNonUsRegion } from './lib/grid-ranking.mjs';
 import { PLAN_CALLER_IP_HEADER, mintPlanCallerIpToken, consumePlanCallerIpToken } from './lib/plan-caller-ip.mjs';
 import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_TIER } from './lib/keyless-first-full.mjs';
@@ -448,7 +449,7 @@ import { COLO_PATTERNS as _COLO_PATTERNS, coloSignals as _coloSignals, coloPrice
   facilityMetroArgs as _facilityMetroArgs, COLO_METROS as _COLO_METROS, coloFitNotes as _coloFitNotes } from './lib/colocation-plan.mjs';
 import { fiberOverlapSequence as _fiberOverlapSequence, dueDiligenceSequence as _ddSeq, dueDiligenceClass as _ddClass } from './lib/plan-workflows-1122.mjs';
 const _dueDiligenceClass = () => _ddClass((d) => _ddSeq(d, { stateScope: _planStateScope, isRto: _EXEC_IS_RTO, waterWhere: _planWaterWhere }));
-import { buildColocationAnswer as _buildColocationAnswer } from './lib/colocation-answer.mjs';
+import { buildColocationAnswer as _buildColocationAnswer, facilityFirstGuide as _facilityFirstGuide } from './lib/colocation-answer.mjs';
 // 5.38 (owner via Grok, 2026-11-17): a plan about a place reads both sides of it, data centers and power.
 import { pairStepFor as _pairStepFor, pairHeldBack as _pairHeldBack, pairHeldNote as _pairHeldNote, pairLines as _pairLines,
   PAIR_POWER_CLASSES as _PAIR_POWER_CLASSES, PAIR_DC_CLASSES as _PAIR_DC_CLASSES, sidesOf as _pairSidesOf,
@@ -475,8 +476,9 @@ import { buildPolicyChangesAnswer as _buildPolicyChangesAnswer } from './lib/pol
 import { buildPriceNowAnswer as _buildPriceNowAnswer, buildGasPriceAnswer as _buildGasPriceAnswer,
   buildQueueWithdrawalsAnswer as _buildQueueWithdrawalsAnswer, buildQueueSliceAnswer as _buildQueueSliceAnswer,
   trimWholesaleContext as _trimWholesaleContext } from './lib/energy-answers.mjs';
-import { permittingAsk as _permittingAsk, permittingSequence as _permittingSequence, buildPermittingAnswer as _buildPermittingAnswer } from './lib/permitting-answer.mjs';
+import { permittingAsk as _permittingAsk, permittingSequence as _permittingSequence, buildPermittingAnswer as _buildPermittingAnswer, zoningVoteAsk as _zoningVoteAsk } from './lib/permitting-answer.mjs';
 import { buildNamedCampusAnswer as _buildNamedCampusAnswer } from './lib/named-project-facts.mjs';
+import { reconcileOwnership as _reconcileOwnership } from './lib/ownership-trio.mjs';
 import { sitingCaveat as _sitingCaveat, withSitingCaveat as _withSitingCaveat } from './lib/siting-caveat.mjs';
 import { phoenixDay as _gdlPhoenixDay } from './lib/cite-day.mjs';
 import { permitCheckStep as _permitCheckStep, permitCheckLine as _permitCheckLine, withPermitLine as _withPermitLine, PERMIT_WORD_RE as _PERMIT_WORD_RE } from './lib/plan-permit-check.mjs';
@@ -10994,16 +10996,24 @@ function _jwtPeek(token) {
     const [h, p] = token.split('.');
     const dec = (s) => JSON.parse(Buffer.from(s, 'base64url').toString('utf8'));
     const hdr = dec(h) || {}, pay = dec(p) || {};
-    const trunc = (v) => String(v ?? '').slice(0, 80);
+    const trunc = (v) => String(v ?? '').slice(0, 80).replace(/[\x00-\x1f\x7f]/g, '?');
     return {
       kid: trunc(hdr.kid), alg: trunc(hdr.alg),
       iss: trunc(pay.iss), aud: trunc(JSON.stringify(pay.aud)), exp: pay.exp,
+      // client_id: which OAuth application minted the token (WorkOS user tokens carry it). Diagnostics only.
+      client_id: trunc(pay.client_id || pay.azp),
     };
   } catch (_) { return null; }
 }
 const _workosTokenCache = new Map();   // jwt → { api_key, tier, exp }
 const _WORKOS_CACHE_TTL = 300_000;     // 5 min positive cache (mirrors validateKey)
 const _WORKOS_NEG_TTL   = 60_000;      // 1 min negative cache (bad/expired tokens)
+// Unverified shape of a refused bearer for the 401 log line: never the token, never its signature.
+function _invalidBearerShape(t) {
+  if (!_looksLikeJwt(t)) return 'jwt=no';
+  const pk = _jwtPeek(t);
+  return pk ? `jwt=yes iss=${pk.iss} aud=${pk.aud} client_id=${pk.client_id || '-'} exp=${pk.exp}` : 'jwt=unparseable';
+}
 function _looksLikeJwt(t) {
   return typeof t === 'string'
     && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t);
@@ -11111,7 +11121,8 @@ async function resolveWorkosBearer(token, opts) {
   const _clientId = (process.env.WORKOS_CLIENT_ID || '').trim();
   const _agentRegAudOk = _isAgentReg && !!_clientId && auds.includes(_clientId);
   if (_workosAudEnforce() && !_agentRegAudOk && !(_auds ? _auds.some((x) => auds.includes(x)) : auds.includes(_WORKOS_AUD))) {
-    console.log(`[oauth] workos jwt aud mismatch: got=${JSON.stringify(auds)} want=${_auds ? _auds.join('|') : _WORKOS_AUD}`);
+    console.log(`[oauth] workos jwt aud mismatch: got=${JSON.stringify(auds)} want=${_auds ? _auds.join('|') : _WORKOS_AUD}`
+      + ` client_id=${String(payload.client_id || payload.azp || '-').slice(0, 80)}`);
     _workosTokenCache.set(_cacheKey, { api_key: null, exp: Date.now() + _WORKOS_NEG_TTL });
     return null;
   }
@@ -23617,6 +23628,20 @@ export const _PLAN_CLASSES = [
     coverage_notes: 'EIA-930 history from 2019 (hourly demand and generation by fuel, and EIA\'s daily totals). Peaks come from hourly values; hourly rows roll up to days and months in UTC, EIA\'s daily rows use the grid\'s local day. Non-US grids answer their live reading only.',
   },
   {
+    // December plan (reach, 2026-12-01; lib/reach-answers.mjs): "Which counties in Virginia have the shortest time to
+    // power? Rank by county." read one market's DCPI card. A county ranking reads the state's queue (its county
+    // time_to_power block) and power timeline. Scored only in _planQuery's entity overrides.
+    id: 'county_ttp', recipe: null,
+    patterns: [],
+    rationale: 'Counties ranked by time to power come from get_refined_queue\'s county block: the median months completed generation projects took from queue entry to grid sync, per county with enough completed projects (ERCOT); other grids carry one ISO-wide figure, said so.',
+    sequence: (d) => _countyRankSequence(d.__countyScope || _countyRankScope({})),
+    alternatives: [
+      { tool: 'site_selection_canvas', when: 'You want markets ranked by DCPI, not counties by time to power.',
+        rejected_because: 'The question asked for counties.' },
+    ],
+    coverage_notes: 'County figures exist for ERCOT (Texas) counties only, from ERCOTQueue completed-project dates; a county needs enough completed projects for its own median. Generation connecting, not load being served.',
+  },
+  {
     // 5.35 (gap 7): a natural-gas price ask ("Henry Hub", "$/MMBtu", "gas prices", DCGI) reads the gas index. It read
     // the electricity rate (get_energy_prices 13.04 cents/kWh) and never get_gas_index. Scored in _planQuery.
     id: 'gas_price', recipe: null,
@@ -23678,7 +23703,7 @@ export const _PLAN_CLASSES = [
     id: 'permitting', recipe: null,
     patterns: [],
     rationale: 'Restrictions on building data centers are read from DC Hub\'s published permitting records: moratoriums (each with its stage and date), zoning restrictions, and data-center bill status, held to the state when one is named.',
-    sequence: (d) => _permittingSequence(_planLeadState(d)),
+    sequence: (d) => _permittingSequence(_planLeadState(d), { votes: !!d.__permitVotes }),
     alternatives: [
       { tool: 'get_air_permit_context', when: 'The question is air permitting for on-site generation, not a local restriction.',
         rejected_because: 'The question asked about moratoriums, land use or bills.' },
@@ -24664,6 +24689,7 @@ export const _CLASS_WHY_LIVE = {
   siting_search: 'requires_current_market_scoring',
   generation_mix: 'requires_live_grid_telemetry',
   grid_history: 'requires_live_grid_telemetry',
+  county_ttp: 'requires_live_queue_data',
   gas_price: 'requires_current_market_pricing',
   named_campus: 'requires_facility_registry_data',
   project_list: 'requires_facility_registry_data',
@@ -26468,6 +26494,9 @@ export function _execStepCapMs(tool, env = process.env) {
   };
   if (tool === 'get_grid_scoreboard') return cap('DCHUB_PLAN_SCOREBOARD_MS', _EXEC_SCOREBOARD_MS_DEFAULT);
   if (tool === 'get_composite_site_score') return cap('DCHUB_PLAN_COMPOSITE_MS', _EXEC_COMPOSITE_MS_DEFAULT);
+  // December plan (reach, lib/grid-history.mjs HISTORY_STEP_CEILING_MS): a get_grid_data step (a live reading or an
+  // EIA-930 history window) answers within 10 s or reads timed_out, and the history answer names the direct call.
+  if (tool === 'get_grid_data') return cap('DCHUB_PLAN_GRID_DATA_MS', _HISTORY_STEP_CEILING_MS);
   return _EXEC_STEP_TIMEOUT_MS;
 }
 // 5.67 (Brain paste 2026-11-28, item B): when a step that later steps depend on times out. The anchor: "which ISO has
@@ -26688,6 +26717,7 @@ export function _planDcpiLead(ia) {
       cite: typeof ia.verdict.source === 'string' ? ia.verdict.source : (typeof ia.source === 'string' ? ia.source : null),
       // Item 6k: an availability ask states the facility list first, then this verdict.
       instruction: ia.availability_ask ? 'State the facility list and the no-live-availability line first, then this verdict and its Source line.'
+        : ia.facility_first ? 'State the facility rows first (each with its fit-or-gap line when a size was asked), then this verdict and its Source line.'
         : 'State this verdict and its Source line first, before the supporting reads.' };
   } catch (_e) { return null; }
 }
@@ -28358,9 +28388,9 @@ export function _planQuery(intent, context) {
     const best = (except) => { let b = null; for (const s of scored) if (!except.includes(s.cls.id) && (!b || s.score > b.score)) b = s; return b; };
     const win = (id, why) => { const w = scored.find((s) => s.cls.id === id); if (!w) return; const b = best([id]); w.score = Math.max(b ? b.score : 0, 2) + 1.5; w.hits = [why]; };
     const zero = (id) => { const z = scored.find((s) => s.cls.id === id); if (z) { z.score = 0; z.hits = []; } };
-    const top0 = best(['generation_mix', 'gas_price', 'named_campus', 'grid_history']);
+    const top0 = best(['generation_mix', 'gas_price', 'named_campus', 'grid_history', 'county_ttp']);
     const coloTop = !!top0 && (top0.cls.id === 'colocation' || top0.cls.id === 'pricing_out_of_scope') && top0.score > 0;
-    zero('generation_mix'); zero('gas_price'); zero('named_campus'); zero('grid_history');
+    zero('generation_mix'); zero('gas_price'); zero('named_campus'); zero('grid_history'); zero('county_ttp');
     const campus = coloTop ? null : _namedCampus(text);
     // Grok stay-ahead 2026-11-28 item 2: a list-of-projects ask (lib/named-rows-lead.mjs), after the named campus.
     const plist = (!campus && !coloTop && _namedRowsLeadOn()) ? _projectListAsk(text) : null;
@@ -28369,6 +28399,11 @@ export function _planQuery(intent, context) {
       d.__campus = campus; win('named_campus', 'a named campus (' + campus.name + ')');
     } else if (plist && (!top0 || top0.score <= 0 || ['capacity_search', 'dc_capacity', 'facility_search', 'market_outlook', 'market_ranking', 'siting_search', 'deals_ma', 'site_analysis', 'power_timeline'].includes(top0.cls.id))) {
       d.__projectList = plist; win('project_list', 'a list-of-projects ask');
+    } else if (!coloTop && _countyRankAsk(text)) {
+      // December plan (reach): counties ranked by time to power (lib/reach-answers.mjs).
+      d.__countyScope = _countyRankScope({ state: d.state || d.stateFromPlace || (Array.isArray(d.states) && d.states.length === 1 ? d.states[0] : null),
+        iso: d.iso || null, text });
+      win('county_ttp', 'counties ranked by time to power');
     } else if (!coloTop && _gridHistoryAsk(text) && _mixGrids(d, _STATE_ISO_META).length
         && (!top0 || top0.score <= 0 || ['grid_headroom', 'interconnection_queue', 'power_timeline', 'generation_mix', 'price', 'iso_comparison'].includes(top0.cls.id))) {
       d.__historyText = text;
@@ -28411,6 +28446,7 @@ export function _planQuery(intent, context) {
       const siteHunt = !userPt && !addrScreen && _siteHuntAsk(text, d);
       if (siteHunt) { const k0 = _permittingAsk(text); if (k0) d.__siteHuntPermit = k0; }
       const kind = (userPt || addrScreen || siteHunt) ? null : _permittingAsk(text);
+      if (kind && _zoningVoteAsk(text)) d.__permitVotes = true;   // dec-morat: a zoning-vote ask also reads local reports
       let b = null; for (const s of scored) if (s !== pz && (!b || s.score > b.score)) b = s;
       const held = !!b && b.score > 0 && ['air_permits', 'incentives_tax', 'colocation', 'pricing_out_of_scope', 'named_campus', 'generation_mix', 'gas_price', 'grid_history'].includes(b.cls.id);
       const open = !b || b.score <= 0 || ['facility_search', 'dc_capacity', 'market_outlook', 'market_ranking', 'site_analysis', 'deals_ma'].includes(b.cls.id);
@@ -37517,6 +37553,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         _source: 'DC Hub — dchub.cloud',
         ...(_findingNext ? { next_tools: [_findingNext] } : {}),
       };
+      // December plan: a facility-first colocation answer leads with its rows, the verdict second (lib/colocation-answer.mjs).
+      if (typeof out.answer_guide === 'string') out.answer_guide = _facilityFirstGuide(_intentAnswer, out.answer_guide);
       // Daily habit (owner 2026-11-17, lib/daily-habit.mjs): point at the daily check-in for the market(s) this
       // plan read, after any report_finding entry. Same surfaces as that entry (not the frozen / core profiles).
       try {
@@ -37677,9 +37715,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           if (g && g.names.some((n) => n.toLowerCase() === p.q.trim().toLowerCase())) { _grp = g; delete p.q; }
         }
       }
-      const _out = _grp
+      // 2026-12-01 (Brain Dec plan task 1): one operator/owner/developer trio per row, on the merged list too.
+      const _out = _reconcileOwnership(_grp
         ? await _searchOperatorGroup(_grp, p, (pp) => callAPI('/api/v1/facilities', pp))
-        : await callAPI('/api/v1/facilities', p);
+        : await callAPI('/api/v1/facilities', p));
       // Say which filters were not applied (see the normalisation in trackedTool): a silent
       // drop would read as "no facility matched".
       let _ig = null; try { _ig = getCtx()._params_not_applied; } catch (_) { _ig = null; }
@@ -37732,6 +37771,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           }
         }
       } catch (_e) { /* non-fatal */ }
+      // December plan (owner): top-level developer agrees with ownership.developer (lib/ownership-trio.mjs).
+      try { _reconcileOwnership(main); if (main && main.data) _reconcileOwnership(main.data); } catch (_e) { /* non-fatal */ }
       return { content: [{ type: 'text', text: _markUnverifiedText(main) }] };
     });
 
@@ -38865,7 +38906,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       min_capacity_mw: N.describe('Minimum project power capacity filter in megawatts (MW), e.g. 50 for hyperscale'),
       expected_completion_before: S.describe('Only projects with expected commissioning before this ISO-8601 date (YYYY-MM-DD), e.g. 2027-01-01'),
       limit: LIMIT, offset: OFFSET },
-    async (a) => ({ content: [{ type: 'text', text: JSON.stringify(await callAPI('/api/v1/pipeline', a)) }] }));
+    async (a) => ({ content: [{ type: 'text', text: JSON.stringify(_reconcileOwnership(await callAPI('/api/v1/pipeline', a))) }] }));
 
   // 2026-06-21: forward power-supply pipeline (EIA-860M planned generators).
   // Distinct from get_pipeline (data-center CONSTRUCTION) — this is new POWER
@@ -44640,7 +44681,10 @@ app.post(MCP_PATHS, async (req, res) => {
           + 'resource_metadata="https://dchub.cloud/api/v1/oauth-protected-resource"');
         _bumpChallengeIssued(_ibKey);                  // r-invalid-bearer-bound: spend one
         _chBump('invalid_bearer', req.body?.method);   // r-oauth-funnel: Map bump only
-        console.log(`[oauth] 401 invalid bearer (${_logId(String(_bearer))}… method=${req.body?.method}) — challenging via resource_metadata`);
+        console.log(`[oauth] 401 invalid bearer (${_logId(String(_bearer))}… method=${req.body?.method}) — challenging via resource_metadata`
+          // Microsoft 365 "Could not verify connection" (ticket 5864963): say which door and what kind of token, so one
+          // failed attempt names its cause (aud / issuer / minting client), without logging the token.
+          + ` path=${_normPath(req)} ${_invalidBearerShape(_bearer)}`);
         return res.status(401).json({
           jsonrpc: '2.0',
           error: {

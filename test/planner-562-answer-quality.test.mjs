@@ -60,7 +60,8 @@ describe('item 1: the permitting answer leads with the named jurisdiction', () =
     const a = buildPermittingAnswer({ intent: LOUDOUN[0], intent_class: 'permitting' },
       [ex(1, 'get_permitting_intel', { class: 'moratorium', state: 'VA' }, VA_MOR)]);
     expect(a.headline).toMatch(/^Named in the question: Loudoun County, VA: enacted, source date 2026-09-18, source https:\/\/example\.gov\/loudoun/);
-    expect(a.headline).toMatch(/Other VA jurisdictions: Suffolk, VA \(enacted, as of 2026-10-23\)\./);
+    // dec-morat 2026-12-01: every listed row carries its own source link, not only the named one.
+    expect(a.headline).toMatch(/Other VA jurisdictions: Suffolk, VA \(enacted, as of 2026-10-23\) https:\/\/example\.gov\/suffolk\./);
     expect(a.headline.match(/Loudoun/g).length).toBe(1);
     expect(a.headline).not.toMatch(/effective/);   // effective_date is null: never invented
   });
