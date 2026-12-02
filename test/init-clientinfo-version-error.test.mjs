@@ -123,8 +123,18 @@ describe('initialize with a malformed clientInfo names the field', () => {
     expect(r.json.id).toBe(77);
   });
 
-  it('clientInfo absent entirely → names params.clientInfo, not a deeper field', async () => {
+  it('growth stall 5b (owner 2026-12-02): clientInfo absent entirely on bare /mcp is served as an unnamed client', async () => {
     const r = await initialize(undefined);
+    expect(r.status).toBe(200);
+    expect(r.json.error).toBeUndefined();
+    expect(r.json.result.serverInfo).toBeTruthy();
+    expect(r.sid).toBeTruthy();
+  });
+
+  it('clientInfo absent entirely, fill switched off → names params.clientInfo, not a deeper field', async () => {
+    process.env.DCHUB_INIT_CLIENTINFO_FILL = '0';
+    let r;
+    try { r = await initialize(undefined); } finally { delete process.env.DCHUB_INIT_CLIENTINFO_FILL; }
     expect(r.status).toBe(400);
     expect(r.json.error.code).toBe(-32602);
     expect(r.json.error.data.field).toBe('params.clientInfo');
@@ -155,8 +165,11 @@ describe('the error envelope carries the SUMMARY only — no raw zod issues', ()
   });
 
   it('the SDK\'s internal schema paths and zod wording never reach the wire', async () => {
+    // `undefined` (no clientInfo) is served since growth stall 5b; it is checked with the fill switched off.
     for (const ci of [{ name: 'probe' }, undefined, { name: 'probe', version: 1 }]) {
-      const r = await initialize(ci);
+      if (ci === undefined) process.env.DCHUB_INIT_CLIENTINFO_FILL = '0';
+      let r;
+      try { r = await initialize(ci); } finally { delete process.env.DCHUB_INIT_CLIENTINFO_FILL; }
       // zod issue internals: the `path` array and zod's own message text.
       expect(r.raw).not.toMatch(/"path"\s*:/);
       expect(r.raw).not.toMatch(/Invalid input: expected/);

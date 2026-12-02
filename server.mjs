@@ -421,6 +421,8 @@ import { humanLinkOf as _humanLinkOf, withDepthTrialLine as _withDepthTrialLine,
 import { wallEntitlements as _wallEntitlementsOf, wallOffers as _wallOffers } from './lib/wall-offers.mjs';
 import { planCapacityTeaserOnly as _planCapacityTeaserOnly } from './lib/plan-capacity-teaser.mjs';
 import { planLeadStep as _planLeadStep } from './lib/plan-lead-text.mjs';
+import * as _SKW from './lib/session-key-at-wall.mjs';   // growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF)
+import { appendBeforeFooter as _appendBeforeFooter } from './lib/keyless-return-ask.mjs';
 import { COLO_PATTERNS as _COLO_PATTERNS, coloSignals as _coloSignals, coloPriceIntent as _coloPriceIntent,
   colocationSequence as _colocationSequence, coloSupplyAsk as _coloSupplyAsk, coloPricingSequence as _coloPricingSequence, COLO_PRICING_NOTE as _COLO_PRICING_NOTE,
   guardPlanFacilitySteps as _guardPlanFacilitySteps, facilitySlugGuard as _facilitySlugGuard,
@@ -5470,6 +5472,20 @@ export const MCP_PATHS = [
 //
 // Fail-soft: any throw returns null and the request proceeds down the exact
 // pre-fix path. Kill switch: DCHUB_INIT_PRECISE_ERROR_DISABLE=1.
+// Growth stall item 5b: an absent clientInfo on a bare-/mcp initialize becomes {name:'', version:''}, so the SDK
+// accepts it and the platform classifier sees an unnamed client. Returns true when it filled it.
+export function _fillMissingClientInfo(req, body, userAgent = '') {
+  try {
+    if (/^(0|false|no|off)$/i.test(String(process.env.DCHUB_INIT_CLIENTINFO_FILL || '').trim())) return false;
+    if (!body || body.method !== 'initialize' || !body.params || typeof body.params !== 'object') return false;
+    if (_normPath(req) !== '/mcp') return false;
+    // Only an ABSENT clientInfo is filled; a present one missing its version keeps the precise -32602 (r-init-precise-error).
+    if (body.params.clientInfo !== undefined && body.params.clientInfo !== null) return false;
+    body.params.clientInfo = { name: '', version: '' };
+    console.log(`[MCP] clientinfo_missing ua=${JSON.stringify(String(userAgent || '').slice(0, 120))}`);
+    return true;
+  } catch (_) { return false; }
+}
 export function _initRequestError(body) {
   try {
     if (/^(1|true|yes|on)$/i.test(String(process.env.DCHUB_INIT_PRECISE_ERROR_DISABLE || ''))) return null;
@@ -7954,7 +7970,7 @@ export function _sessionKeyMintSkip(c, env = process.env) {
   return !!k && !k.startsWith('dch_trial_') && !_keyPresentedOnRequest(c);
 }
 
-export async function mintAutoTrial(tool_name) {
+export async function mintAutoTrial(tool_name, opts = null) {
   try {
     const c = getCtx();
     // Owner decision 2026-10-20 (agent panel re-run): no key is minted into a data
@@ -7963,7 +7979,8 @@ export async function mintAutoTrial(tool_name) {
     // claim_free_key, which every gated answer still names. null is this
     // function's documented "fall back to the existing preview" answer, as for the
     // directory profiles below. DCHUB_AUTO_TRIAL_MINT=1 restores the inline mint.
-    if (!_autoTrialMintOn()) return null;
+    // Growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL): the session-key step mints with force; every guard below still runs.
+    if (!_autoTrialMintOn() && !(opts && opts.force === true)) return null;
     // r-chatgpt-directory: the directory profile hands out no keys, so it mints
     // none. null is this function's documented "fall back to the exact existing
     // preview" answer, which is the owner's decision for that surface
@@ -15078,6 +15095,35 @@ function _returningKeylessWall(c, ent) {
     return _keylessReturning.peek(c.client_ip) === true;
   } catch (_) { return false; }
 }
+// Growth stall item 2: see lib/session-key-at-wall.mjs. Never awaits the mint; never throws.
+export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, env = process.env } = {}) {
+  try {
+    if (!_SKW.sessionKeyAtWallOn(env) || !c || c.loopback_step || _isCleanPlatform()) return result;
+    if (c.profile === DIRECTORY_PROFILE || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE) return result;
+    if (/chatgpt|openai/i.test(String(c.platform || '')) || isBotOrInternalCtx(c) || _isQaCaller(c)) return result;
+    const sid = usableSessionId(c.session_id);
+    if (!sid || !sessionMeta.has(sid)) return result;
+    const m = sessionMeta.get(sid);
+    const sc = result && result.structuredContent;
+    const walled = !!(sc && typeof sc === 'object' && !Array.isArray(sc) && _isRelayWall(sc, c));
+    const keyed = !!c.api_key && c.api_key !== m.skw_key;
+    const what = _SKW.decide(m, { keyed, walled });
+    sessionMeta.set(sid, m);
+    if (what === 'announce') return (c.api_key === m.skw_key) ? _SKW.withKeyHandedOver(result, m.skw_key, _appendBeforeFooter) : result;
+    if (what !== 'mint') return result;
+    Promise.resolve().then(() => mint(name, { force: true })).then((r) => {
+      try {
+        const mm = sessionMeta.get(sid);
+        if (mm && _SKW.settle(mm, r, _mintRefused(r))) {
+          sessionMeta.set(sid, mm);
+          console.log(`[session_key] minted at wall tool=${name} sid=${_logId(String(sid))}`);
+        } else if (mm) sessionMeta.set(sid, mm);
+      } catch (_) { /* the next wall may try again (MAX_TRIES) */ }
+    }, () => { try { const mm = sessionMeta.get(sid); if (mm) { mm.skw_minting = false; sessionMeta.set(sid, mm); } } catch (_) {} });
+    return result;
+  } catch (_) { return result; }
+}
+export function _sessionMetaForTest() { return sessionMeta; }
 export function _setKeylessReturnLookupForTest(lookup) {
   _keylessReturning = _createReturningCache({ lookup }); _KEYLESS_ONCE.clear(); _KEEP_THIS_ONCE.clear();
 }
@@ -29479,6 +29525,9 @@ function _sourceLineCb(name, fn) {
       // Wall to key (DCHUB_WALL_TO_KEY_V1 + DCHUB_W2K_*, all default OFF): the email ask on licence-only walls, the one
       // sign_in_url, the claimed key handed back once, the native email ask. Just before the aref step, which stays LAST.
       _final = _wallToKeyStep(_final, name, c);
+      // Growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF): one key per MCP session, minted in the background at
+      // its first wall, bound to the session, handed over once on the next answer (lib/session-key-at-wall.mjs).
+      _final = _sessionKeyAtWallStep(_final, name, c);
       // Checkout-attribution spec 2026-11-22 section 1 (DCHUB_CHECKOUT_ATTRIB_V1, default OFF): every relay, /licence
       // and /go/* link in the answer carries the signed attribution ref. LAST, so it sees every link the agent gets.
       _final = _arefLinksStep(_final, name, c);
@@ -44698,6 +44747,9 @@ app.post(MCP_PATHS, async (req, res) => {
       // "Server not initialized". Placed BEFORE detectPlatformFromInit /
       // validateKey / createServer so a malformed handshake also stops paying
       // for a backend key hop and a full tool re-registration it will not use.
+      // Growth stall item 5b (owner 2026-12-02): bare /mcp serves an initialize with no clientInfo as an unnamed client instead of a 400,
+      // and logs clientinfo_missing. Kill switch DCHUB_INIT_CLIENTINFO_FILL=0. Not /mcp/claude, /mcp/muse or /mcp/chatgpt (their own paths).
+      _fillMissingClientInfo(req, body, userAgent);
       const _initErr = _initRequestError(body);
       if (_initErr) {
         console.log(`[MCP] init REJECTED field=${_initErr.data?.field} reason=${_initErr.data?.reason} client=${(body?.params?.clientInfo?.name || '?').toString().slice(0, 60)} ua=${userAgent.slice(0, 60)}`);
