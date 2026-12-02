@@ -15711,6 +15711,39 @@ export async function _anonHardWalled(ip) {
   return (await _anonUsageCount(ip)) >= ANON_HARD_WALL_AT;
 }
 
+// /mcp/core counts its own keyless calls (2026-12-02, Microsoft validation ticket 5864963). It is the Microsoft 365
+// Copilot connector: every Copilot user arrives from a shared Microsoft address, so the two per-IP caps above, which
+// count that address's calls on EVERY path, emptied a reviewer's first call (all five tools answered "request limit
+// reached" with no data, reproduced 2026-12-02). Here the caps are the same two steps, trimmed preview then wall, on
+// tools/call requests made to /mcp/core alone. Counted per process (so per replica) and reset at UTC midnight.
+// Like the caps above, inert when DCHUB_ANON_DAILY_CAP is 0.
+const _coreLimit = (v, d) => { const n = parseInt(v ?? '', 10); return Number.isFinite(n) && n > 0 ? n : d; };
+const CORE_ANON_SOFT_PER_DAY = _coreLimit(process.env.DCHUB_CORE_ANON_SOFT_PER_DAY, 300);
+const CORE_ANON_HARD_PER_DAY = _coreLimit(process.env.DCHUB_CORE_ANON_HARD_PER_DAY, 3000);
+const _coreAnonCalls = new Map();   // ip -> calls today
+let _coreAnonDay = '';
+export function _coreAnonCount(ip, { bump = false, now = Date.now() } = {}) {
+  if (!ip) return 0;
+  const day = new Date(now).toISOString().slice(0, 10);
+  if (day !== _coreAnonDay) { _coreAnonDay = day; _coreAnonCalls.clear(); }
+  const n = (_coreAnonCalls.get(ip) || 0) + (bump ? 1 : 0);
+  if (bump) {
+    if (_coreAnonCalls.size > 50000) _coreAnonCalls.clear();   // unbounded-growth guard
+    _coreAnonCalls.set(ip, n);
+  }
+  return n;
+}
+// The two caps for the calling context. execute_plan's steps run under the core profile with the caller's IP: they
+// are checked here but only the caller's own request is counted (_serveCore).
+async function _anonOverCapFor(c) {
+  if (c.profile !== CORE_PROFILE) return _anonOverCap(c.client_ip);
+  return ANON_DAILY_CAP > 0 && _coreAnonCount(c.client_ip) > CORE_ANON_SOFT_PER_DAY;
+}
+async function _anonHardWalledFor(c) {
+  if (c.profile !== CORE_PROFILE) return _anonHardWalled(c.client_ip);
+  return ANON_HARD_WALL_AT > 0 && _coreAnonCount(c.client_ip) > CORE_ANON_HARD_PER_DAY;
+}
+
 // 2026-06-15 A/B TOGGLE: DCHUB_ANON_INLINE_FULL (default 'on' = current behavior).
 // When 'on', a truly-anonymous first-touch on a flagship trial-taste tool
 // (get_grid_intelligence/get_fiber_intel) gets the FULL result inline + a minted
@@ -30548,7 +30581,7 @@ function trackedTool(srv, name, description, schema, rawHandler) {
       // keyless caller who is PAYING (session-bound pack credits, an MPP or x402
       // credential on this call) is not walled either -- _anonWallPaidCall, which
       // only runs once the IP is already past the wall.
-      if (!c.api_key && !_linkedPastIpWall(c) && c.kff_full_depth !== true && c.kff_email_depth !== true && !ANON_WALL_EXEMPT_TOOLS.has(name) && await _anonHardWalled(c.client_ip) && !(await _anonWallPaidCall(c, extra, _mppArgs))) {
+      if (!c.api_key && !_linkedPastIpWall(c) && c.kff_full_depth !== true && c.kff_email_depth !== true && !ANON_WALL_EXEMPT_TOOLS.has(name) && await _anonHardWalledFor(c) && !(await _anonWallPaidCall(c, extra, _mppArgs))) {
         status = 'anon_hard_wall'; _limitHit(c, status);
         // 2026-10-16: a keyless land/site caller with a session gets the email unlock first.
         const _capLink = await _keylessCapEmailLink(c, name, tier);
@@ -32161,7 +32194,7 @@ ${_chatgptFrozenCopy('Your current access', 'Free tier', c)} still covers: \`sea
       // write tools ...) skip it. Measured at count 25 of 20: discover_tools walled as a plan step, and the
       // wall rewrote the terms link in request_capacity_intro / accept_capacity_terms and the licence link in
       // summarize_for_citation to the wall's own link.
-      if (!c.api_key && !_linkedPastIpWall(c) && gate.keyless_full_trial !== true && c.kff_full_depth !== true && !QUOTA_EXEMPT_TOOLS.has(name) && await _anonOverCap(c.client_ip)) {
+      if (!c.api_key && !_linkedPastIpWall(c) && gate.keyless_full_trial !== true && c.kff_full_depth !== true && !QUOTA_EXEMPT_TOOLS.has(name) && await _anonOverCapFor(c)) {
         try {
           let parsed;
           try { parsed = JSON.parse(result.content?.[0]?.text || '{}'); } catch { parsed = null; }
@@ -43864,6 +43897,7 @@ async function _serveCore(req, res, o) {
     validation = await validateKey(apiKey, { count: true });
     tier = validation.valid ? validation.tier : 'free';
     apiKey = _effectiveCallerKey(apiKey, validation, { disabled: _invalidKeyAnonDisabled() });
+    if (!apiKey) _coreAnonCount(o.clientIp, { bump: true });
   }
   if (body.method === 'initialize') {
     _reportSessionInit(req, { userAgent: o.userAgent, clientIp: o.clientIp, platform,

@@ -90,6 +90,22 @@ describe('M365 agent connector: manifest', () => {
     expect(fs.existsSync(path.join(PKG, MANIFEST.icons.outline))).toBe(true);
   });
 
+  // 1.0.3 signed in through OAuthPluginVault and Microsoft's testers got "Could not verify connection. Try again."
+  // on every surface; 1.0.2 (None) had connected. No sign-in stands between Copilot and /mcp/core.
+  it('connects without sign-in, under the app ID and a version above the 1.0.5 package', () => {
+    expect(ac.toolSource.remoteMcpServer.authorization).toEqual({ type: 'None' });
+    expect(MANIFEST.description.full).not.toMatch(/account is required|sign in with/i);
+    expect(MANIFEST.id).toBe('9473927d-2270-489e-b92f-4c0c604e1eee');
+    const [a, b, c] = MANIFEST.version.split('.').map(Number);
+    expect(a * 1e6 + b * 1e3 + c).toBeGreaterThanOrEqual(1_000_006);
+  });
+
+  it('every link in the manifest is an https://dchub.cloud URL', () => {
+    const urls = JSON.stringify({ ...MANIFEST, $schema: '' }).match(/(https?:\/\/|mailto:)[^\s"\\)]+/g);
+    expect(urls.length).toBeGreaterThan(5);
+    expect(urls.filter((u) => !/^https:\/\/dchub\.cloud(\/|\.?$)/.test(u))).toEqual([]);
+  });
+
   it('the description carries get-started, sign-up and help links (Microsoft validation item)', () => {
     const full = MANIFEST.description.full;
     expect(full).toContain('Get started: https://dchub.cloud/connect');

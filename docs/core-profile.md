@@ -74,6 +74,9 @@ or `gas_share_pct` with `generation_mix_period` and `generation_share_as_of`, `c
 `headline_status` `withheld` and is named in `access.withheld_fields`.
 
 A caller past its daily request limit gets section status `rate_limited` and a summary that says so.
+Keyless calls to `/mcp/core` have their own per-IP daily counter (calls on other paths do not count against it):
+the shorter preview starts past `DCHUB_CORE_ANON_SOFT_PER_DAY` (300) and the limit is
+`DCHUB_CORE_ANON_HARD_PER_DAY` (3000), per server process.
 
 ## evaluate_site without a key
 
