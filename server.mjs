@@ -94,6 +94,7 @@ import { buildHandoff, handoffEnabled, coreHandoffOn as _coreHandoffOn, planLook
 import { buildIntentAnswer, attachIntentRelay } from './lib/intent-answers.mjs';
 import { maskCountyTtp as _maskCountyTtp } from './lib/county-ttp.mjs';
 import { capHistoryRows as _capHistoryRows, gridHistoryAsk as _gridHistoryAsk, gridHistorySequence as _gridHistorySequence, HISTORY_STEP_CEILING_MS as _HISTORY_STEP_CEILING_MS } from './lib/grid-history.mjs';
+import { buildCostAsk as _buildCostAsk, buildCostSequence as _buildCostSequence, BUILD_COST_NOTE as _BUILD_COST_NOTE } from './lib/build-cost.mjs';
 import { countyRankAsk as _countyRankAsk, countyRankScope as _countyRankScope, countyRankSequence as _countyRankSequence } from './lib/reach-answers.mjs';
 import { buildGridRanking, gridRankingGuideLine, topQueueIso, intentNamesNonUsRegion } from './lib/grid-ranking.mjs';
 import { PLAN_CALLER_IP_HEADER, mintPlanCallerIpToken, consumePlanCallerIpToken } from './lib/plan-caller-ip.mjs';
@@ -24627,9 +24628,25 @@ export const _PLAN_CLASSES = [
     coverage_notes: _COLO_PRICING_NOTE,
   },
   {
+    // 2026-12-02 (lib/build-cost.mjs): what a data center costs to BUILD. "... a liquid-cooled AI data center in 2026"
+    // routed to facility_search and led with 50 facilities. Scored only in _planQuery's entity overrides.
+    id: 'build_cost', recipe: null,
+    patterns: [],
+    rationale: _BUILD_COST_NOTE,
+    sequence: (d) => _buildCostSequence({ text: d.__buildCostText || '', state: d.state || d.stateFromPlace || null }),
+    alternatives: [
+      { tool: 'get_pipeline', when: 'You want the projects being built (developer, MW, delivery), not what they cost.',
+        rejected_because: 'The question asked for a cost; pipeline rows seldom carry a project value.' },
+      { tool: 'list_transactions', when: 'You want what built data centers sold for.',
+        rejected_because: 'An acquisition price is not a construction cost.' },
+    ],
+    coverage_notes: _BUILD_COST_NOTE,
+  },
+  {
     id: 'facility_search', recipe: null,
     patterns: [
-      [/\bfacilit(?:y|ies)\b/i, 3], [/\bdata\s*cent(?:er|re)s?\s+in\b/i, 3],
+      // "data center in 2026" names a year, not a place.
+      [/\bfacilit(?:y|ies)\b/i, 3], [/\bdata\s*cent(?:er|re)s?\s+in\b(?!\s+(?:19|20)\d\d\b)/i, 3],
       // 2026-12-01: "which <operator> data centers are in Denver" (the verb between the noun and the place).
       [/\bdata\s*cent(?:er|re)s\s+(?:are|is)\s+(?:located\s+)?in\b/i, 3],
       // 5.32: colo/colocation moved to the colocation class (it scored 2 here and kept the colo asks state-wide).
@@ -24746,6 +24763,7 @@ export const _CLASS_WHY_LIVE = {
   facility_search: 'requires_facility_registry_data',
   colocation: 'requires_facility_registry_data',
   pricing_out_of_scope: 'requires_current_market_pricing',
+  build_cost: 'requires_current_market_pricing',
   iso_comparison: 'requires_live_grid_telemetry',
   dc_capacity: 'requires_facility_registry_data',
   siting_search: 'requires_current_market_scoring',
@@ -25065,7 +25083,7 @@ export const _STATE_ISO_META = {
   MA: ['ISONE'], RI: ['ISONE'], CT: ['ISONE'],
   KS: ['SPP'], OK: ['SPP'], NE: ['SPP'],
   MN: ['MISO'], IA: ['MISO'], WI: ['MISO'],
-  AR: ['MISO'], MS: ['MISO'], LA: ['MISO'],
+  AR: ['MISO'], LA: ['MISO'],
   CA: ['CAISO'],
 
   // Split states — the set is the honest answer. TX is the load-bearing case:
@@ -25077,6 +25095,7 @@ export const _STATE_ISO_META = {
   IL: ['PJM', 'MISO'], IN: ['PJM', 'MISO'], MI: ['PJM', 'MISO'],
   MO: ['SPP', 'MISO'], ND: ['SPP', 'MISO'], SD: ['SPP', 'MISO'],
   VA: ['PJM', 'SERC'], NC: ['PJM', 'SERC'], KY: ['PJM', 'SERC'],
+  MS: ['MISO', 'SERC'],   // Entergy Mississippi is MISO; TVA (the north-east) and Mississippi Power are not.
   NM: ['SPP', 'WECC'],
 
   // Non-RTO. Constrained, never injected (SERC/WECC are not in _EXEC_RTOS).
@@ -28456,9 +28475,11 @@ export function _planQuery(intent, context) {
     const campus = coloTop ? null : _namedCampus(text);
     // Grok stay-ahead 2026-11-28 item 2: a list-of-projects ask (lib/named-rows-lead.mjs), after the named campus.
     const plist = (!campus && !coloTop && _namedRowsLeadOn()) ? _projectListAsk(text) : null;
-    zero('project_list');
+    zero('project_list'); zero('build_cost');
     if (campus && (!top0 || top0.score <= 0 || ['deals_ma', 'facility_search', 'dc_capacity', 'market_outlook', 'market_ranking', 'site_analysis'].includes(top0.cls.id))) {
       d.__campus = campus; win('named_campus', 'a named campus (' + campus.name + ')');
+    } else if (!campus && _buildCostAsk(text)) {   // colocation and lease words are excluded in the detector
+      d.__buildCostText = text; win('build_cost', 'a data-center construction cost ask');
     } else if (plist && (!top0 || top0.score <= 0 || ['capacity_search', 'dc_capacity', 'facility_search', 'market_outlook', 'market_ranking', 'siting_search', 'deals_ma', 'site_analysis', 'power_timeline'].includes(top0.cls.id))) {
       d.__projectList = plist; win('project_list', 'a list-of-projects ask');
     } else if (!coloTop && _countyRankAsk(text)) {
@@ -28510,7 +28531,7 @@ export function _planQuery(intent, context) {
       const kind = (userPt || addrScreen || siteHunt) ? null : _permittingAsk(text);
       if (kind && _zoningVoteAsk(text)) d.__permitVotes = true;   // dec-morat: a zoning-vote ask also reads local reports
       let b = null; for (const s of scored) if (s !== pz && (!b || s.score > b.score)) b = s;
-      const held = !!b && b.score > 0 && ['air_permits', 'incentives_tax', 'colocation', 'pricing_out_of_scope', 'named_campus', 'generation_mix', 'gas_price', 'grid_history'].includes(b.cls.id);
+      const held = !!b && b.score > 0 && ['air_permits', 'incentives_tax', 'colocation', 'pricing_out_of_scope', 'build_cost', 'named_campus', 'generation_mix', 'gas_price', 'grid_history'].includes(b.cls.id);
       const open = !b || b.score <= 0 || ['facility_search', 'dc_capacity', 'market_outlook', 'market_ranking', 'site_analysis', 'deals_ma'].includes(b.cls.id);
       if (kind === 'strong' ? !held : (kind === 'weak' && open && !held)) {
         pz.score = Math.max(b ? b.score : 0, 2) + 1.5;
@@ -28539,7 +28560,7 @@ export function _planQuery(intent, context) {
     // Fiber 1124 (Grok Brain note 2026-11-24, 10b): an internet-exchange / peering / carrier-hotel ask with no colocation-space
     // wording (space, price, availability, kW) is a fiber ask; the colocation plan no longer holds it.
     const ixAsk = _fiberIxAsk(text);
-    const held = !!top0 && top0.score > 0 && ['colocation', 'pricing_out_of_scope', 'generation_mix', 'gas_price', 'named_campus', 'grid_history'].includes(top0.cls.id)
+    const held = !!top0 && top0.score > 0 && ['colocation', 'pricing_out_of_scope', 'build_cost', 'generation_mix', 'gas_price', 'named_campus', 'grid_history'].includes(top0.cls.id)
       && !(ixAsk && top0.cls.id === 'colocation');
     const open = (ids) => !top0 || top0.score <= 0 || ids.includes(top0.cls.id);
     const kind = held ? null : _fiberKind(text, d);
