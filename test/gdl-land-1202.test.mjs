@@ -11,7 +11,7 @@ import { factsFromStep } from '../lib/plan-step-facts.mjs';
 import { buildPlanFactHeader } from '../lib/plan-fact-header.mjs';
 import { buildIntentAnswer } from '../lib/intent-answers.mjs';
 import { queueDateWord } from '../lib/queue-data-words.mjs';
-import { _planQuery, _execResolveArgs } from '../server.mjs';
+import { _planQuery, _execResolveArgs, _execConstraintSlug } from '../server.mjs';
 
 const ex = (step, tool, args, result, status = 'executed') => ({ step, tool, args, status, result });
 afterEach(() => vi.useRealTimers());
@@ -206,5 +206,13 @@ describe('7 + QA. wording', () => {
     const h = (mw) => buildPlanFactHeader({ _entity: 'plan_execution', intent_class: 'capacity_search', executed: [ex(2, 'get_refined_queue', { state: 'OR' }, { total_queued_mw: mw })] });
     expect(h(0)).not.toContain('Queue rows sum');
     expect(h(1200)).toContain('1,200 MW of requested generation, not headroom');
+  });
+});
+
+describe('QA: Hillsboro, Oregon reads its own market', () => {
+  it('Hillsboro, OR binds hillsboro; Portland, OR keeps portland-or; another Hillsboro binds neither', () => {
+    expect(_execConstraintSlug('100 MW near Hillsboro, Oregon')).toBe('hillsboro');
+    expect(_execConstraintSlug('100 MW near Portland, Oregon')).toBe('portland-or');
+    expect(_execConstraintSlug('100 MW near Hillsboro, Texas')).toBeNull();
   });
 });

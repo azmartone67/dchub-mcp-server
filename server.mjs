@@ -25006,7 +25006,9 @@ export const _CITY_ISO_META = {
   // record reports — same call as 'kansas city' above: where the two disagree,
   // this table follows the grid, because this value gets INJECTED.
   'portland': { iso: 'WECC', slug: 'portland-or',
-    re: /\bportland,?\s*(?:or\b|ore\b|oregon)|\bhillsboro,?\s*(?:or\b|oregon)/i },
+    re: /\bportland,?\s*(?:or\b|ore\b|oregon)/i },
+  // QA 2026-12-02: Hillsboro, OR is scored as its own market, so the ask read Portland's verdict under its name.
+  'hillsboro': { iso: 'WECC', slug: 'hillsboro', re: /\bhillsboro,?\s*(?:or\b|ore\b|oregon)/i },
   //   ^ qualified: Portland MAINE is ISONE, a different RTO entirely. Bare
   //     'hillsboro' is no safer (Hillsboro TX = ERCOT, Hillsboro OH = PJM).
   seattle: { iso: 'WECC', slug: 'seattle-wa' },
