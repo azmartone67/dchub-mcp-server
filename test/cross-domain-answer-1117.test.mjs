@@ -62,10 +62,10 @@ describe('detection', () => {
   it('the sequence: shortlist, each finalist grid\'s queue and headroom, Capacity Source last', () => {
     const seq = capacityGridSequence({ mw: 50, deadline: { months: 24, by: '2028-11' } });
     // 5.41: a deadline adds each finalist state's power timeline before Capacity Source.
-    expect(seq.map((s) => s.tool)).toEqual(['site_selection_canvas', 'get_interconnection_queue', 'get_grid_intelligence', 'get_power_availability_timeline', 'source_capacity']);
+    expect(seq.map((s) => s.tool)).toEqual(['site_selection_canvas', 'get_interconnection_queue', 'get_grid_intelligence', 'get_pipeline', 'get_power_availability_timeline', 'source_capacity']);
     expect(seq[0].args_hint).toMatchObject({ capacity_mw: 50, max_months: 24 });
     expect(seq[1].args_hint.iso).toBe('<ISO serving the finalist market>');
-    expect(seq[4].args_hint).toMatchObject({ min_mw: 50, region: 'north_america', available_by: '2028-11' });
+    expect(seq[5].args_hint).toMatchObject({ min_mw: 50, region: 'north_america', available_by: '2028-11' });
   });
   it('power-price wording, and wholesale/LMP wording', () => {
     expect(energyPriceAsk(QB)).toBe(true);
@@ -185,7 +185,9 @@ describe('the answer for (b), keyless', () => {
     for (const n of figures(lead)) expect(factText, `lead figure ${n}`).toContain(n);
   });
   it('the POWER SIDE line reads the step\'s fact instead of saying no figure came back', () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-18T04:30:00Z'));   // within the hour of the fixture's demand reading
     const ps = pairLines(executed, (e) => e.result);
+    vi.useRealTimers();
     expect(ps.power.line).not.toMatch(/no figure this caller can read came back/);
     expect(ps.power.line).toContain('98,081 MW');
   });

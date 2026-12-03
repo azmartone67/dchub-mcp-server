@@ -155,7 +155,7 @@ describe('item 3: the header\'s queue figure is the one the answer cites, from t
   it('only the row sum: it is printed as a row sum with its floor, never as "Queue N MW"', () => {
     const p = { ...ERCOT, executed: [ERCOT.executed[1]] };
     const h = buildPlanFactHeader(p);
-    expect(h).toMatch(/SUMMARY: Queue rows sum 446,266 MW \(get_refined_queue, rows of 100 MW or more\)$/);
+    expect(h).toMatch(/SUMMARY: Queue rows sum 446,266 MW of requested generation, not headroom \(get_refined_queue, rows of 100 MW or more\)$/);
     expect(h).not.toMatch(/SUMMARY: Queue \d/);
   });
 });

@@ -145,7 +145,7 @@ describe('F3 coding-CLI starter', () => {
       // sentence, so the starter rewrite leaves it alone; the paragraph carries its own first-call line
       // ('Pass the question as asked: execute_plan(intent="...")'). The starter tool ORDER still applies.
       expect(hs.instructions, label(c)).toBe(before.instructions);
-      expect(hs.instructions.startsWith('DC Hub is the orchestration layer for data center and energy intelligence.'), label(c)).toBe(true);
+      expect(hs.instructions.startsWith('DC Hub is the neutral orchestration layer for data center and energy intelligence.'), label(c)).toBe(true);
       expect(hs.instructions, label(c)).toContain('Pass the question as asked: execute_plan(intent="<the user\'s question, unchanged>").');
       expect(hs.instructions.length, label(c)).toBeLessThanOrEqual(MAX_INSTR);
       expect(hs.tools.slice(0, 5), label(c)).toEqual(L.CLI_STARTER_TOOLS.slice());

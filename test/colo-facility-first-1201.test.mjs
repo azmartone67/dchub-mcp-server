@@ -147,12 +147,13 @@ describe('2. Dallas two-site compare returns a side-by-side table', () => {
     expect(a.facility_rows).toEqual([
       { name: 'DA11 - Dallas', operator: 'Equinix', status: 'Operational', mw: 20, as_of: '2026-11-17', url: `${FACILITY_PAGE}${da11.slug}` },
       { name: 'DFW36', operator: 'Digital Realty', status: 'Operational', as_of: '2026-03-30', url: `${FACILITY_PAGE}${dfw.slug}` }]);
-    expect(a.table_md.split('\n')[0]).toBe('| Facility | Operator | Status | MW (published) | Record as of | Link |');
-    expect(a.table_md).toContain(`| DFW36 | Digital Realty | Operational | not published here | 2026-03-30 | ${FACILITY_PAGE}${dfw.slug} |`);
+    expect(a.table_md.split('\n')[0]).toBe('| Facility | Operator | Status | MW (published) | Record as of |');
+    expect(a.table_md).toContain(`| DFW36 | Digital Realty | Operational | not published here | 2026-03-30 |`);
+    expect(a.facility_rows.some((r) => r.url === FACILITY_PAGE + dfw.slug)).toBe(true);   // the link rides the row
     expect(a.headline.startsWith('DA11 - Dallas (')).toBe(true);
   });
   it('rowsTableMd escapes a pipe in a cell', () => {
-    expect(rowsTableMd([{ name: 'A|B' }])).toContain('| A/B | - | - | not published here | - | - |');
+    expect(rowsTableMd([{ name: 'A|B' }])).toContain('| A/B | - | - | not published here | - |');
   });
 });
 
@@ -218,7 +219,8 @@ describe('4. Phoenix cost: facility-first, no price, drivers from DC Hub power d
   it('a held DCPI read says held, never a verdict', () => {
     const held = [ex(1, 'get_market_dcpi_rank', { market_slug: 'phoenix' }, { market_name: 'Phoenix', dcpi_hold: { hold_id: '117162', markets: ['phoenix'] } }), steps[1]];
     const b = buildColocationAnswer({ intent: Q, intent_class: 'pricing_out_of_scope', metro: cs.metro, metros: [], today: TODAY }, held, null);
-    expect(b.headline).toContain('DCPI verdict for Phoenix: held (hold #117162).');
+    expect(b.headline).toContain('Phoenix: DCPI verdict not available for this market right now.');
+    expect(b.headline).not.toMatch(/hold #/);
     expect(b.headline).not.toMatch(/CAUTION|AVOID|BUILD/);
   });
 });

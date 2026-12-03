@@ -7,7 +7,7 @@
 // stub gives every source a different date, so a borrowed date would show), and answer_guide carries both lines.
 // Also: a pairing step that does not fit max_steps is held back and says so in replay, and never displaces a step
 // that answers the question.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createServer } from 'node:http';
 import net from 'node:net';
 
@@ -33,6 +33,9 @@ const freePort = () => new Promise((resolve) => {
   const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
 });
 
+// The fixture's demand hour is 2026-11-16T19Z: answer within the hour after it (an older hour is not a reading, LAND 2026-12-02).
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-16T20:30:00Z')); });
+afterAll(() => vi.useRealTimers());
 beforeAll(async () => {
   await new Promise((resolve) => {
     stub = createServer((req, res) => {

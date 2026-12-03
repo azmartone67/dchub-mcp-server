@@ -18,7 +18,7 @@ describe('planner: markets with the most available power', () => {
   it('Grok 1118: ranks markets by DCPI first, then reads each finalist grid\'s queue and headroom', () => {
     const p = _planQuery(Q_GROK, {});
     expect(p.intent_class, show(p)).toBe('capacity_grid');
-    expect(tools(p)).toEqual(['site_selection_canvas', 'get_interconnection_queue', 'get_grid_intelligence']);
+    expect(tools(p)).toEqual(['site_selection_canvas', 'get_interconnection_queue', 'get_grid_intelligence', 'get_pipeline']);
     expect(p.recommended_sequence[0].args_hint).toMatchObject({ capacity_mw: 100 });
     expect(p.recommended_sequence[1].depends_on).toEqual([1]);
   });

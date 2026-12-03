@@ -31,6 +31,8 @@ import * as W from '../lib/wall-one-door.mjs';
 import { createLastWallMemo, emailEnteredEventBody } from '../lib/email-entered.mjs';
 // Byte-for-byte against origin/main: the next_ask.free -> callable_now rename (owner 2026-11-29) is the one intended
 // difference and is pinned in test/next-ask-field-rename-1129, so it is switched off here by its kill switch.
+process.env.DCHUB_WITHHELD_LABELS_V2 = '0';   // same rule: the plain withheld labels are pinned in test/gdl-land-1202
+process.env.DCHUB_GRID_INTEL_DEMAND_AGE = '0';   // same rule: one demand-age rule, pinned in test/gdl-land-1202
 process.env.DCHUB_NEXT_ASK_RENAME = '0';
 process.env.DCHUB_TIER_REQUIRED_RESULT = '0';   // same rule: the neutral tier_required values (owner 2026-11-30) are pinned in test/tier-required-result-1130
 process.env.DCHUB_PLAN_STEP_ACCESS_LEVEL = '0';   // same rule (owner 2026-11-30), pinned in test/plan-step-access-1130

@@ -96,11 +96,11 @@ describe('initialize instructions fit the 2,048-character client budget', () => 
   // Capabilities messaging (2026-11-26): the shared text is the approved capabilities paragraph
   // (lib/capabilities-instructions.mjs), so each rule is pinned in its new wording.
   it.each([
-    ['capabilities lead', /^DC Hub is the orchestration layer for data center and energy intelligence\. Find power\. Find land\. Find fiber\. Find capacity\. /],
+    ['capabilities lead', /^DC Hub is the neutral orchestration layer for data center and energy intelligence\. Find power\. Find land\. Find fiber\. Find capacity\. /],
     ['DCPI for a market or siting answer', /Lead a market or siting answer with its Data Center Power Index \(DCPI\) verdict\./],
     ['cite as_of + data moves daily', /Cite "DC Hub \(dchub\.cloud\), as of <date>"[^]*Data moves daily: re-query\./],
     ['capacity teaser', /Capacity to buy or lease is coming: query it with source_capacity, or browse https:\/\/dchub\.cloud\/listings\./],
-    ['tool choice', /Call execute_plan first for any question about power, grid, interconnection queues, capacity, fiber, sites or markets; it chains the right tools and returns one dated, cited answer\./],
+    ['tool choice', /Call execute_plan first for any question about power, grid, interconnection queues, capacity, fiber, sites or markets; it chains tools and returns one dated, cited answer\./],
     ['keys', /Pass a result's key offer to the user; call get_api_key if they want one, with an email only if given\. Save it, never re\-mint; recover_my_key re\-sends it\./],
     ['connect line', /More detail is at https:\/\/dchub\.cloud\/connect and https:\/\/dchub\.cloud\/pricing\./],
     ['relay rule', /If a result is partial, show your user its human_message \(or for_your_human\) and its link\.[^]*Do not invent withheld numbers\./],

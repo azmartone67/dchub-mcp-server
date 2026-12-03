@@ -411,7 +411,7 @@ describe('gate sections never name a pricing page, and never make unlock_more_da
   it('handshake instructions (lean) and the long form', () => {
     expect(S._INSTRUCTIONS_LEAN).toContain(CAPABILITIES_RELAY);
     // Capabilities messaging (2026-11-26): the approved paragraph opens the handshake and names execute_plan first.
-    expect(S._INSTRUCTIONS_LEAN.startsWith('DC Hub is the orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. Call execute_plan first')).toBe(true);
+    expect(S._INSTRUCTIONS_LEAN.startsWith('DC Hub is the neutral orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. Call execute_plan first')).toBe(true);
     expect(S._INSTRUCTIONS_LEAN.split('dchub.cloud/pricing').length - 1, 'one pricing pointer, the approved sentence').toBe(1);
     expect(S._INSTRUCTIONS_LEAN).not.toContain('MUST CALL');
     expect(S._INSTRUCTIONS_LEAN).not.toContain('unlock_more_data');
