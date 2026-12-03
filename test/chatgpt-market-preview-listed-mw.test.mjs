@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import * as T from '../lib/free-decision-taste.mjs';
 import { leanResponseStep } from '../lib/lean-response.mjs';
 import { EMAIL_ASK } from '../lib/claim-handoff.mjs';
+import { ISO_DATETIME } from './helpers/relay-token.mjs';
 // This file pins the copy the inner wall/retention steps build; the lean step (lib/lean-response.mjs,
 // agent QA A 2026-10-20) trims it to one ask on /mcp. Off here so these guards keep testing the inner
 // steps; test/lean-response.test.mjs guards the default.
@@ -275,7 +276,7 @@ describe('server: the /mcp/chatgpt preview carries the listed MW; other profiles
     expect(r.data.taste, r.text.slice(0, 600)).toBeTruthy();
     expect(r.data.taste.headline.value).toBe('CAUTION');
     expect(r.data.taste.listed_mw && r.data.taste.listed_mw.value, r.text.slice(0, 900)).toBe(13366);
-    expect(r.text).not.toContain('41.2');
+    expect(r.text.replace(ISO_DATETIME, '<ts>')).not.toContain('41.2');   // a clock at :41.2xx is not the avg MW
   });
   it('/mcp preview: no listed_mw (Tighten step 1 unchanged there)', async () => {
     const r = await cgCall({ path: '/mcp', conv: freshConvMw() }, 'get_market_intel', MKT);

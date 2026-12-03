@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as V from '../lib/dcpi-hold-verdicts.mjs';
+import { ISO_DATETIME } from './helpers/relay-token.mjs';
 
 const KILL = 'DCHUB_DCPI_HOLD_KEYLESS';
 const LEAK = /CAUTION|43\.9/;
@@ -132,13 +133,16 @@ async function call(seat, name, args) {
   return S._ctxALS.run({ ...seat }, () => T.handler(parsed.data, { signal: new AbortController().signal }));
 }
 
+// The wrapper stamps the real clock (retrieved_at): "04:34:43.991Z" contains 43.9, so timestamps are dropped first.
+const wire = (r) => JSON.stringify(r).replace(ISO_DATETIME, '<ts>');
+
 describe('get_market_dcpi_rank(dallas) through the tool wrapper', () => {
   it('keyless gets no verdict; with the flag off it would (non-vacuous); keyed keeps it', async () => {
     delete process.env[KILL];
-    const off = JSON.stringify(await call(KEYLESS, 'get_market_dcpi_rank', { market_slug: 'dallas' }));
+    const off = wire(await call(KEYLESS, 'get_market_dcpi_rank', { market_slug: 'dallas' }));
     process.env[KILL] = '1';
-    const on = JSON.stringify(await call(KEYLESS, 'get_market_dcpi_rank', { market_slug: 'dallas' }));
-    const keyed = JSON.stringify(await call(KEYED, 'get_market_dcpi_rank', { market_slug: 'dallas' }));
+    const on = wire(await call(KEYLESS, 'get_market_dcpi_rank', { market_slug: 'dallas' }));
+    const keyed = wire(await call(KEYED, 'get_market_dcpi_rank', { market_slug: 'dallas' }));
     expect(off).toMatch(LEAK);
     expect(on).not.toMatch(LEAK);
     expect(on).toMatch(/hold #117162/);

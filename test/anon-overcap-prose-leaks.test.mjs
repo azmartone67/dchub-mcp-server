@@ -21,6 +21,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import http from 'node:http';
+import { ISO_DATETIME } from './helpers/relay-token.mjs';
 // This file exercises the free-tier gate on markets (Northern Virginia, Dallas, Houston, Santa Clara)
 // that the top-20-metros decision (owner 2026-10-20, lib/top-metros.mjs) now opens to every caller.
 // The gate still applies to every other market, so it is tested here with that decision switched
@@ -112,7 +113,7 @@ describe('over-cap keyless get_market_context gets the server-built free shape',
     expect(body.sections.map((s) => s.id)).toEqual(['hero', 'news']);
     expect(body.locked_sections).toEqual(['grid', 'outlook', 'deals']);
     expect(body._sections_total_available).toBe(4);   // Grok QA 10-22 item 4: no plan in the key
-    const wire = JSON.stringify(body) + text;
+    const wire = (JSON.stringify(body) + text).replace(ISO_DATETIME, '<ts>');   // a clock at :54.7xx is not a leak
     for (const leak of LEAKS) expect(wire, `over-cap wire still carries ${leak}`).not.toContain(leak);
   });
 
