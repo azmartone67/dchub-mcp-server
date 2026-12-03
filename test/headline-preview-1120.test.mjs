@@ -30,6 +30,8 @@ import { DIRECTORY_PROFILE } from '../lib/chatgpt-directory.mjs';
 // The wall a caller meets after its first full answer of the day (lib/keyless-first-full.mjs).
 process.env.DCHUB_KEYLESS_FIRST_FULL = '0';
 
+process.env.DCHUB_WITHHELD_LABELS_V2 = '0';   // intended wording change, pinned in test/gdl-land-1202
+process.env.DCHUB_GRID_INTEL_DEMAND_AGE = '0';   // one demand-age rule, pinned in test/gdl-land-1202
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const FLAG = HP.HEADLINE_PREVIEW_FLAG;
 const TRIAL = 'dch_trial_headlinePREVIEWkey0000001';

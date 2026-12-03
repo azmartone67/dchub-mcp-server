@@ -490,7 +490,7 @@ import { landSearchExtras as _landSearchExtras, potentialLandOn as _potentialLan
 import { landSearchAsk as _landSearchAsk, landSearchArgs as _landSearchArgs, landSearchFirst as _landSearchFirst,
   landSearchLead as _landSearchLead, withLandLead as _withLandLead, LAND_FIRST_CLASSES as _LAND_FIRST_CLASSES,
   LAND_RADIUS_KM as _LAND_RADIUS_KM } from './lib/land-search.mjs';
-import { siteScreenSteps as _siteScreenSteps } from './lib/site-screen-facts.mjs';
+import { siteScreenSteps as _siteScreenSteps, siteStateOf as _siteStateOf, bindSitePermit as _bindSitePermit } from './lib/site-screen-facts.mjs';
 import { nearestTransmission as _nearestTransmission, NEAREST_LINE_RADIUS_KM as _NEAREST_LINE_RADIUS_KM } from './lib/site-point-depth.mjs';
 // 5.56 (Grok daily 2026-11-20, items 2-4): a named facility, a pipeline status ask, and both sides of a capacity ask.
 import { namedFacility as _namedFacility, buildNamedFacilityAnswer as _buildNamedFacilityAnswer } from './lib/named-facility.mjs';
@@ -24853,6 +24853,7 @@ export function _execResolveArgs(hint, minted, userCtx, wantFanout) {
         continue;
       }
       if (/^finalist_state/.test(lead)) kind = 'finalist_state';
+      else if (/^site_state/.test(lead)) kind = 'site_state';
       else if (/iso/.test(lead)) kind = 'iso';
       else if (/candidate/.test(lead)) kind = 'candidate_id';
       else if (/slug|market|metro/.test(lead)) kind = 'slug';
@@ -28975,7 +28976,7 @@ export function _planQuery(intent, context) {
   // After the facility read, so it never takes a step budget slot a facility read had before.
   try {
     const pc = _permitCheckStep(text, seq, top && top.cls ? top.cls.id : null, _planLeadState(d));
-    if (pc) seq.push({ ...pc, step: seq.length + 1 });
+    if (pc) seq.push({ ...(top && top.cls && top.cls.id === 'site_analysis' && (d.coords || d.__address) ? _bindSitePermit(pc, seq) : pc), step: seq.length + 1 });
   } catch (_e) { /* routing must never throw */ }
   // 5.42 (Grok LAND L1): a site screen that names the parcel or transmission reads them (lib/site-screen-facts.mjs).
   try {
@@ -36965,7 +36966,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
               _execHarvest(out.full || out.result, fresh, Math.max(maxFan, 3));
               // 5.32: facility slugs from a facility search, kept apart from the market-slug pool.
               if (s.tool === 'search_facilities') {
-                const fs = _facilitySlugsFromSearch(out.full || out.result, Math.max(maxFan, 3), args && args.query, s.named_facility || null);
+                const fs = _facilitySlugsFromSearch(out.full || out.result, Math.max(maxFan, 3), args && args.query, s.named_facility || null,
+                  { leasable: (sc.intent_class === 'colocation' || sc.intent_class === 'pricing_out_of_scope') && !(_sig && _sig.__colo && _sig.__colo.pair) });
                 if (fs.length) {
                   const byStep = (minted.__facility_by_step = minted.__facility_by_step || {});
                   byStep[s.step] = fs;
@@ -36989,6 +36991,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                   }
                 } catch (_e) { /* contract extraction is fail-soft */ }
               }
+              // LAND 2026-12-02 item 3: the state a site's own hazard or drought read names, for its permitting step.
+              { const st = _siteStateOf(s.tool, out.full || out.result); if (st) fresh.site_state = [st]; }
               // 2026-11-27: a shortlist's grids are its finalists' grids, the same top rows finalist_state reads, in rank order.
               if (s.tool === 'site_selection_canvas') {
                 const iso = _canvasFinalistIsos(out.full || out.result, Math.max(maxFan, 3));

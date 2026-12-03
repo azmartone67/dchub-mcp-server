@@ -4,7 +4,7 @@
 //   * p5 "PJM demand: 97,545 MW (2026-11-24T02, DC Hub, as of 2026-11-24)"
 // under headlines dated 2026-11-23. And a date serialized as midnight UTC ("2026-10-31T00:00:00Z", a queue report date)
 // keeps its own date. Machine as_of fields are unchanged. Pure; no network.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { spokenTime, spokenDay } from '../lib/cite-day.mjs';
 import { lmpFact } from '../lib/energy-answers.mjs';
 import { factsFromStep } from '../lib/plan-step-facts.mjs';
@@ -38,6 +38,9 @@ describe('the real-time LMP line', () => {
 });
 
 describe('the hourly demand line (taste headline)', () => {
+  // Within the hour of the reading: an older demand hour is not said as a reading (LAND 2026-12-02 item 6).
+  beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-24T02:30:00Z')); });
+  afterAll(() => vi.useRealTimers());
   const p = { iso: 'PJM', as_of: '2026-11-24T02:00:00Z',
     taste: { headline: { name: 'demand_mw', label: 'PJM demand', value: 97545, unit: 'MW', window: '2026-11-24T02', as_of: '2026-11-24T02:00:00Z' } } };
   it('says the hour and its day on one Phoenix clock', () => {
@@ -47,9 +50,9 @@ describe('the hourly demand line (taste headline)', () => {
     expect(f.as_of).toBe('2026-11-24');   // the machine field is unchanged
   });
   it('a window that is a date at midnight UTC is said as that date', () => {
-    const q = { iso: 'PJM', taste: { headline: { name: 'demand_mw', value: 90000, unit: 'MW', window: '2026-11-23T00:00:00Z', as_of: '2026-11-23T00:00:00Z' } } };
+    const q = { iso: 'PJM', taste: { headline: { name: 'demand_mw', value: 90000, unit: 'MW', window: '2026-11-24T00:00:00Z', as_of: '2026-11-24T00:00:00Z' } } };
     const [f] = factsFromStep('get_grid_intelligence', q, { iso: 'PJM' });
-    expect(f.text).toContain('(2026-11-23, DC Hub, as of 2026-11-23)');
+    expect(f.text).toContain('(2026-11-24, DC Hub, as of 2026-11-24)');
   });
   it('a report date at midnight UTC keeps its date', () => {
     const q = { iso: 'ERCOT', taste: { headline: { name: 'queued_generation_gw', value: 461.4, unit: 'GW', as_of: '2026-10-31T00:00:00Z' } } };

@@ -28,7 +28,7 @@ describe('1 xd-a held finalists keep their names', () => {
   it('names stay, verdicts go', () => {
     const out = withKeylessHeldVerdicts({ structuredContent: { intent_answer: { evidence: rows } } }, ON);
     const ev = out.structuredContent.intent_answer.evidence;
-    expect(ev[0]).toMatch(/^Midland–Odessa, Texas \(ERCOT\): DCPI held \(hold #117162\)/);
+    expect(ev[0]).toMatch(/^Midland–Odessa, Texas \(ERCOT\): DCPI verdict not available for this market right now/);
     expect(ev.join(' ')).toContain('Upper Peninsula');
     expect(ev.join(' ')).toContain('Williston');
     for (const l of ev) expect(l).not.toMatch(/\b(?:BUILD|CAUTION|AVOID)\b/);
@@ -78,7 +78,7 @@ describe('3 held, not "not read"; nested verdicts scrubbed', () => {
   it('says held when the step names the hold', () => {
     const a = buildColocationAnswer({ intent: 'colocation in Phoenix', intent_class: 'colocation', metro, metros: [] }, phxSteps(), new Map());
     expect(a).not.toBeNull();
-    expect(a.not_established.join(' ')).toContain('held (hold #117162)');
+    expect(a.not_established.join(' ')).toContain('DCPI verdict not available for this market right now');
     expect(a.not_established.join(' ')).not.toContain('No DCPI verdict was read');
   });
   it('6 cd4: a supply ask answers when the verdict is held', () => {
@@ -93,7 +93,7 @@ describe('3 held, not "not read"; nested verdicts scrubbed', () => {
     expect(a.headline).toMatch(/^Phoenix: 246 facilities tracked, 4,323 MW/);
     expect(a.headline).toContain('as of 2026-11-12');
     expect(a.headline).toContain('Phoenix Campus Expansion');
-    expect(a.headline).toContain('held (hold #117162)');
+    expect(a.headline).toContain('DCPI verdict not available for this market right now');
   });
 });
 
@@ -117,7 +117,7 @@ describe('5 p2 large-load', () => {
 });
 
 describe('planner label', () => {
-  it('moves to 5.68', () => { expect(FACILITY_LEAD_PLANNER_VERSION).toBe('5.69'); });
+  it('moves to 5.68', () => { expect(FACILITY_LEAD_PLANNER_VERSION).toBe('5.71'); });
 });
 
 describe('QA P2 fact header', () => {

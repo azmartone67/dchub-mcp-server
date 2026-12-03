@@ -82,7 +82,8 @@ describe('5.32 routing: the head-to-head colocation asks', () => {
     expect(s.filter((x) => x.tool === 'search_facilities').map((x) => x.args_hint.query)).toEqual(['Equinix DC2', 'CoreSite VA1']);
     const gf = s.filter((x) => x.tool === 'get_facility');
     expect(gf.map((x) => x.args_hint.slug)).toEqual(['<facility slug from step 1 search_facilities row>', '<facility slug from step 2 search_facilities row>']);
-    expect(tools(p)).toEqual(expect.arrayContaining(['get_market_dcpi_rank', 'get_peering_intel']));
+    expect(tools(p)).toContain('get_market_dcpi_rank');
+    expect(tools(p)).not.toContain('get_peering_intel');   // only when the ask names peering: it took the power side's slot (LAND 2026-12-02)
     expect(tools(p)).not.toContain('get_market_intel');
   });
 

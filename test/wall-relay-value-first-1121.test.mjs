@@ -209,7 +209,7 @@ describe('lib/withheld-copy.mjs: one list, never empty on a preview', () => {
     withheld: [{ section: 'projects', count: 25 }], completeness: { status: 'partial', kind: 'taste', withheld: ['projects'] } };
   it('(c) energy TX: the headline states the retail rate, so "retail rate kwh" leaves the list', () => {
     const f = WC.withheldFields(ENERGY_TX);
-    expect(f).toEqual(['min cents kwh', 'max cents kwh', 'states covered']);
+    expect(f).toEqual(['lowest electricity rate', 'highest electricity rate', 'states covered']);
     expect(f.join(' ')).not.toMatch(/retail/);
     expect(WC.reconcilePreviewScope(ENERGY_TX).preview_scope.withheld_fields).toEqual(f);
   });
@@ -285,7 +285,7 @@ describe('lib/wall-value-first.mjs', () => {
     const sc = { taste: { headline: { name: 'retail_rate_cents_kwh', value: 7.68, unit: 'cents/kWh', as_of: '2026-08-31' } } };
     const lines = VF.valueFirstLines({ headline: VF.headlineOf(sc, { iso: 'ercot' }), fields: ['min cents kwh', 'states covered'], link: SHORT });
     expect(lines).toEqual(['ERCOT retail electricity rate 7.68 cents/kWh (DC Hub, as of 2026-08-31).',
-      'Withheld here: min cents kwh and states covered.', 'See the full answer: ' + SHORT]);
+      'Withheld here: lowest electricity rate and states covered.', 'See the full answer: ' + SHORT]);
     expect(VF.headlineOf({ taste: { headline: { name: 'x', value: 1, as_of: null } } })).toBe(null);
     expect(VF.headlineOf({ taste: { headline: { name: 'queued_generation_gw', value: 373.2, unit: 'GW', collected_at: '2026-11-21T06:04:30Z' } } }).when)
       .toBe('collected 2026-11-21');

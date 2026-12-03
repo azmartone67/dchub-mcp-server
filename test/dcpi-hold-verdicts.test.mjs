@@ -54,7 +54,7 @@ describe('withKeylessHeldVerdicts on the live keyless Dallas plan shape', () => 
     expect(sc.fact_header).toMatch(/SUMMARY: Tracked 7,302 MW$/);
     expect(sc.facts).toHaveLength(1);
     expect(sc.paired_sides.lines).toHaveLength(1);
-    expect(sc.answer_guide).toBe('Quote concrete numbers.');
+    expect(sc.answer_guide).toBe(`Quote concrete numbers. ${V.GUIDE_HELD}`);
     expect(sc.dcpi_hold).toMatchObject({ hold_id: '117162', markets: expect.arrayContaining(['dallas']) });
     expect(JSON.parse(out.content[1].text).dcpi_verdict).toBeUndefined();   // the JSON text block too
   });
@@ -172,11 +172,13 @@ describe('intent_answer says a held verdict is held, not "not DCPI-checked"', as
   };
   it('flag on: a held market whose read lost its verdict leads with the hold', () => {
     const a = withEnv(ON, () => buildIntentAnswer(ctx, [scrubbed, intel], null, NOW));
-    expect(a.headline).toMatch(/^Dallas: DC Hub holds the DCPI verdict and score for this market \(hold #117162\)\./);
+    expect(a.headline).toMatch(/^Dallas: DCPI verdict not available for this market right now\./);
+    expect(a.headline).not.toMatch(/hold #/);
     expect(a.headline).not.toMatch(/not DCPI-checked/);
     expect(a.verdict).toBe(null);
     expect(JSON.stringify(a)).not.toMatch(/\b(BUILD|CAUTION|AVOID)\b/);
-    expect(a.not_established.join(' ')).toContain('it is held (hold #117162)');
+    expect(a.not_established.join(' ')).toContain('Dallas: DCPI verdict not available for this market right now.');
+    expect(a.not_established.join(' ')).not.toMatch(/hold #|do not state/);
     // The answer passes the final keyless scrub untouched, so the agent still reads the hold line.
     const r = { content: [{ type: 'text', text: JSON.stringify({ intent_answer: a }) }], structuredContent: { intent_answer: a } };
     const out = V.withKeylessHeldVerdicts(r, { keyless: true, env: ON });

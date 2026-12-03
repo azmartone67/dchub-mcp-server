@@ -49,7 +49,7 @@ describe('dec-morat permitting records and coverage (real server.mjs, stub backe
     expect(ia.records.map((r) => r.jurisdiction.name)).toEqual(['Fort Worth', 'Denton', 'Brownsville']);
     expect(ia.records[0]).toMatchObject({ kind: 'moratorium', status: 'speculative', source_url: 'https://www.wfaa.com/fw', as_of: '2026-11-12', linked_project: null });
     expect(ia.coverage.map((c) => c.status)).toEqual(['on_record', 'none_on_record', 'not_covered']);
-    expect(planLeadText(o)).toMatch(/^3 data-center moratorium records on record in TX/);
+    expect(planLeadText(o)).toMatch(/^3 jurisdictions with a data-center moratorium record on record in TX/);
   }, 120_000);
 
   it('Loudoun rezoning-vote ask routes to permitting, reads local reports, says vote coverage is missing (not none)', async () => {

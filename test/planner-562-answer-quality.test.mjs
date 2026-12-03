@@ -74,7 +74,7 @@ describe('item 1: the permitting answer leads with the named jurisdiction', () =
   it('a state-only ask keeps the 5.42 headline', () => {
     const a = buildPermittingAnswer({ intent: 'data center moratoriums in Virginia?', intent_class: 'permitting' },
       [ex(1, 'get_permitting_intel', { class: 'moratorium', state: 'VA' }, VA_MOR)]);
-    expect(a.headline).toMatch(/^2 data-center moratorium records on record in VA/);
+    expect(a.headline).toMatch(/^2 jurisdictions with a data-center moratorium record on record in VA/);
   });
   it('a question word before the county is not part of its name', () => {
     expect(namedJurisdictions('Does Fairfax County have a data center moratorium?', VA_MOR.records).asked).toEqual(['Fairfax County']);

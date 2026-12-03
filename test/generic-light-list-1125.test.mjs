@@ -208,7 +208,7 @@ describe('through the handler', () => {
       // Capabilities messaging (2026-11-26): the shared handshake is the approved paragraph, which has no "Tools:"
       // line; a Tools: line, if any rewrite adds one, still names only listed tools.
       const named = toolsLine(ins) || [];
-      expect(ins.startsWith('DC Hub is the orchestration layer for data center and energy intelligence. Find power.'), arm).toBe(true);
+      expect(ins.startsWith('DC Hub is the neutral orchestration layer for data center and energy intelligence. Find power.'), arm).toBe(true);
       expect(listed[0], arm).toBe('execute_plan');
       for (const n of named) expect(listed, `${arm}: Tools: names ${n}`).toContain(n);
       if (arm === 'treatment') {

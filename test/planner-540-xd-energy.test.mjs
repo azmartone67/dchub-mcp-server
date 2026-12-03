@@ -241,7 +241,7 @@ describe('step facts for the new power steps', () => {
       ex(5, 'get_gas_index', { state: 'TX' }, fx('gas-index-tx'))];
     const f = factsFromExecuted(rows);
     expect(f.map((x) => x.tool)).toEqual(['get_refined_queue', 'get_hosting_capacity', 'get_retirement_headroom', 'get_power_availability_timeline', 'get_gas_index', 'get_gas_index']);
-    expect(f[0].text).toBe('PJM interconnection queue, OH slice: 175 active generation requests (59 firm or baseload-capable) (PJM queue file, as of 2026-11-17; a request count, not MW or headroom).');
+    expect(f[0].text).toBe('PJM interconnection queue, OH slice: 175 active generation requests (59 firm or baseload-capable) (PJM queue file, collected 2026-11-17; a request count, not MW or headroom).');
     for (const x of f) expect(Object.keys(x).filter((k) => k.startsWith('_'))).toEqual([]);
   });
 });
