@@ -414,6 +414,7 @@ test/grok-no-facility-count.test.mjs
 test/grok-plan-lead-1202.test.mjs
 test/grok-profile.test.mjs
 test/grok-recheck-1203.test.mjs
+test/grok-recheck-546-1203.test.mjs
 test/grok-relay-label.test.mjs
 test/grok-wall-hygiene-1008.test.mjs
 test/grok-weekly-1119.test.mjs
@@ -695,6 +696,7 @@ test/plan-step-access-1130.test.mjs
 test/plan-step-session-id.test.mjs
 test/plan-step-timeout-continue-1128.test.mjs
 test/plan-step-timeout-helpers-1128.test.mjs
+test/plan-step-timeout-retry-mints-1202.test.mjs
 test/plan-steps-caller-key.test.mjs
 test/plan-withheld-line-ohio-1130.test.mjs
 test/planner-525-geo-alternatives-dropped.test.mjs
@@ -874,6 +876,7 @@ test/short-link-fallback-reason.test.mjs
 test/sid-client-tag-cursor-light-1125.test.mjs
 test/since-last-check.test.mjs
 test/site-context-cite-1127.test.mjs
+test/site-county-pause-1203.test.mjs
 test/site-coverage-spec2-1123.test.mjs
 test/site-envelope-contract.test.mjs
 test/site-headline-envelope.test.mjs

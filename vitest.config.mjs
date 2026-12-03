@@ -2,7 +2,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 
 // Timing-bound files run alone, after the rest of the suite (see `projects` below).
 const SUITE = ["test/**/*.{test,spec}.?(c|m)[jt]s?(x)"];
-const ISOLATED_TIMING = ["test/planner-528-e2e.test.mjs"];
+const ISOLATED_TIMING = ["test/planner-528-e2e.test.mjs", "test/plan-step-timeout-continue-1128.test.mjs"];
 
 // The repo's vitest suite lives in test/. The sdk/ packages ship their own
 // runners (Python pytest, Node `node --test`), so scope collection to test/**
@@ -57,9 +57,13 @@ export default defineConfig({
     // three runs, against ~5.1 s alone. The bound is unchanged; the file just
     // runs in its own group after every other file has finished (groupOrder 1),
     // so nothing competes with it.
+    // plan-step-timeout-continue-1128 asserts the same kind of bound (the plan ends
+    // under 8 s): in mcp!22 its 1.5 s step timer fired at 8.14 s on a full-suite
+    // shard, against ~1.7 s alone. Each file gets its own groupOrder, so they also never
+    // run beside each other (maxWorkers: 1 would not do it: VITEST_MAX_WORKERS overrides it).
     projects: [
       { extends: true, test: { name: "suite", include: SUITE, exclude: [...configDefaults.exclude, ...ISOLATED_TIMING] } },
-      { extends: true, test: { name: "isolated-timing", include: ISOLATED_TIMING, sequence: { groupOrder: 1 } } },
+      ...ISOLATED_TIMING.map((file, i) => ({ extends: true, test: { name: `isolated-timing-${i + 1}`, include: [file], sequence: { groupOrder: i + 1 } } })),
     ],
   },
 });

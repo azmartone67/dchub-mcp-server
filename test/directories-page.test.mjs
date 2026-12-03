@@ -42,6 +42,14 @@ describe('canonical/directories.json', () => {
     }
   });
 
+  // 2026-12-02 (Muse #119298): the 5ire repo moved every server out of public/servers.json
+  // (now a 404) into its own file, so the page's link was dead and the scan read Not found.
+  it('5ire links to our own file, not the removed public/servers.json', () => {
+    const html = renderDirectoriesPage(DATA);
+    expect(html).toContain('https://github.com/nanbingxyz/mcpsvr/blob/main/servers/dchub.json');
+    expect(html).not.toContain('mcpsvr/blob/main/public/servers.json');
+  });
+
   it('F3 rows: Cursor Marketplace reads as deferred, MCP World (Baidu) is offline', () => {
     const by = Object.fromEntries(DATA.directories.map((d) => [d.id, d]));
     expect(by['cursor-marketplace'].status_text).toBe('Submitted; Cursor deferred 2026-10-28');
