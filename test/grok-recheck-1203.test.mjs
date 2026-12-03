@@ -172,6 +172,8 @@ beforeAll(async () => {
       if (p === '/api/v1/relay/short') return { ok: true, url: 'https://dchub.cloud/u/abcdef' };
       if (p === '/api/v1/keys/auto-mint') return { ok: true, api_key: 'dch_trial_RECHECK0001' };
       if (p.startsWith('/api/v1/mcp/') || p.startsWith('/api/v1/keys/') || p.startsWith('/api/v1/sources/')) return undefined;
+      if (p === '/api/v1/interconnection-queue/snapshot') return { as_of: DAY, by_iso: [{ iso: 'ERCOT', kind: 'generation', capacity_gw: 465.8,
+        total_gw: 465.8, queued_generation_gw: 465.8, generation_gw: 465.8, projects: 1900, as_of: DAY }] };
       return { success: true, ok: true, iso: 'ERCOT', as_of: DAY, collected_at: DAY, count: 5, total: 5, total_count: 5,
         queued_generation_gw: 465.8, queue_depth_gw: 465.8, demand_mw: 52337, data: FAC, results: FAC, facilities: FAC };
     },
@@ -218,6 +220,7 @@ describe('over /mcp, keyless', () => {
       expect(a.structuredContent.first_full_answer.not_counted).toBeUndefined();
       expect(t0, shape(a)).not.toMatch(/Withheld here|no figure in them could be summarised/);
       expect(t0, shape(a)).toMatch(/Dallas/);
+      expect(t0, shape(a)).toMatch(/ERCOT grid: .*465\.8 GW/);
       expect(JSON.stringify(a), shape(a)).not.toMatch(/got a preview of execute_plan/);
       expect(a.structuredContent.human_url, shape(a)).toMatch(/^https:\/\/dchub\.cloud\//);
       expect(a.structuredContent.human_message).toMatch(/^Your AI assistant got a full DC Hub answer\./);
