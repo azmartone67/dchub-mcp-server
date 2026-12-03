@@ -456,12 +456,12 @@ describe('plan_query router (pure)', () => {
       expect(p.intent_class).toBe('site_analysis');
       expect(seq('what power can I actually get at this parcel', ctx)).toEqual([
         'analyze_site', 'get_composite_site_score', 'get_disaster_risk', 'get_water_risk',
-        'get_hosting_capacity', 'get_infrastructure']);   // 5.50: every site screen at a point reads the nearest line
+        'get_hosting_capacity', 'get_permitting_intel', 'get_infrastructure']);   // 5.50: nearest line; 5.74: county moratorium records, at every US point
       expect(hcStep('what power can I actually get at this parcel', ctx).args_hint)
         .toMatchObject({ lat: 41.86, lon: -74.02, capacity_type: 'load' });
       // Phoenix — nobody publishes there, so no feeder read (5.50: the nearest-line read, as at every point)
       expect(seq('analyze the site at 33.45,-112.07')).toEqual([
-        'analyze_site', 'get_composite_site_score', 'get_disaster_risk', 'get_water_risk', 'get_infrastructure']);
+        'analyze_site', 'get_composite_site_score', 'get_disaster_risk', 'get_water_risk', 'get_permitting_intel', 'get_infrastructure']);
     });
 
     it('a scheduled tool is never ALSO listed as a rejected alternative', () => {

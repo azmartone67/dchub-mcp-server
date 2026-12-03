@@ -491,7 +491,7 @@ import { landSearchExtras as _landSearchExtras, potentialLandOn as _potentialLan
 import { landSearchAsk as _landSearchAsk, landSearchArgs as _landSearchArgs, landSearchFirst as _landSearchFirst,
   landSearchLead as _landSearchLead, withLandLead as _withLandLead, LAND_FIRST_CLASSES as _LAND_FIRST_CLASSES,
   LAND_RADIUS_KM as _LAND_RADIUS_KM } from './lib/land-search.mjs';
-import { siteScreenSteps as _siteScreenSteps, siteStateOf as _siteStateOf, bindSitePermit as _bindSitePermit } from './lib/site-screen-facts.mjs';
+import { siteScreenSteps as _siteScreenSteps, siteStateOf as _siteStateOf, bindSitePermit as _bindSitePermit, siteMoratoriumStep as _siteMoratoriumStep } from './lib/site-screen-facts.mjs';
 import { nearestTransmission as _nearestTransmission, NEAREST_LINE_RADIUS_KM as _NEAREST_LINE_RADIUS_KM } from './lib/site-point-depth.mjs';
 // 5.56 (Grok daily 2026-11-20, items 2-4): a named facility, a pipeline status ask, and both sides of a capacity ask.
 import { namedFacility as _namedFacility, buildNamedFacilityAnswer as _buildNamedFacilityAnswer } from './lib/named-facility.mjs';
@@ -28438,6 +28438,10 @@ export function _planQuery(intent, context) {
     // not evidence that the question is about one parcel (same split as
     // isoFromPlace vs iso).
     if (s.cls.id === 'site_analysis' && ((d.coords && !d.placeScope) || d.candidateId || d.__address)) s.score += 2;
+    // 5.74 (Grok 2026-12-03): a point passed as lat / lon arguments scores like the same point typed in the question, when
+    // the question screens a site ("Screen a 100 MW data center site for power, flood, water" ran the hazard reads alone).
+    if (s.cls.id === 'site_analysis' && d.coords && !d.placeScope && !_PLAN_COORD_RE.test(text) && _siteScreenVerb(text)
+      && (d.mw || /\b(?:screen|evaluat|assess|analy[sz]|score|due\s+diligence)/i.test(text))) s.score += 2.5;
     // ★★★[#209] A TYPED iso is SCOPE, not evidence about the question. It may
     //  RESCUE an intent the text could not route at all, but it must never
     //  OVERRULE a class the text itself established. Measured: adding iso=PJM
@@ -29030,6 +29034,9 @@ export function _planQuery(intent, context) {
   try {
     const pc = _permitCheckStep(text, seq, top && top.cls ? top.cls.id : null, _planLeadState(d));
     if (pc) seq.push({ ...(top && top.cls && top.cls.id === 'site_analysis' && (d.coords || d.__address) ? _bindSitePermit(pc, seq) : pc), step: seq.length + 1 });
+    // 5.74 (Grok 2026-12-03): every US site screen at a point reads the moratorium records, whatever the question named. An
+    // enacted county pause bars the site; "Screen 39.04,-77.49 for a 100 MW data center" answered BUILD with no word of it.
+    else if (top && top.cls && top.cls.id === 'site_analysis') { const mp = _siteMoratoriumStep(d, seq); if (mp) seq.push({ ...mp, step: seq.length + 1 }); }
   } catch (_e) { /* routing must never throw */ }
   // 5.42 (Grok LAND L1): a site screen that names the parcel or transmission reads them (lib/site-screen-facts.mjs).
   try {
