@@ -1,7 +1,7 @@
 // Grok daily 2026-12-02 (LAND) + QA 2026-12-02: one block per item. Payload shapes are the live keyless ones of that day.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { colocationSequence, coloSignals, facilitySlugsFromSearch } from '../lib/colocation-plan.mjs';
-import { buildColocationAnswer, rowsTableMd, capacityNoMatchLine, CAPACITY_ASK_LINE } from '../lib/colocation-answer.mjs';
+import { buildColocationAnswer, rowsTableMd, capacityReadLine, CAPACITY_ASK_LINE } from '../lib/colocation-answer.mjs';
 import { selfBuildRow, leasableRows } from '../lib/self-build.mjs';
 import { pairLines } from '../lib/plan-pairs.mjs';
 import { withheldLine, withheldList, withheldFieldLabel, WITHHELD_LABELS, WITHHELD_LABELS_V2, WITHHELD_INTERNAL } from '../lib/withheld-copy.mjs';
@@ -158,10 +158,10 @@ describe('5. Capacity Source and the timeline date', () => {
   });
   it('never claims none when a listing matched or the read failed', () => {
     const s = (p) => [{ tool: 'source_capacity', p }];
-    expect(capacityNoMatchLine(s({ ok: true, items: [{ slug: 'x' }] }), '2026-12-02')).toBeNull();
-    expect(capacityNoMatchLine(s({ ok: false, items: [] }), '2026-12-02')).toBeNull();
-    expect(capacityNoMatchLine(s({ error: 'x' }), '2026-12-02')).toBeNull();
-    expect(capacityNoMatchLine([], '2026-12-02')).toBeNull();
+    expect(capacityReadLine(s({ ok: true, items: [{ slug: 'x' }] }), '2026-12-02')).toMatch(/^Capacity Source: 1 live listing matches this request \(checked 2026-12-02\)/);
+    expect(capacityReadLine(s({ ok: false, items: [] }), '2026-12-02')).toBeNull();
+    expect(capacityReadLine(s({ error: 'x' }), '2026-12-02')).toBeNull();
+    expect(capacityReadLine([], '2026-12-02')).toBeNull();
   });
   it('the POWER SIDE line of an off-ISO state is dated by its read', () => {
     const tl = { ok: true, as_of: '2026-12-03T01:35:32Z', state: 'GA', iso_context: ['SOCO'], queue_context: { active_projects: 0, active_mw: null, as_of: null, by_iso: [] } };

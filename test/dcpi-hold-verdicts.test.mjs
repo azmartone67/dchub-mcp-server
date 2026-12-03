@@ -56,7 +56,8 @@ describe('withKeylessHeldVerdicts on the live keyless Dallas plan shape', () => 
     expect(sc.facts).toHaveLength(1);
     expect(sc.paired_sides.lines).toHaveLength(1);
     expect(sc.answer_guide).toBe(`Quote concrete numbers. ${V.GUIDE_HELD}`);
-    expect(sc.dcpi_hold).toMatchObject({ hold_id: '117162', markets: expect.arrayContaining(['dallas']) });
+    expect(sc.dcpi_hold).toMatchObject({ note: V.HOLD_NOTE, markets: expect.arrayContaining(['dallas']) });
+    expect(s).not.toMatch(/117162|hold_id/);
     expect(JSON.parse(out.content[1].text).dcpi_verdict).toBeUndefined();   // the JSON text block too
   });
   it('a keyed caller, the flag unset or 0, and hold_hides_verdicts:false all leave the answer as it was', () => {
@@ -145,7 +146,8 @@ describe('get_market_dcpi_rank(dallas) through the tool wrapper', () => {
     const keyed = wire(await call(KEYED, 'get_market_dcpi_rank', { market_slug: 'dallas' }));
     expect(off).toMatch(LEAK);
     expect(on).not.toMatch(LEAK);
-    expect(on).toMatch(/hold #117162/);
+    expect(on).toContain(V.HOLD_NOTE);
+    expect(on).not.toContain('117162');
     expect(keyed).toMatch(LEAK);
   });
   it('runs in the wrapper just before the held-link step, keyed off the call\'s own key', () => {
