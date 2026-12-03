@@ -16,10 +16,10 @@ import { startHarness, fenceNetwork, PRO_KEY } from './helpers/claude-directory-
 const PRO = { 'x-api-key': PRO_KEY, 'user-agent': 'dchub-qa-readonly', 'x-dc-client-ip': '203.0.113.41' };
 const INTENT = 'which US grid has the most headroom for a 300 MW data center';
 let H, fence;
-// Every scoreboard read waits on ONE in-flight build (single-flight). The feeds answer after 20 s, so the build that
-// the first test starts outlives the first two tests (each read and each retry times out), and finishes inside the
-// third test's retry window: that retry finds the rows and mints the ISO.
-const FEED_DELAY_MS = 20000;
+// Every scoreboard read waits on ONE in-flight build (single-flight). The feeds answer long after both tests are done
+// (the server's own feed timeouts end the build first), so the scoreboard is never warm here. The case where the retry
+// DOES find the rows is in plan-step-timeout-retry-mints-1202.test.mjs: it needs a cold scoreboard of its own.
+const FEED_DELAY_MS = 60000;
 const sc = (r) => r.msg.result.structuredContent || JSON.parse(r.msg.result.content[0].text);
 const steps = (o) => JSON.stringify(o.executed.map((e) => [e.step, e.tool, e.status, e.args, e.ms, e.timed_out_dependency || null]));
 const prevCap = process.env.DCHUB_PLAN_SCOREBOARD_MS;
@@ -74,17 +74,6 @@ describe('execute_plan when the scoreboard step times out (real server.mjs)', ()
       expect(b.timed_out_dependency, steps(o)).toMatchObject({ step: 1 });
     }
     expect(String(o.answer_guide || ''), steps(o)).toMatch(/^TIMED OUT: step 1 \(get_grid_scoreboard/);
-  }, 120_000);
-  it('retry on: a forced timeout on step 1 still yields a lead from the later steps (the retry mints the ISO)', async () => {
-    process.env.DCHUB_PLAN_TIMEOUT_RETRY = '1';
-    // The read (1.5 s cap) times out; the build started in the first test lands inside the retry window.
-    const o = sc(await H.call('/mcp', 'execute_plan', { intent: INTENT }, PRO));
-    const sb = o.executed.filter((e) => e.tool === 'get_grid_scoreboard');
-    expect(sb[0].status, steps(o)).toBe('timed_out');
-    expect(sb.some((e) => e.retried_after_timeout && e.status === 'executed'), steps(o)).toBe(true);
-    expect(o.executed.filter((e) => e.step > 1 && ['executed', 'gated_preview'].includes(e.status)).length, steps(o)).toBeGreaterThan(0);
-    expect(String(o.answer_guide || ''), steps(o)).not.toMatch(/NO DATA|TIMED OUT/);
     expect(fence.foreign).toEqual([]);
   }, 120_000);
-
 });
