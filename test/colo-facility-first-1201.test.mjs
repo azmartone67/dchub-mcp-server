@@ -242,3 +242,25 @@ describe('5. place-level fastest power: time to power by place leads; the queue 
 });
 
 afterEach(() => {});
+
+describe('7. a facility ask about power states the grid figures after the names (Grok recheck 2026-12-02)', () => {
+  const Q = 'Which colocation facilities in Dallas have power available for 5 MW?';
+  // The live first full answer, 2026-12-03 05:49Z: no row publishes MW, the DCPI verdict is held, the grid step is full.
+  const GRID = { iso: 'ERCOT', as_of: '2026-12-03T05:49:04Z', avg_time_to_power_months: 31.4, queue_depth_gw: 465.8,
+    queue_depth_basis: 'generation_queue', queue_depth_as_of: '2026-11-30' };
+  const rows = [{ name: 'Equinix Infomart', provider: 'Equinix', as_of: '2026-12-02', city: 'Dallas', state: 'TX', slug: 'equinix-infomart' }];
+  const run = (intent, grid) => buildColocationAnswer({ intent, intent_class: 'colocation', metro: metro('dallas'), metros: [], kw: 5000, today: '2026-12-02' },
+    [ex(1, 'search_facilities', { query: 'Dallas', state: 'TX' }, { data: rows, total_matching: 157 }), ex(2, 'get_grid_intelligence', { iso: 'ERCOT' }, grid)], null).headline;
+  it('names first, then the dated grid figures, before the no-availability note', () => {
+    const h = run(Q, GRID);
+    expect(h.startsWith('Facilities on record for "Dallas": Equinix Infomart')).toBe(true);
+    expect(h).toMatch(/ERCOT grid: about 31\.4 months to new grid power \(as of 2026-12-0[23]\); 465\.8 GW in the generation queue \(as of 2026-11-30\)\./);
+    expect(h.indexOf('ERCOT grid:')).toBeLessThan(h.indexOf(NO_AVAILABILITY_FEED));
+    expect(h.indexOf('465.8 GW')).toBeLessThan(330);   // inside the 600-character lead, which also carries the source line
+  });
+  it('CONTROL: withheld figures are left out, a large-load queue is not called generation, and no "power" in the ask adds nothing', () => {
+    expect(run(Q, { iso: 'ERCOT', as_of: '2026-12-03', avg_time_to_power_months: null, queue_depth_gw: null })).not.toContain('ERCOT grid:');
+    expect(run(Q, { ...GRID, queue_depth_basis: 'large_load' })).not.toContain('GW in the generation queue');
+    expect(run('Which colocation facilities in Dallas fit 5 MW?', GRID)).not.toContain('ERCOT grid:');
+  });
+});
