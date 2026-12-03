@@ -574,6 +574,7 @@ test/mpp-prewall.test.mjs
 test/mpp-price-floor.test.mjs
 test/mpp-receipt-replay.test.mjs
 test/mpp-undercap.test.mjs
+test/multi-market-1203.test.mjs
 test/muse-path-1123.test.mjs
 test/named-absence.test.mjs
 test/named-campus-place-1128.test.mjs
