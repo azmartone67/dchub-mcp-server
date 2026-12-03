@@ -16,7 +16,7 @@ const out = arg('--out');
 if (!out) { console.error('usage: build-m365-package.mjs --out <dir> [--previous <older.zip>]'); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 const manifest = JSON.parse(fs.readFileSync(path.join(PKG, 'manifest.json'), 'utf8'));
-const zip = path.resolve(out, `DCHub-teamsApp-${manifest.version}.zip`);
+const zip = path.resolve(out, `dchub-federated-connector-appPackage-${manifest.version}.zip`);
 fs.rmSync(zip, { force: true });
 execFileSync('zip', ['-X', '-q', zip, 'manifest.json', 'mcptools.json', manifest.icons.color, manifest.icons.outline], { cwd: PKG });
 console.log(`${zip}\n  id ${manifest.id}  version ${manifest.version}`);
