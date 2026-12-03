@@ -1,0 +1,257 @@
+{
+ "_entity": "plan_execution",
+ "ok": true,
+ "human_url": "https://dchub.cloud/u/abc123",
+ "fact_header": "SOURCE: DC Hub (dchub.cloud) | AS_OF: 2026-11-30 | OLDEST_INPUT: ERCOT interconnection queue\nENTITY: dallas (market) | ERCOT (ISO)",
+ "answer": "ERCOT: 465.8 GW waiting in the interconnection queue; demand is 52,337 MW against a 24-hour peak of 53,161 MW.",
+ "as_of": "2026-11-30",
+ "first_full_answer": {
+  "used": 0,
+  "limit": 1,
+  "resets": "00:00 UTC",
+  "basis": "per caller network (IP) and per session, per tool, per UTC day, without a key",
+  "note": "This answer had no figure to state, so it did not use today\u2019s first full answer; the next execute_plan call today is answered in full.",
+  "not_counted": "no_figure"
+ },
+ "intent": "Which colocation facilities in Dallas have power available for 5 MW?",
+ "intent_class": "grid_headroom",
+ "executed": [
+  {
+   "step": 1,
+   "tool": "get_grid_intelligence",
+   "args": {
+    "iso": "ERCOT"
+   },
+   "status": "executed",
+   "figures": {
+    "iso": "ERCOT",
+    "iso_name": "Electric Reliability Council of Texas",
+    "demand_mw": 52337,
+    "demand_period": "2026-12-03T04:48:51Z",
+    "generation_mix_period": "2026-12-03T04:05:00Z",
+    "renewable_share_pct": 50.5,
+    "gas_share_pct": 29.3,
+    "constraint_score": 52,
+    "excess_power_score": 57.4,
+    "avg_time_to_power_months": 31.4,
+    "avg_queue_wait_months": 31.7,
+    "curtailment_pct": 4.3,
+    "reserve_margin_pct": 13.9,
+    "retail_price_cents_kwh": 10.31,
+    "queue_depth_gw": 465.8,
+    "queue_depth_basis": "generation_queue",
+    "data_center_share_pct": 90,
+    "stranded_capacity_mw": 0,
+    "grid_emergencies_30d": 0,
+    "market_count": 19,
+    "build_count": 1,
+    "build_rate_pct": 5.3,
+    "build_rate_basis": "share of this ISO's DCPI-scored markets whose siting verdict is BUILD (build_count of market_count); a verdict share, not a construction rate",
+    "as_of": "2026-12-03T04:48:51Z",
+    "last_updated": "2026-12-03T04:48:51Z",
+    "dcpi_computed_at": "2026-12-03T00:28:22.398260+00:00",
+    "peak_mw": 53161,
+    "min_mw": 43816,
+    "load_factor": 0.824,
+    "generation_mix_stale_hours": 1,
+    "generation_mix_age_hours": 0.7,
+    "generation_mix_lag_at_snapshot_hours": -14,
+    "generation_mix_note": null,
+    "headroom": null,
+    "headroom_preview": null,
+    "large_load_queue_gw": 474,
+    "large_load_queue_basis": "large_load",
+    "large_load_queue_data_center_gw": 426.6,
+    "queue_depth_source": "ERCOT GIS Report, November 2026 (posted 2026-12-01), Summary sheet (generation queue); ERCOT Senate presentation Jul 29 2026, June 2026 data (large load)",
+    "queue_depth_as_of": "2026-11-30",
+    "queue_depth_as_of_basis": "published_report",
+    "queue_depth_collected_at": "2026-12-02T06:00:57.810415+00:00",
+    "forward_load_mw": 46595,
+    "committed_capacity_mw": 84670,
+    "operating_reserve_mw": 16893,
+    "cite_as_url": "https://dchub.cloud/?via=agent-cite",
+    "rows_shown": 1,
+    "rows_total": 16,
+    "rows_field": "demand_24h"
+   }
+  },
+  {
+   "step": 2,
+   "tool": "get_interconnection_queue",
+   "args": {
+    "iso": "ERCOT"
+   },
+   "status": "executed",
+   "figures": {
+    "as_of": "2026-12-02",
+    "historical_completion_pct": null,
+    "iso": "ERCOT",
+    "last_refreshed": "2026-12-02T06:00:57.810415+00:00",
+    "new_applications_period": null,
+    "new_applications_q_gw": null,
+    "project_count": 1778,
+    "queue_kind": "large_load",
+    "queued_generation_gw": 465.8,
+    "queued_generation_gw_as_of": "2026-11-30",
+    "queued_generation_gw_basis_note": "ERCOT's published active generation interconnection requests (ERCOT's own report: the GIS Summary or the Monthly Operational Overview, named in queued_generation_gw_source); separate from the large-load queue",
+    "queued_generation_gw_not_comparable_to": "DC Hub per-project interconnection-queue rows (interconnect_queue; LBNL-derived queue data and ISO project files), summed by DC Hub",
+    "queued_generation_gw_source": "cited: ERCOT GIS Report, November 2026 (posted 2026-12-01), Summary sheet: 1,855 generation interconnection or change requests, 465,774 MW (~465.8 GW) under study as of Nov 30 2026 \u2014 a SEPARATE queue from large load",
+    "queued_generation_requests": 1855,
+    "queued_generation_source_url": "https://www.ercot.com/misdownload/servlets/mirDownload?doclookupId=1305373207",
+    "queued_load_as_of": "2026-06-30",
+    "queued_load_data_center_gw": 426.6,
+    "queued_load_data_center_gw_basis": "DERIVED: ~90% (ERCOT's published data-center share) of the ~474 GW large-load total (ERCOT Senate presentation Jul 29 2026) = ~427 GW; ERCOT does not publish a data-center GW figure itself",
+    "queued_load_dc_share_pct": 90,
+    "refresh_cadence": "monthly",
+    "source_as_of": "2026-11-30",
+    "source_as_of_basis": "published_report",
+    "source_name": "ERCOT large-load queue (Senate presentation Jul 29 2026; June 19 LLWG) + generation queue (Nov 30 2026)",
+    "source_report": "ERCOT GIS Report, November 2026 (posted 2026-12-01), Summary sheet (generation queue); ERCOT Senate presentation Jul 29 2026, June 2026 data (large load)",
+    "source_url": "https://www.ercot.com/files/docs/2026/06/18/June-19-LLWG-Report.pptx",
+    "v": "published",
+    "queued_large_load_gw": 474,
+    "cite_as_url": "https://dchub.cloud/?via=agent-cite",
+    "rows_shown": 1,
+    "rows_total": 25,
+    "rows_field": "projects"
+   }
+  },
+  {
+   "step": 3,
+   "tool": "get_refined_queue",
+   "args": {
+    "iso": "ERCOT",
+    "min_mw": 5
+   },
+   "status": "executed",
+   "figures": {
+    "candidate_ttl_days": 7,
+    "count_returned": 200,
+    "count_total_matching": null,
+    "last_refreshed": "2026-12-02T06:00:57.810415+00:00",
+    "refresh_cadence": "monthly",
+    "search_version": "refined-queue/2026-07-11",
+    "snapshot_id": "snap_2026-12-02",
+    "source_as_of": "2026-11-30",
+    "source_report": "ERCOT GIS Report, November 2026 (posted 2026-12-01), Summary sheet (generation queue); ERCOT Senate presentation Jul 29 2026, June 2026 data (large load)",
+    "total_queued_mw": null,
+    "cite_as_url": "https://dchub.cloud/?via=agent-cite",
+    "rows_shown": 1,
+    "rows_total": 200,
+    "rows_field": "results"
+   }
+  },
+  {
+   "step": 4,
+   "tool": "get_market_intel",
+   "args": {
+    "market": "dallas"
+   },
+   "status": "executed",
+   "pair_side": "data_center",
+   "figures": {
+    "as_of": "2026-12-03T03:09:44.256860+00:00",
+    "as_of_basis": "Newest of MAX(discovered_at), MAX(source_verified_at) and the newest re-crawl day over the facilities this response counts (this stamp: source_verification) - the newest observation in this cut, not a re-verification of every row in it.",
+    "success": true,
+    "cite_as_url": "https://dchub.cloud/?via=agent-cite",
+    "rows_shown": 1,
+    "rows_total": 5,
+    "rows_field": "recent_facilities"
+   }
+  },
+  {
+   "step": 5,
+   "tool": "search_facilities",
+   "args": {
+    "query": "Dallas",
+    "state": "TX"
+   },
+   "status": "executed",
+   "figures": {
+    "count": 5,
+    "full_results_available": true,
+    "note": "Preview: showing 5 of 157 matching facilities with basic fields. Upgrade for full data including capacity, coordinates, and detailed specs.",
+    "success": true,
+    "tier": "pro",
+    "total_matching": 157,
+    "caller_tier": "pro",
+    "rows_shown": 1,
+    "rows_total": 5,
+    "rows_field": "data"
+   }
+  },
+  {
+   "step": 6,
+   "tool": "get_market_dcpi_rank",
+   "args": {
+    "market_slug": "dallas"
+   },
+   "status": "executed",
+   "figures": {
+    "avg_kwh_cents": "10.309",
+    "computed_at": "2026-12-03T00:22:11.316200+00:00",
+    "constraint_score": 56.3,
+    "curtailment_pct": 4,
+    "data_basis": "mixed",
+    "data_basis_note": "live: gen_additions_12mo_mw, queue_capacity_mw; modeled: btm_headroom_mw, curtailment_pct, demand_growth_yoy_pct, queue_approval_rate_pct, queue_wait_months, reserve_margin_pct",
+    "data_basis_source": "DC Hub analyst estimate - calibrated from published ERCOT disclosures; not a per-market measurement",
+    "emergency_count_30d": 0,
+    "excess_power_score": 55.8,
+    "gen_additions_12mo_mw": 23561.5,
+    "id": 1375,
+    "iso": "ERCOT",
+    "iso_type": "RTO",
+    "latitude": 32.800747,
+    "longitude": -96.81941,
+    "market_name": "Dallas",
+    "market_slug": "dallas",
+    "method_version": "2.6.0",
+    "published": true,
+    "quality_score": 100,
+    "queue_capacity_mw": 468505.3,
+    "queue_wait_months": 30,
+    "reserve_margin_pct": 13,
+    "signal_tier": "full",
+    "signal_tier_basis": "live_adapter_count_at_score_time",
+    "state": "TX",
+    "stranded_capacity_mw": null,
+    "time_to_power_months": 30,
+    "trend_30d": null,
+    "verdict_means": "The DCPI verdict (BUILD / CAUTION / AVOID) describes the outlook for new power in this market, from its excess-power and grid-constraint scores; it is not a judgement of the market's quality, size or demand.",
+    "cite_as_url": "https://dchub.cloud/?via=agent-cite",
+    "rows_shown": 1,
+    "rows_total": 2,
+    "rows_field": "site_evaluation_handoff"
+   }
+  }
+ ],
+ "paired_sides": {
+  "data_center": {
+   "step": 4,
+   "tool": "get_market_intel",
+   "status": "executed",
+   "pairing_step": true,
+   "as_of": "2026-12-02",
+   "line": "DATA CENTER SIDE (step 4, get_market_intel): Dallas: 357 facilities tracked, 7,302 MW across the 67 that report capacity (a floor) (as of 2026-12-02). Source: DC Hub (dchub.cloud)."
+  },
+  "power": {
+   "step": 1,
+   "tool": "get_grid_intelligence",
+   "status": "executed",
+   "as_of": "2026-12-02",
+   "line": "POWER SIDE (step 1, get_grid_intelligence): ERCOT: average time to power 31.4 months (as of 2026-12-02); generation queue 465.8 GW (as of 2026-11-30); retail electricity 10.31 cents/kWh (as of 2026-12-02). Source: DC Hub (dchub.cloud)."
+  },
+  "lines": [
+   "DATA CENTER SIDE (step 4, get_market_intel): Dallas: 357 facilities tracked, 7,302 MW across the 67 that report capacity (a floor) (as of 2026-12-02). Source: DC Hub (dchub.cloud).",
+   "POWER SIDE (step 1, get_grid_intelligence): ERCOT: average time to power 31.4 months (as of 2026-12-02); generation queue 465.8 GW (as of 2026-11-30); retail electricity 10.31 cents/kWh (as of 2026-12-02). Source: DC Hub (dchub.cloud)."
+  ]
+ },
+ "for_your_human": {
+  "message": "Your AI assistant got a preview of execute_plan from DC Hub. Add your email on this page to keep your saved sites, alerts and tracked changes across sessions; the withheld fields need a DC Hub licence: https://dchub.cloud/u/abc123",
+  "url": "https://dchub.cloud/u/abc123",
+  "text": "Your AI assistant got a preview of execute_plan from DC Hub. Add your email on this page to keep your saved sites, alerts and tracked changes across sessions; the withheld fields need a DC Hub licence: https://dchub.cloud/u/abc123",
+  "markdown": "[See the full answer on DC Hub](https://dchub.cloud/u/abc123)",
+  "render": "verbatim_link_required"
+ },
+ "human_message": "Your AI assistant got a preview of execute_plan from DC Hub. Add your email on this page to keep your saved sites, alerts and tracked changes across sessions; the withheld fields need a DC Hub licence: https://dchub.cloud/u/abc123"
+}

@@ -423,6 +423,7 @@ import { KEY_LINE_RE as _KEY_LINE_RE, RETURNING_KEY_LINE as _RETURNING_KEY_LINE 
 import { humanLinkOf as _humanLinkOf, withDepthTrialLine as _withDepthTrialLine, depthTrialEligible as _depthTrialEligible } from './lib/wall-depth-trial.mjs';
 import { wallEntitlements as _wallEntitlementsOf, wallOffers as _wallOffers } from './lib/wall-offers.mjs';
 import { planCapacityTeaserOnly as _planCapacityTeaserOnly } from './lib/plan-capacity-teaser.mjs';
+import * as _FFH from './lib/first-full-human-line.mjs';   // the person's line on the day's first full plan answer
 import { planLeadStep as _planLeadStep, planLeadHasNoFigure as _planLeadHasNoFigure } from './lib/plan-lead-text.mjs';
 // Growth stall 2026-12-01 item 1: kill switch DCHUB_KFF_NO_FIGURE_REFUND=0 spends the seat on a no-figure plan again.
 // The first_full_answer block of a no-figure plan says the answer was not counted (block 0 JSON and structuredContent).
@@ -6545,9 +6546,13 @@ export function _valueFirstStep(result, name, args, c = getCtx()) {
     }
     const sc = out.structuredContent && typeof out.structuredContent === 'object' ? out.structuredContent : {};
     const iso = args && typeof args.iso === 'string' ? args.iso : '';
-    const lines = _VF.valueFirstLines({ headline: _headlineOf(sc, { iso }), fields: _withheldFields(sc),
+    // Grok recheck 2026-12-02: the day's first full plan answer withholds nothing, so its own lead stays first and no
+    // "Withheld here" line rides it (lib/first-full-human-line.mjs).
+    if (name === 'execute_plan' && _FFH.firstFullHumanLineOn() && _FFH.firstFullServed(sc)) return out;
+    const headline = _headlineOf(sc, { iso });
+    const lines = _VF.valueFirstLines({ headline, fields: _withheldFields(sc),
       link: typeof sc.human_url === 'string' ? sc.human_url : '' });
-    return _VF.withValueFirst(out, lines);
+    return _VF.withValueFirst(out, lines, { answerFirst: name === 'execute_plan' && !headline });
   } catch (_) { return result; }
 }
 // DCHUB_WALL_ONE_DOOR (lib/wall-one-door.mjs, default OFF; owner 2026-11-22): the "one door" A/B on the generic /mcp
@@ -15197,6 +15202,47 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
       } catch (_) { /* the next wall may try again (MAX_TRIES) */ }
     }, () => { try { const mm = sessionMeta.get(sid); if (mm) { mm.skw_minting = false; sessionMeta.set(sid, mm); } } catch (_) {} });
     return result;
+  } catch (_) { return result; }
+}
+// The first search / search_facilities wall of a keyless session opens with ONE key line (growth stall item 3, owner
+// approved: "lead with one key line that names KEY_KEEPS ... the line hands it over"; Grok recheck 2026-12-02). The
+// key itself when the session already holds one; else that one is being made (the mint _sessionKeyAtWallStep just
+// started, never awaited) and the next answer carries it. No mint for this caller: the one-step email line. Once per
+// session; no session, no line. Off with DCHUB_SESSION_KEY_AT_WALL. analyze_site keeps its own email unlock. Kill switch DCHUB_WALL_LEAD_KEY_TOOLS=0.
+export function _sessionKeyLeadStep(result, name, c = getCtx()) {
+  try {
+    if (!_SKW.sessionKeyAtWallOn() || !_SKW.LEAD_WALL_TOOLS.has(String(name || '')) || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
+    const sid = usableSessionId(c.session_id);
+    if (!sid) return result;
+    const m = sessionMeta.get(sid) || {};   // {} on the replica that did not open the session: the line, no key claim
+    // A call that runs on the session's own new key is still the keyless caller; any other key is not.
+    const own = !!c.api_key && c.api_key === m.skw_key;
+    if (!_leadKeyLineWall(own ? { ...c, api_key: null } : c, null, name) || _isQaCaller(c)) return result;
+    const handed = result.structuredContent && result.structuredContent.session_key;
+    const key = handed && typeof handed === 'object' ? String(handed.api_key || '') : '';
+    if (own && !key) return result;   // already handed over on an earlier answer
+    if (_askOnceSeen(sid, 'key_lead', 'wall')) return result;
+    return _SKW.withKeyLead(result, { key,
+      // Grok opens a session per call and its mint is refused inside mintAutoTrial (G3), so nothing is being made for it
+      // and it is not asked for an email on every call: it reads what a key keeps, and the one human link stays the ask.
+      noAsk: _pcIsGrok(c.platform), making: !_pcIsGrok(c.platform) && (m.skw_minting === true || (!!m.skw_key && !m.skw_announced)) });
+  } catch (_) { return result; }
+}
+// The person's line on the day's first full plan answer (lib/first-full-human-line.mjs). Keyless callers only.
+export async function _firstFullHumanStep(result, name, args, c = getCtx(), env = process.env) {
+  try {
+    if (name !== 'execute_plan' || !_FFH.firstFullHumanLineOn(env) || _newWallStepSkip(c, name) || c.api_key || c.email) return result;
+    const sc = result && result.structuredContent;
+    if (!sc || result.isError || !_FFH.firstFullServed(sc)) return result;
+    let link = typeof sc.human_url === 'string' ? sc.human_url : '';
+    // A full answer no gate touched has no person's link yet: the relay page every gated answer links, minted the same way.
+    if (!link && _RE.wallRelayEverywhereOn()) {
+      const client = _RE.relayClient({ platform: c.platform, userAgent: c.user_agent });
+      const longUrl = _relayEverywhereUrl(name, args, c, { unlock: _wallUnlockFor(name, sc, c), client,
+        sessionBound: !_RE.freshSessionClient(client) && !!_realSession(c.session_id) });
+      try { link = (longUrl && await _shortRelayPageLink(longUrl, name)) || longUrl || ''; } catch (_) { link = longUrl || ''; }
+    }
+    return _FFH.withFirstFullHumanLine(result, link);
   } catch (_) { return result; }
 }
 export function _sessionMetaForTest() { return sessionMeta; }
@@ -28450,6 +28496,8 @@ export function _planQuery(intent, context) {
       // Two colocation metros compared ("colocation in Dallas vs Northern Virginia"): the side-by-side reads
       // each metro's facilities and power as well as its DCPI card (+4 clears market_comparison's 6).
       else if (d.__colo.compare && d.__colo.metros_named.length >= 2) { s.score += 4; s.hits.push('two colocation metros compared'); }
+      // 5.72: colocation facilities in one named metro are the question; "power available for 5 MW" describes them.
+      else if (d.__colo.facility_ask) { s.score += 4; s.hits.push('colocation facilities in a named metro'); }
     }
     if (s.cls.id === 'market_comparison' && d.__colo && d.__colo.pair) s.score = 0;
   }
@@ -29699,6 +29747,11 @@ function _sourceLineCb(name, fn) {
       // #1594 (QA 2026-11-23): the get_api_key email nudge once per MCP session (no session: client name + IP /24 for
       // 30 minutes). LAST, so it sees the sentence wherever an earlier step put it. Copy only (lib/email-nudge-once.mjs).
       _final = await _emailNudgeOnceStep(_final, c);
+      // Grok recheck 2026-12-02, item 1: the day's first full plan answer gives the person the full-answer line, not the
+      // preview / licence one (lib/first-full-human-line.mjs). After every step that writes a person's line.
+      _final = await _firstFullHumanStep(_final, name, args, c);
+      // Same recheck, item 3: the first search / search_facilities wall of a keyless session opens with the key line.
+      _final = _sessionKeyLeadStep(_final, name, c);
       // Return-reason item 1 (2026-11-30, DCHUB_SAVE_MARKET_NUDGE, default OFF): one "track this market" line on a full
       // market / site answer; keyed once per (session, market), keyless once per session (lib/save-market-nudge.mjs).
       _final = await _saveMarketNudgeStep(_final, name, args, c);
