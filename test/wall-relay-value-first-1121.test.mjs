@@ -438,7 +438,15 @@ describe('flags ON, /mcp, keyless: the acceptance tools', () => {
   it.each(ACCEPT)('%s: content[0] is at most three value-first lines; the JSON follows', (name) => {
     const { result } = runs.get(name);
     const t = texts(result);
-    const lead = name === 'execute_plan' ? t[0].split('\n\n')[0] : t[0];
+    // Grok recheck 2026-12-02: a plan whose own lead states the answer keeps it first; the value-first lines are the
+    // paragraph right after it.
+    const paras = t[0].split('\n\n');
+    const lead = name === 'execute_plan' ? paras[paras.length - 1] : t[0];
+    if (name === 'execute_plan') {
+      expect(paras.length).toBe(2);
+      expect(paras[0]).toMatch(/\d/);
+      expect(paras[0]).not.toMatch(/Withheld here|no figure in them could be summarised/);
+    }
     const lines = lead.split('\n');
     expect(lines.length).toBeLessThanOrEqual(3);
     expect(lines.some((l) => l.startsWith(WC.WITHHELD_HERE_LABEL + ' '))).toBe(true);
