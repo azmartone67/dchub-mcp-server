@@ -151,7 +151,8 @@ describe('7 no hold id in answer text', () => {
     expect(ia).not.toMatch(/hold #|do not state/i);
     expect(ia).toContain('DCPI verdict not available for this market right now');
     expect(out.structuredContent.answer_guide).toContain(V.GUIDE_HELD);
-    expect(out.structuredContent.dcpi_hold.hold_id).toBe('117162');
+    expect(out.structuredContent.dcpi_hold.note).toBe(V.HOLD_NOTE);
+    expect(JSON.stringify(out)).not.toContain('117162');   // Grok recheck 2026-12-03: the note carries no id either
   });
   it('an answer that already says not available (nothing to scrub) still gets the guide sentence', () => {
     process.env.DCHUB_DCPI_HOLD_KEYLESS = '1';

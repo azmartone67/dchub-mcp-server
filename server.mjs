@@ -451,7 +451,7 @@ import { COLO_PATTERNS as _COLO_PATTERNS, coloSignals as _coloSignals, coloPrice
   facilityMetroArgs as _facilityMetroArgs, COLO_METROS as _COLO_METROS, coloFitNotes as _coloFitNotes } from './lib/colocation-plan.mjs';
 import { fiberOverlapSequence as _fiberOverlapSequence, dueDiligenceSequence as _ddSeq, dueDiligenceClass as _ddClass } from './lib/plan-workflows-1122.mjs';
 const _dueDiligenceClass = () => _ddClass((d) => _ddSeq(d, { stateScope: _planStateScope, isRto: _EXEC_IS_RTO, waterWhere: _planWaterWhere }));
-import { buildColocationAnswer as _buildColocationAnswer, facilityFirstGuide as _facilityFirstGuide } from './lib/colocation-answer.mjs';
+import { buildColocationAnswer as _buildColocationAnswer, availabilityAsked as _availabilityAsked, facilityFirstGuide as _facilityFirstGuide } from './lib/colocation-answer.mjs';
 // 5.38 (owner via Grok, 2026-11-17): a plan about a place reads both sides of it, data centers and power.
 import { pairStepFor as _pairStepFor, pairHeldBack as _pairHeldBack, pairHeldNote as _pairHeldNote, pairLines as _pairLines,
   PAIR_POWER_CLASSES as _PAIR_POWER_CLASSES, PAIR_DC_CLASSES as _PAIR_DC_CLASSES, sidesOf as _pairSidesOf,
@@ -27475,9 +27475,12 @@ export const _CONSTRAINT_LEAD_CAP = 2;
 // on listings or on the no-match register offer (_capacityRegisterOffer).
 // request_capacity_intro and accept_capacity_terms are never plan steps: both
 // bind the human, so the plan offers the first and runs neither.
-export function _capacityProcurementStep(text, d, considered) {
+export function _capacityProcurementStep(text, d, considered, intentClass = null) {
   try {
-    if (!capacityPointersEnabled() || !capacityStepIntent(text)) return null;
+    // 5.73 (Grok recheck 2026-12-03 of #546, NEW 5): "what colocation is available right now in Atlanta for 5 MW" named no
+    // buy or lease verb, so the plan told the reader to go and ask source_capacity instead of asking it.
+    const coloOpen = intentClass === 'colocation' && _availabilityAsked(text) && !(d && d.__colo && d.__colo.pair);
+    if (!capacityPointersEnabled() || !(capacityStepIntent(text) || coloOpen)) return null;
     if (Array.isArray(considered) && considered.includes('source_capacity')) return null;
     const sig = (d && typeof d === 'object') ? d : {};
     const args = {};
@@ -28908,7 +28911,7 @@ export function _planQuery(intent, context) {
   // Appended straight after the class's own steps and BEFORE the runner-up and
   // constraint leads below, so a max_steps cut drops those first.
   try {
-    const cp = _capacityProcurementStep(text, d, seq.map((x) => x.tool));
+    const cp = _capacityProcurementStep(text, d, seq.map((x) => x.tool), top.cls.id);
     if (cp) seq.push({ ...cp, step: seq.length + 1 });
   } catch (_e) { /* routing must never throw */ }
   // P0-1 (Grok 2026-10-18): a land / site intent with a resolved geography gets the land step.
