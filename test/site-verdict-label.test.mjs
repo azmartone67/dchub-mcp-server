@@ -30,7 +30,7 @@ describe('lib/site-verdict', () => {
   });
   it('prints the market verdict, score, name and date', () => {
     expect(marketVerdictSentence(PHX)).toBe('Market verdict (DCPI): CAUTION (41.9) for Phoenix, as of 2026-10-18.');
-    expect(verdictContext(PHX)).toBe('Market verdict (DCPI): CAUTION (41.9) for Phoenix, as of 2026-10-18. Source: DC Hub (dchub.cloud/markets/phoenix), as of 2026-10-18.');
+    expect(verdictContext(PHX)).toBe('Market verdict (DCPI): CAUTION (41.9) for Phoenix, as of 2026-10-18. A CAUTION market caps the overall site read at "Viable site", whatever the infrastructure verdict. Source: DC Hub (dchub.cloud/markets/phoenix), as of 2026-10-18.');
   });
   it('without a market it says the site band is not the market verdict', () => {
     expect(verdictContext(null)).toBe(NO_MARKET_SENTENCE + ' Source: DC Hub site score (dchub.cloud).');

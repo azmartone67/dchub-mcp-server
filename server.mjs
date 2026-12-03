@@ -78,7 +78,7 @@
 
 import { compactRowsStep as _compactRowsStep, withoutCompactArgs as _withoutCompactArgs } from './lib/compact-rows.mjs';
 import { withHeldDcpiLinks as _withHeldDcpiLinks } from './lib/dcpi-hold-links.mjs';
-import { withKeylessHeldVerdicts as _withKeylessHeldVerdicts } from './lib/dcpi-hold-verdicts.mjs';
+import { withKeylessHeldVerdicts as _withKeylessHeldVerdicts, keylessRankingHoldOn as _keylessRankingHoldOn, dropHeldRankRows as _dropHeldRankRows } from './lib/dcpi-hold-verdicts.mjs';
 import { buildRankedAnswer, attachRankedRelay } from './lib/ranked-answer.mjs';
 import * as _RTL from './lib/ranked-table-lead.mjs';   // Change 1 2026-11-28, kill DCHUB_RANKED_TABLE_LEAD=0
 import { unlistedToolError } from './lib/unlisted-tool.mjs';
@@ -101,6 +101,7 @@ import { PLAN_CALLER_IP_HEADER, mintPlanCallerIpToken, consumePlanCallerIpToken 
 import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_TIER } from './lib/keyless-first-full.mjs';
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
 import { firstPlanArm as _firstPlanArm, withKffArm as _withKffArm, KFF_ARM_EMAIL } from './lib/first-plan-depth-test.mjs';
+import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf } from './lib/multi-market.mjs';
 import { matchDcpiMarket as _matchDcpiMarket, dcpiMarketBySlug as _dcpiMarketBySlug, namesDcpiMarket as _namesDcpiMarket, DCPI_MARKETS as _DCPI_MARKETS, DCPI_MARKETS_AS_OF as _DCPI_MARKETS_AS_OF } from './lib/dcpi-market-match.mjs';
 import { planQualityOn as _epqOn, fastestPowerRankingAsk as _epqFastestAsk, multiFactorRankingAsk as _epqMultiFactorAsk,
   namedFactors as _epqFactors, powerAvailabilityAsk as _epqPowerAvailAsk, rankIsoArg as _epqRankIso,
@@ -28890,6 +28891,12 @@ export function _planQuery(intent, context) {
         d.__namedMarketCards = named.slice(0, 4);
       }
     }
+    // Grok 2026-12-03 (lib/multi-market.mjs): a capacity search that names two or more tracked markets reads every named
+    // market's DCPI card and holds the queue to their grids. It read the first market only and counted every US queue.
+    if (top.cls.id === 'capacity_search' && !_stateFan && !d.__stateCompare && _multiMarketOn()) {
+      const named = _planTrackedMarketsInOrder(text).filter((m) => !_marketSlugProblem(m, _KNOWN_MARKET_SLUGS()));
+      _planNamedMarketSteps(seq, named, { iso: d.iso });
+    }
   } catch (_e) { /* routing must never throw */ }
   // 5.38 (owner via Grok, 2026-11-17): both sides of the place. A data-center plan reads the place's power, a power
   // plan that names a place reads its data centers (lib/plan-pairs.mjs). Appended straight after the class's own
@@ -29135,6 +29142,11 @@ export function _planQuery(intent, context) {
       _scRoute = true;
       _pairing = null;
     }
+  } catch (_e) { /* routing must never throw */ }
+  // Grok 2026-12-03 (lib/multi-market.mjs): a capacity search that named a state and nothing finer, whose DCPI card nothing
+  // else filled, reads the state's reference market. After every step is chosen, so it changes one argument, never the plan.
+  try {
+    if (top.cls.id === 'capacity_search' && !_placeFb && !_multiFb && !_country && !_stateFan) _bindStateAnchor(seq, _stateAnchorOf(d, _planTrackedMarketsInOrder(text)));
   } catch (_e) { /* routing must never throw */ }
   // 5.26: the stated size and deadline reach every step that takes them (_planBindIntentArgs).
   _planBindIntentArgs(seq, d);
@@ -37523,6 +37535,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             // Grok 2026-11-20 P2: a city the text names ("near Dallas") counts when no outlook market resolved.
             named_markets: (_sig && Array.isArray(_sig.__namedMarkets) && _sig.__namedMarkets.length) ? _sig.__namedMarkets
               : (_sig && _sig.__citySlug ? [_sig.__citySlug] : []),
+            state_anchor: sc.intent_class === 'capacity_search' && !executed.some((e) => e && e.tool === 'find_sites') ? _stateAnchorOf(_sig) : null,
             state: (_sig && (_sig.state || _sig.stateFromPlace)) || null,
             states: (_sig && Array.isArray(_sig.states)) ? _sig.states.slice(0, _PLAN_STATE_FANOUT_CAP) : [] }, executed, fullByEntry)
           // 5.39: a cross-domain plan (capacity + grid, or a place's data centers + its power and prices) names both
@@ -41058,15 +41071,19 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // widest page (50) is read and held to the grid here, before the caller's limit and before the
       // per-caller mask downstream (lib/plan-quality-1127.mjs). Kill switch DCHUB_EXECUTE_PLAN_QUALITY_DISABLE=1.
       const _isoF = _epqOn() ? _epqRankIso(a.iso) : null;
+      // DCPI hold on a keyless ranking (lib/dcpi-hold-verdicts.mjs dropHeldRankRows; same "keyless" as the final scrub).
+      let _holdRank = false;
+      try { const _hc = getCtx(); _holdRank = !_isoF && _keylessRankingHoldOn(a, !_hc.api_key && !(_hc.loopback_step && process.env.DCHUB_PLAN_STEPS_CALLER_KEY === '0')); } catch (_) { _holdRank = false; }
       let d = await callAPI('/api/v1/mcp/tools/rank_markets', {
         criteria:        a.criteria        || 'best_overall',
         region:          a.region          || 'us',
-        limit:           _isoF ? 50 : (a.limit || 10),
+        limit:           _isoF || _holdRank ? 50 : (a.limit || 10),
         min_capacity_mw: a.min_capacity_mw || 0,
         // a caller who cannot read total_mw is not ranked by it (see READ_ORDERED_TOOLS)
         visible_order:   (() => { try { return getCtx()._visible_order ? 1 : undefined; } catch (_) { return undefined; } })(),
       // serverView: this tool orders and masks the rows per caller (visible_order, READ_ORDERED_TOOLS).
       }, { serverView: true });
+      if (_holdRank) d = _dropHeldRankRows(d, a.limit || 10);
       if (_isoF) d = _epqFilterRankIso(d, _isoF, a.limit || 10, _epqGridIndex());
       else if (_epqOn() && a.iso && String(a.iso).trim() && d && typeof d === 'object' && !Array.isArray(d)) {
         // An iso this filter does not know is said, never dropped silently: the rows are not held to it.
