@@ -92,10 +92,11 @@ describe('M365 agent connector: manifest', () => {
 
   // 1.0.3 signed in through OAuthPluginVault and Microsoft's testers got "Could not verify connection. Try again."
   // on every surface; 1.0.2 (None) had connected. No sign-in stands between Copilot and /mcp/core.
-  it('connects without sign-in, under the app ID and a version above the 1.0.5 package', () => {
+  it('connects without sign-in, under the Agent Connector app ID, at 1.0.6 or later', () => {
     expect(ac.toolSource.remoteMcpServer.authorization).toEqual({ type: 'None' });
     expect(MANIFEST.description.full).not.toMatch(/account is required|sign in with/i);
-    expect(MANIFEST.id).toBe('9473927d-2270-489e-b92f-4c0c604e1eee');
+    // This is the Agent Connector. 9473927d-2270-489e-b92f-4c0c604e1eee is a different app, the Copilot Studio agent.
+    expect(MANIFEST.id).toBe('d6fb0cee-ce59-4508-8d47-dcd98296766b');
     const [a, b, c] = MANIFEST.version.split('.').map(Number);
     expect(a * 1e6 + b * 1e3 + c).toBeGreaterThanOrEqual(1_000_006);
   });
