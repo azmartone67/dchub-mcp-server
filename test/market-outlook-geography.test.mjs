@@ -65,7 +65,8 @@ describe('a place the index does not track is unresolved, never bound', () => {
     ['Portland', 'market_ambiguous'],             // OR and ME
     ['Charleston', 'market_ambiguous'],           // WV and SC
     ['Aurora', 'market_ambiguous'],               // IL and CO
-    ['Phoenix and Tucson', 'multiple_markets'],
+    // 5.76: two to four named markets each get their card (test/multi-market-1203.test.mjs); past four none is read.
+    ['Phoenix, Tucson, Atlanta, Dallas and Columbus', 'multiple_markets'],
   ];
   for (const [place, kind] of cases) {
     it(`${place} → ${kind}`, () => {

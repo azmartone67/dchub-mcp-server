@@ -88,3 +88,35 @@ it('the market verdict says what it does to the overall site read', () => {
   expect(v('BUILD')).not.toContain('caps');
   expect(verdictContext(null)).not.toContain('caps');
 });
+
+describe('an outlook that names two markets (5.76)', () => {
+  const Q = 'What is the DCPI verdict for Phoenix and Atlanta';
+  afterEach(() => { delete process.env.DCHUB_PLANNER_DCPI_CLASSIFY_FIX; });
+  it('reads one card per named market and leaves nothing unresolved', () => {
+    process.env.DCHUB_PLANNER_DCPI_CLASSIFY_FIX = '1';
+    for (const q of [Q, 'Is Phoenix or Atlanta a good place to build']) {
+      const p = _planQuery(q, {});
+      expect(p.intent_class, q).toBe('market_outlook');
+      expect(p.recommended_sequence.map((s) => [s.step, s.tool, s.args_hint.market_slug]), q)
+        .toEqual([[1, 'get_market_dcpi_rank', 'phoenix'], [2, 'get_market_dcpi_rank', 'atlanta']]);
+      expect(p.unresolved, q).toBeUndefined();
+    }
+  });
+  it('stays unresolved past four markets, for a name two markets share, and with the kill switch', () => {
+    const five = _planQuery('power outlook for Atlanta, Phoenix, Dallas, Columbus and Chicago', {});
+    expect(five.unresolved && five.unresolved.kind).toBe('multiple_markets');
+    expect(_planQuery('outlook for Portland', {}).unresolved.kind).toBe('market_ambiguous');
+    process.env.DCHUB_MULTI_MARKET_PLAN = '0';
+    expect(_planQuery('Is Phoenix or Atlanta a good place to build', {}).unresolved.kind).toBe('multiple_markets');
+  });
+  const ans = (c, s) => buildIntentAnswer({ intent: Q, intent_class: 'market_outlook', named_markets: ['phoenix', 'atlanta'], ...c }, s);
+  it('says each market, and a held one as not available without a key', () => {
+    expect(ans({}, [card('phoenix', 'CAUTION'), card('atlanta', 'AVOID')]).headline)
+      .toMatch(/^Phoenix: DCPI CAUTION \(as of 2026-12-03\)\. Atlanta: DCPI AVOID \(as of 2026-12-03\)\./);
+    process.env.DCHUB_DCPI_HOLD_KEYLESS = '1';
+    const k = ans({ keyless: true }, [ex(1, 'get_market_dcpi_rank', { market_slug: 'phoenix' }, { market_slug: 'phoenix' }), card('atlanta', 'AVOID')]);
+    expect(k.headline).toMatch(/^Phoenix: DCPI verdict not available for this market right now\. Atlanta: DCPI AVOID/);
+    expect(k.markets.map((m) => m.market_slug)).toEqual(['atlanta']);
+    expect(ans({ named_markets: ['phoenix', 'atlanta', 'dallas', 'columbus', 'chicago'] }, [card('atlanta', 'AVOID')])?.headline || '').not.toContain('not scored in this answer');
+  });
+});

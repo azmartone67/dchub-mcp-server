@@ -101,7 +101,7 @@ import { PLAN_CALLER_IP_HEADER, mintPlanCallerIpToken, consumePlanCallerIpToken 
 import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_TIER } from './lib/keyless-first-full.mjs';
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
 import { firstPlanArm as _firstPlanArm, withKffArm as _withKffArm, KFF_ARM_EMAIL } from './lib/first-plan-depth-test.mjs';
-import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf } from './lib/multi-market.mjs';
+import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets } from './lib/multi-market.mjs';
 import { matchDcpiMarket as _matchDcpiMarket, dcpiMarketBySlug as _dcpiMarketBySlug, namesDcpiMarket as _namesDcpiMarket, DCPI_MARKETS as _DCPI_MARKETS, DCPI_MARKETS_AS_OF as _DCPI_MARKETS_AS_OF } from './lib/dcpi-market-match.mjs';
 import { planQualityOn as _epqOn, fastestPowerRankingAsk as _epqFastestAsk, multiFactorRankingAsk as _epqMultiFactorAsk,
   namedFactors as _epqFactors, powerAvailabilityAsk as _epqPowerAvailAsk, rankIsoArg as _epqRankIso,
@@ -23943,6 +23943,7 @@ export const _PLAN_CLASSES = [
     ],
     rationale: (d) => (d.__outlook && d.__outlook.slug)
       ? `The question is about one market, ${d.__outlook.slug}, so every read is pinned to it: its DCPI verdict and time-to-power, its market brief, and the grid it sits on. No ranking step runs, so no other market can stand in for it.`
+      : _outlookMarkets(d) ? `The question names ${_outlookMarkets(d).join(', ')}: each gets its own DCPI verdict, and no other market stands in for one of them.`
       : 'The question is about one market, but the place it names is not one market DC Hub tracks. The market steps are left unresolved instead of being answered for a different market.',
     sequence: (d) => {
       // 5.17: the market comes from _planOutlookMarket (caller, then the DCPI
@@ -23954,6 +23955,13 @@ export const _PLAN_CLASSES = [
       const iso = d.iso || (o && o.rto) || null;
       const ph = '<market_slug of the metro named in the intent>';
       const intelMarket = o ? o.intel : null;
+      // 5.76 (Grok 2026-12-03): two to four tracked markets named: one card each (lib/multi-market.mjs).
+      const many = _outlookMarkets(d);
+      if (many) {
+        const cards = [{ step: 1, tool: 'get_market_dcpi_rank', args_hint: {} }];
+        _planNamedMarketSteps(cards, many);
+        return cards;
+      }
       return [
         { step: 1, tool: 'get_market_dcpi_rank', depends_on: [], estimated_calls: 1,
           why: 'DCPI verdict (BUILD/CAUTION/AVOID), composite_score and time-to-power for the market the intent named — the outlook, scored.',
@@ -28284,6 +28292,7 @@ export function _planUnresolved(text, d, intentClass) {
   if (intentClass === 'market_outlook') {
     const o = d && d.__outlook;
     if (o && o.slug) return null;
+    if (_outlookMarkets(d)) return null;
     if (o && o.unresolved) return o.unresolved;
     const place = _planNamedPlace(text);
     const isState = !!place && _US_STATE_NAME_RE.test(place);
