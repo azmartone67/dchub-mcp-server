@@ -2,19 +2,21 @@
 <html>
 <head>
 <base target="_top">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  body { font-family: "Instrument Sans", Arial, sans-serif; background: #0b0f17; color: #e8edf5; padding: 16px; }
-  h1 { font-size: 18px; font-weight: 800; margin: 0 0 4px; }
-  h1 span { background: linear-gradient(90deg, #4f8cff, #36d1b5); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  p { font-size: 13px; color: #aab4c4; line-height: 1.45; }
-  input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #2a3446; background: #121927; color: #e8edf5; }
-  button { margin-top: 10px; padding: 8px 14px; border: 0; border-radius: 6px; background: #4f8cff; color: #fff; font-weight: 700; cursor: pointer; }
-  a { color: #36d1b5; }
-  #s { font-size: 12px; margin-top: 8px; color: #36d1b5; }
+  body { font-family: "Outfit", system-ui, sans-serif; background: #0a0a0f; color: #f5f5f7; padding: 16px; }
+  .logo { display: block; width: 110px; height: 24px; margin: 0 0 14px; }
+  h1 { font-size: 20px; font-weight: 500; letter-spacing: -.02em; margin: 0 0 4px; }
+  p { font-size: 13px; color: #a1a1aa; line-height: 1.45; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid #3f3f4a; background: #131319; color: #f5f5f7; font-family: inherit; }
+  button { margin-top: 10px; padding: 8px 16px; border: 0; border-radius: 8px; background: #f5f5f7; color: #0a0a0f; font-family: inherit; font-weight: 500; cursor: pointer; }
+  a { color: #818cf8; }
+  #s { font-size: 12px; margin-top: 8px; color: #f5f5f7; }
 </style>
 </head>
 <body>
-  <h1>DC Hub <span>for Sheets</span></h1>
+  <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 345 75" fill="none" role="img" aria-label="DC Hub"><path d="M35.8 6 4 49.1h24.4L23.9 81 58.4 36H33.9z" transform="matrix(.95 0 0 .95 0 -4)" fill="#8b5cf6"/><g transform="translate(78)" stroke="#f5f5f7" stroke-width="8.5"><circle cx="24.5" cy="50" r="20"/><path d="M44.5 0V74.25M97.4 36.6A20 20 0 1 0 97.4 63.4M112.5 0V74.25M112.5 50A18 20 0 0 1 148.5 50V74.25M167.5 25.75V50A18 20 0 0 0 203.5 50V25.75M222.5 0V74.25"/><circle cx="242.5" cy="50" r="20"/></g></svg>
+  <h1>DC Hub for Sheets</h1>
   <p>Paste your DC Hub API key. It is stored for your Google account only and sent only to dchub.cloud.</p>
   <p>DCHUB_API_KEY is optional and opens fuller answers. Without one, formulas return previews. <a href="https://dchub.cloud/signup" target="_blank" rel="noopener">Get a key</a>.</p>
   <input id="k" type="password" autocomplete="off" placeholder="your DC Hub key">
