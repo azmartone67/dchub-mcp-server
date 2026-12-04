@@ -92,7 +92,7 @@ describe('item 2: a comparison header names every compared market and is dated b
     expect(h).toBe([
       'SOURCE: DC Hub (dchub.cloud) | AS_OF: 2026-11-16T11:29-07:00',
       'ENTITY: Phoenix (market) | Columbus (market) | PJM (ISO) | WECC (ISO)',
-      'SUMMARY: Phoenix DCPI CAUTION 43.5/100, time to power 42 months | Columbus DCPI AVOID 17.2/100, time to power 60.3 months',
+      'SUMMARY: Phoenix DCPI CAUTION 43.5/100, time to power 24 to 48 months (modeled 42) | Columbus DCPI AVOID 17.2/100, time to power over 48 months (modeled 60.3)',
     ].join('\n'));
   });
   it('is not dated by the market-intel input (2026-09-30) and carries no figure from it', () => {

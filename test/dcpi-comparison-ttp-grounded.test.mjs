@@ -6,6 +6,8 @@
 // that same step into a fact[]) never read the field at all. dchub-mcp-server lib/engine-grade.mjs's "grounded"
 // check (a lead figure of 10+ absent from every facts[] text) is RED on exactly this gap.
 //
+// 5.83 (agent test #2, 2026-12-04): both say the open band first and the months in brackets after it.
+//
 // Pure: no network, no clock. Builds the real plan shape (two executed get_market_dcpi_rank steps), runs it
 // through the real header, lead and facts builders, then the real grading rubric.
 import { describe, it, expect } from 'vitest';
@@ -29,9 +31,9 @@ const PLAN = Object.freeze({
 });
 
 describe('dcpiFacts carries time to power, as the comparison lead does', () => {
-  it('a DCPI step with time_to_power_months puts "time to power N months" in the fact text', () => {
+  it('a DCPI step with time_to_power_months puts its band and the months in the fact text', () => {
     const [f] = factsFromStep('get_market_dcpi_rank', ASHBURN, { market_slug: 'ashburn' });
-    expect(f.text).toMatch(/time to power 71\.7 months/);
+    expect(f.text).toMatch(/time to power over 48 months \(modeled 71\.7\)/);
   });
   it('a DCPI step with no time_to_power_months is unchanged (no dangling clause)', () => {
     const [f] = factsFromStep('get_market_dcpi_rank', { ...ASHBURN, time_to_power_months: null }, { market_slug: 'ashburn' });
@@ -45,14 +47,14 @@ describe('the market_comparison lead and facts[] agree on time-to-power figures 
   const facts = factsFromExecuted(plan.executed);
 
   it('the lead names both markets\' time to power, as the live QA evidence did', () => {
-    expect(lead).toMatch(/ASHBURN DCPI AVOID 20\/100, time to power 71\.7 months/);
-    expect(lead).toMatch(/STERLING DCPI AVOID 20\.2\/100, time to power 69\.6 months/);
+    expect(lead).toMatch(/ASHBURN DCPI AVOID 20\/100, time to power over 48 months \(modeled 71\.7\)/);
+    expect(lead).toMatch(/STERLING DCPI AVOID 20\.2\/100, time to power over 48 months \(modeled 69\.6\)/);
   });
 
   it('facts[] now carries both months figures the lead quotes', () => {
     const text = facts.map((f) => f.text).join(' | ');
-    expect(text).toMatch(/time to power 71\.7 months/);
-    expect(text).toMatch(/time to power 69\.6 months/);
+    expect(text).toMatch(/time to power over 48 months \(modeled 71\.7\)/);
+    expect(text).toMatch(/time to power over 48 months \(modeled 69\.6\)/);
   });
 
   it('engine-grade\'s grounded check no longer reddens this answer', () => {

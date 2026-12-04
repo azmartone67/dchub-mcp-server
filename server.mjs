@@ -17729,6 +17729,8 @@ const _DCPI_PROSE_RULES = [
   [/\b(time[- ]to[- ]power|queue[- ]wait)(?:\s*(?:of|is|at|:))?\s*~?\s*\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*(?:months?|mo)\b/gi,
     (_m, name) => `${name} withheld`],
   [/(?:~\s*)?\b\d+(?:\.\d+)?\s*(?:months?|mo)\s+to\s+power\b/gi, () => 'time to power withheld'],
+  // 5.83: "time to power over 48 months (modeled 60.4)" keeps its open band; the months in the bracket go (lib/market-one-reading.mjs ttpText).
+  [/(\btime to power (?:under 24|24 to 48|over 48) months) \(modeled \d+(?:\.\d+)?\)/gi, (_m, band) => band],
   // 5.44: the deadline comparison beside a market's time to power (lib/intent-answers.mjs deadlineSentence) says
   // which side of the deadline the withheld figure falls; it goes with the figure.
   // QA 2026-11-24: "within" carries the modeled-estimate caveat (lib/intent-answers.mjs DEADLINE_WITHIN_CAVEAT), and off
@@ -18003,6 +18005,8 @@ const TRIAL_PREVIEW_ROWS = (() => {
 // below; `_results_total_in_pro` already carries that total honestly.
 const _TYPED_PREVIEW_FIELDS = {
   rank_markets: new Set(['total_mw', 'facility_count', 'operator_count']),
+  // 5.83: siting.mw.verified, the MW by status the public market page leads with (total_mw and the rest are unchanged).
+  get_market_intel: new Set(['operational_mw', 'under_construction_mw', 'planned_mw', 'listed_mw']),
   // r-queue-total-coherence (2026-09-20): `projects.total` is the SUM of
   // `projects.by_iso_count`, and by_iso_count survives this trim INTACT — it is
   // an OBJECT keyed by ISO name, so the array slice never applies to it and the
@@ -18287,6 +18291,9 @@ const _PUBLIC_SUBTREE_KEYS = new Set(['market_pricing', 'dcpi_confidence', 'dcpi
   // provider_count with no withheld marker, while scheduled_dth / operating_dth beside util_pct
   // still let anyone recompute it: hiding public data, unmarked. Exact keys.
   'pipeline_capacity_utilization', 'fttp_providers',
+  // Agent test #2 (2026-12-04): get_market_intel's fiber and land summary is printed on the public /markets/<slug> page
+  // and served by /api/v1/markets/<slug> to every caller; the anon trim would null its route miles. Exact key.
+  'fiber_land',
   // Item 6c (Grok stay-ahead 2026-11-28): get_renewable_energy's operating_fleet is read from the public
   // /api/v1/generator-inventory?summary=1 (EIA-860M, public domain, served to every caller in full). A 3-row cut
   // of its fuel list would leave a total the shown fuels do not sum to. Exact key.
@@ -36469,6 +36476,7 @@ export const ACCESS_INSTR_LINE = _CW.ACCESS_AGENT_NOTE;
 export const _accessInstr = (text, env = process.env) => _CW.accessInstr(text, RELAY_CONTRACT, env);
 const _accessFit = (text, rewrite, env = process.env) => _CW.accessFit(text, RELAY_CONTRACT, rewrite && rewrite.instrBudget, env);
 export { _accessFit as _accessFitForTest };
+export { trimForTrial as _trimForTrialForTest };
 // Capabilities messaging (2026-11-26): the initialize text is the approved capabilities paragraph, verbatim
 // (lib/capabilities-instructions.mjs). It names no price, plan, credit, trial or tool count, does not ask the agent for
 // an email, and states the purchase rule itself, so _accessFit finds it present and adds nothing. The capacity live
