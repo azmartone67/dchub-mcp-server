@@ -1,5 +1,5 @@
 // Grok -> Brain 2026-12-04 (#572): "1 pipeline project (construction)" in one phrasing, "no announced projects; TX: 27" in
-// another, for the same market. Planner 5.83, on a real server.mjs with a stub backend (no network).
+// another, for the same market. Planner 5.84, on a real server.mjs with a stub backend (no network).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { startHarness, fenceNetwork, PRO_KEY } from './helpers/claude-directory-harness.mjs';
 import { stageRetryArgs, stageNote } from '../lib/pipeline-stage.mjs';

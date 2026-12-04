@@ -11,6 +11,7 @@ test/agent-outreach.test.mjs
 test/agent-qa-a-signals-metros.test.mjs
 test/agent-qa-round2-fiber-envelope.test.mjs
 test/agent-registration-bearer.test.mjs
+test/agent-test2-one-reading-1204.test.mjs
 test/agent-text-complements-not-dismisses.test.mjs
 test/agentforge-sync.test.mjs
 test/ai-capacity-email-rows-ask.test.mjs
@@ -82,6 +83,7 @@ test/bind-notice-once-per-key.test.mjs
 test/block0-is-json-everywhere.test.mjs
 test/bonus-taste-cap-1123.test.mjs
 test/boundary-phrase-free-vs-paid.test.mjs
+test/brand-mark-1204.test.mjs
 test/build-cost-1202.test.mjs
 test/builders-page.test.mjs
 test/byo-mcp-paywall-lead.test.mjs
