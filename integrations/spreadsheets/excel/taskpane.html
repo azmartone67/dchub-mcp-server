@@ -8,29 +8,30 @@
 <script src="cells.js"></script>
 <script src="functions.js"></script>
 <style>
-  body { font-family: "Instrument Sans", "Segoe UI", Arial, sans-serif; background: #0b0f17; color: #e8edf5; padding: 16px; margin: 0; }
-  .brand { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #aab4c4; margin: 0 0 6px; }
-  .brand span { background: linear-gradient(90deg, #4f8cff, #36d1b5); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  h1 { font-size: 18px; font-weight: 800; line-height: 1.25; margin: 0 0 8px; }
-  h2 { font-size: 13px; font-weight: 700; margin: 16px 0 6px; color: #e8edf5; }
-  p { font-size: 13px; color: #aab4c4; line-height: 1.45; margin: 0 0 8px; }
+  @font-face { font-family: "Outfit"; font-weight: 400; font-display: swap; src: url(outfit-regular.woff2) format("woff2"); }
+  @font-face { font-family: "Outfit"; font-weight: 500 700; font-display: swap; src: url(outfit-medium.woff2) format("woff2"); }
+  body { font-family: "Outfit", system-ui, sans-serif; background: #0a0a0f; color: #f5f5f7; padding: 16px; margin: 0; }
+  .logo { display: block; width: 110px; height: 24px; margin: 0 0 14px; }
+  h1 { font-size: 20px; font-weight: 500; letter-spacing: -.02em; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 14px; font-weight: 500; margin: 16px 0 6px; }
+  p { font-size: 13px; color: #a1a1aa; line-height: 1.45; margin: 0 0 8px; }
   ul.ex { list-style: none; padding: 0; margin: 0; }
-  ul.ex li { background: #121927; border: 1px solid #2a3446; border-radius: 6px; padding: 8px 10px; margin: 0 0 6px; font-size: 12px; color: #aab4c4; line-height: 1.4; }
+  ul.ex li { background: #131319; border: 1px solid #272730; border-radius: 8px; padding: 8px 10px; margin: 0 0 6px; font-size: 12px; color: #a1a1aa; line-height: 1.4; }
   ul.ex code { display: block; font-size: 12px; margin-bottom: 2px; }
-  .key { border-top: 1px solid #2a3446; margin-top: 16px; padding-top: 4px; }
-  label { display: block; font-size: 12px; color: #aab4c4; margin: 0 0 6px; }
-  input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 6px; border: 1px solid #2a3446; background: #121927; color: #e8edf5; }
-  button { margin-top: 10px; padding: 8px 14px; border: 0; border-radius: 6px; background: #4f8cff; color: #fff; font-weight: 700; cursor: pointer; }
-  .cta { display: inline-block; margin: 4px 0 10px; padding: 7px 12px; border-radius: 6px; border: 1px solid #36d1b5; color: #36d1b5; font-size: 13px; font-weight: 700; text-decoration: none; }
-  a { color: #36d1b5; }
-  code { color: #e8edf5; font-family: "JetBrains Mono", Consolas, monospace; }
-  #s { font-size: 12px; margin-top: 8px; color: #36d1b5; min-height: 1em; }
+  .key { border-top: 1px solid #272730; margin-top: 16px; padding-top: 4px; }
+  label { display: block; font-size: 12px; color: #a1a1aa; margin: 0 0 6px; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid #3f3f4a; background: #131319; color: #f5f5f7; font-family: inherit; }
+  button { margin-top: 10px; padding: 8px 16px; border: 0; border-radius: 8px; background: #f5f5f7; color: #0a0a0f; font-family: inherit; font-weight: 500; cursor: pointer; }
+  .cta { display: inline-block; margin: 4px 0 10px; padding: 7px 12px; border-radius: 8px; border: 1px solid #3f3f4a; color: #f5f5f7; font-size: 13px; font-weight: 500; text-decoration: none; }
+  a { color: #818cf8; }
+  code { color: #f5f5f7; font-family: "JetBrains Mono", Consolas, monospace; }
+  #s { font-size: 12px; margin-top: 8px; color: #f5f5f7; min-height: 1em; }
   .foot { font-size: 12px; margin-top: 14px; }
 </style>
 </head>
 <body>
   <section id="welcome">
-    <p class="brand">DC Hub <span>for Excel</span></p>
+    <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 345 75" fill="none" role="img" aria-label="DC Hub"><path d="M35.8 6 4 49.1h24.4L23.9 81 58.4 36H33.9z" transform="matrix(.95 0 0 .95 0 -4)" fill="#8b5cf6"/><g transform="translate(78)" stroke="#f5f5f7" stroke-width="8.5"><circle cx="24.5" cy="50" r="20"/><path d="M44.5 0V74.25M97.4 36.6A20 20 0 1 0 97.4 63.4M112.5 0V74.25M112.5 50A18 20 0 0 1 148.5 50V74.25M167.5 25.75V50A18 20 0 0 0 203.5 50V25.75M222.5 0V74.25"/><circle cx="242.5" cy="50" r="20"/></g></svg>
     <h1>Data center &amp; energy intelligence in Excel</h1>
     <p>Pull Data Center Power Index (DCPI) verdicts and scores, live grid demand, data center facility lists and state electricity rates straight into cells with <code>=DCHUB</code> functions.</p>
     <p>Formulas work without a key and return previews. DCHUB_API_KEY is optional and opens fuller answers. Every value comes from DC Hub (dchub.cloud); cite it with its as-of date.</p>

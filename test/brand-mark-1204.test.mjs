@@ -65,3 +65,24 @@ describe('square marks', () => {
     expect(img.at(size >> 1, size >> 1)).toEqual([139, 92, 246]);
   });
 });
+
+describe('spreadsheet panes and README', () => {
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  it.each(['excel/taskpane.html', 'google-sheets/Sidebar.html'])('%s: Outfit, the wordmark, none of the retired look', (f) => {
+    const html = read(`integrations/spreadsheets/${f}`);
+    expect(html).toContain('font-family: "Outfit", system-ui, sans-serif');
+    expect(html).toContain('viewBox="0 0 345 75"');
+    expect(html).not.toMatch(/Instrument|#4f8cff|#36d1b5|#0b0f17/i);
+  });
+  it('the Excel pane loads its font from its own folder: its CSP allows no other host', () => {
+    const urls = [...read('integrations/spreadsheets/excel/taskpane.html').matchAll(/url\(([^)]+)\)/g)].map((m) => m[1]);
+    expect(urls).toEqual(['outfit-regular.woff2', 'outfit-medium.woff2']);
+    for (const u of urls) {
+      expect(readFileSync(new URL(`../integrations/spreadsheets/excel/${u}`, import.meta.url)).toString('latin1', 0, 4)).toBe('wOF2');
+    }
+  });
+  it('the README opens with the square logo, which reads on a light and a dark theme', () => {
+    // GitLab drops <picture>, so a light/dark pair would leave dark letters on its dark theme.
+    expect(read('README.md').split('# DC Hub')[0]).toContain('src="https://dchub.cloud/icons/bolt-on-dark.svg"');
+  });
+});
