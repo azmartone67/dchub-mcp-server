@@ -50,14 +50,14 @@ const ORIGIN = (process.env.DCHUB_ORIGIN || 'https://dchub.cloud').replace(/\/+$
 // Our own probe: `dchub` + `probe` satisfy server.mjs _INTERNAL_SELF_TAG, so
 // this read is never counted as external demand.
 export const SELF_TAG = 'dchub-agentforge-sync-probe';
-const SELF_UA = `${SELF_TAG}/1.0 (+https://github.com/azmartone67/dchub-mcp-server)`;
+const SELF_UA = `${SELF_TAG}/1.0 (+https://gitlab.com/azmartone671/dchub-mcp-server)`;
 
 export const LISTING_NAME = 'DC Hub: Data Center, Energy & Power Grid Intelligence';
 // AgentForge categories (GET /api/v1/docs): "data" is the form's Data & Analytics.
 export const CATEGORY = 'data';
 export const TAGS = ['data-center', 'datacenter', 'colocation', 'site-selection', 'power-grid', 'energy', 'electricity', 'natural-gas', 'interconnection-queue', 'fiber', 'infrastructure', 'gis', 'capacity', 'gas', 'interconnection'];
 export const DOCS_URL = 'https://dchub.cloud/developers';
-export const SOURCE_URL = 'https://github.com/azmartone67/dchub-mcp-server';
+export const SOURCE_URL = 'https://gitlab.com/azmartone671/dchub-mcp-server';
 
 // ── pure helpers (exported for test/agentforge-sync.test.mjs) ──────────────
 

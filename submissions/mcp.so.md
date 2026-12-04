@@ -9,7 +9,7 @@ auto-populate; paste the values below where prompted.
 | Field | Value |
 |-------|-------|
 | Name | DC Hub — Data Center & Energy Intelligence |
-| Repo URL | https://github.com/azmartone67/dchub-mcp-server |
+| Repo URL | https://gitlab.com/azmartone671/dchub-mcp-server |
 | Server type | Remote (Streamable HTTP) |
 | Endpoint URL | https://dchub.cloud/mcp |
 | Homepage | https://dchub.cloud |

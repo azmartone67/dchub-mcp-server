@@ -104,7 +104,7 @@ Field labels vary; map by intent.
 > Northern Virginia?" · "Which US grid is greenest right now?" · "Which states
 > are gas-advantaged for DC power?"
 
-**Tool count:** 58 · **Repo:** https://github.com/azmartone67/dchub-mcp-server ·
+**Tool count:** 58 · **Repo:** https://gitlab.com/azmartone671/dchub-mcp-server ·
 **Homepage:** https://dchub.cloud · **License:** CC-BY-4.0
 
 **Maintainer contact:** `<your email>`

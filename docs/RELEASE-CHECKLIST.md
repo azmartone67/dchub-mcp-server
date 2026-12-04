@@ -1,9 +1,10 @@
 # Release checklist (GitLab era, from 2026-12-01)
 
-The GitLab pipeline for this repo runs `check`, `dchub-checks`, `smoke`, `hold-guard`
-and `deploy-production`. It does **not** publish npm, a GitHub Release or the official
-MCP registry entry. Those steps are manual and belong to the owner. Credentials never
-go in chat, an MR, CI logs or this repo.
+The GitLab pipeline for this repo runs the checks and `deploy-production`, then
+`publish-packages` (npm and the official MCP registry) and `gitlab-release` (tag
+`v<version>` and the GitLab Release). Both do nothing when the version is already out.
+**Merging a version bump is the publish**, so the owner approves the bump before it
+merges. Credentials never go in chat, an MR, CI logs or this repo.
 
 ## 1. Release MR (Brain or any contributor)
 - Bump the version in every file that carries it: `git grep -l '<old>' -- ':!CHANGELOG.md' ':!test/**'`
@@ -23,9 +24,9 @@ go in chat, an MR, CI logs or this repo.
 - `https://dchub.cloud/.well-known/mcp.json` reports the new version.
 - The standing endpoint answers.
 
-## 3. Publish (owner, by hand)
-- npm: from `npm-launcher/`, `npm publish` under the owner's npm login.
-- GitHub Release: tag `v<version>`, body = the CHANGELOG entry, attach `dchub.dxt`
-  and `gemini-extension.json`.
-- Official MCP registry: `mcp-publisher publish` with `server.json`.
-- Then check the registry lists the new version as `isLatest`.
+## 3. Check the publish
+- `npm view dchub-mcp-server version repository.url` shows the new version and the GitLab repository.
+- `https://registry.modelcontextprotocol.io/v0/servers?search=cloud.dchub` lists it as `isLatest`.
+- https://gitlab.com/azmartone671/dchub-mcp-server/-/releases has `v<version>`.
+- GitHub is frozen at 2.12.67 on purpose: no mirror push and no GitHub release.
+- A failed `publish-packages` job usually means the npm token expired; the owner renews it.

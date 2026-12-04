@@ -371,7 +371,7 @@ EIA hourly RTO data · OpenStreetMap substations, transmission lines and gas pip
 
 ## Open source
 
-This MCP server's transport layer is open source. The data + business logic lives at [dchub.cloud](https://dchub.cloud/?via=directory&src=readme). Issues: [GitHub Issues](https://gitlab.com/azmartone671/dchub-mcp-server/-/issues).
+This MCP server's transport layer is open source. The data + business logic lives at [dchub.cloud](https://dchub.cloud/?via=directory&src=readme). Issues: [GitLab Issues](https://gitlab.com/azmartone671/dchub-mcp-server/-/work_items).
 
 ## Complementary MCP servers
 

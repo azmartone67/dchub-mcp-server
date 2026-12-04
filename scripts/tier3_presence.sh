@@ -33,7 +33,7 @@ Desktop, Cursor, VS Code, and Cline with no install; (2) every full-data respons
 is CC-BY-4.0, so an agent can both query it AND cite it.
 
 Free tier with no key (previews). Endpoint: https://dchub.cloud/mcp ·
-Repo: https://github.com/azmartone67/dchub-mcp-server · Playground (no signup):
+Repo: https://gitlab.com/azmartone671/dchub-mcp-server · Playground (no signup):
 https://dchub.cloud/playground
 
 Feedback welcome — especially on the tool/prompt design.
@@ -56,7 +56,7 @@ infrastructure — agents can query it and cite it (CC-BY-4.0).
 - Remote streamable-HTTP → Claude Desktop / Cursor / VS Code / Cline, no install
 - Free tier, no key
 
-Endpoint: https://dchub.cloud/mcp · Repo: https://github.com/azmartone67/dchub-mcp-server
+Endpoint: https://dchub.cloud/mcp · Repo: https://gitlab.com/azmartone671/dchub-mcp-server
 Would love feedback on the prompt set.
 EOF
 
@@ -93,7 +93,7 @@ Hi — following up on my note about including DC Hub in the GitHub MCP Registry
 Since then we've shipped v2.3.2: 47 tools + 6 guided prompts + 4 resources, and  # canon:frozen: quotes the v2.3.2 release, historical
 the server is published to the official MCP registry as cloud.dchub/mcp-server.
 It's a remote streamable-HTTP server (no Docker/npm needed): https://dchub.cloud/mcp
-Repo: https://github.com/azmartone67/dchub-mcp-server · Data is CC-BY-4.0.
+Repo: https://gitlab.com/azmartone671/dchub-mcp-server · Data is CC-BY-4.0.
 
 Happy to provide anything you need for inclusion. Thanks!
 EOF
