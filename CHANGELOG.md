@@ -4,11 +4,22 @@ User-visible changes to the DC Hub MCP server (`https://dchub.cloud/mcp`) and th
 `dchub-mcp-server` npm launcher. DC Hub is the orchestration layer for data center
 and energy intelligence: start with `execute_plan`.
 
-Each entry is built from the GitHub Release for that version
-(https://github.com/azmartone67/dchub-mcp-server/releases); the PR numbers link the
+Each entry is built from the GitLab Release for that version
+(https://gitlab.com/azmartone671/dchub-mcp-server/-/releases); the PR numbers link the
 detail. The hosted server changes when `main` deploys. The npm launcher changes only
 when a new version is published, so a version is cut only when tools, tool behaviour
 or the launcher change (see "How releases are cut" at the end).
+
+## 2.12.69 (2026-12-04)
+
+- The source repository in the registry entry, npm package and listing files is https://gitlab.com/azmartone671/dchub-mcp-server.
+- `execute_plan`: a question that names several places answers each one by name, and one place has one project count however it is asked. "Upper Michigan" is now a market name (!44, !48, !50).
+- `execute_plan`: every US site screen reads the county moratorium records, and a full site report leads with a verdict (!36, !39).
+- `execute_plan`: data-center build-cost questions get their own answer (!30).
+- Colocation answers about power state the metro's dated grid figures after the facility names (!37).
+- Every reading in an answer is dated by its Phoenix day, as `as_of` is (!49).
+- `/mcp/core`: the Microsoft 365 Copilot connector keeps answering without a key (!26, !28).
+- Planner 5.82.
 
 ## 2.12.68 (2026-12-02)
 
@@ -163,10 +174,9 @@ Titles as published on GitHub Releases:
 
 A version is the number in `server.json`, `package.json`, `npm-launcher/package.json`
 and `SERVER_VERSION` in `server.mjs`. The hosted server at `/mcp` deploys on every
-merge to `main` on GitLab, whether or not the version moves. Since 2026-12-01 the
-GitLab pipeline has no publish jobs: npm, the GitHub Release and the official MCP
-registry are published by hand by the owner after the release merges. The steps are
-in `docs/RELEASE-CHECKLIST.md`.
+merge to `main` on GitLab, whether or not the version moves. After a merge that moves
+the version, the pipeline publishes npm, the official MCP registry entry and the GitLab
+Release. The steps are in `docs/RELEASE-CHECKLIST.md`.
 
 - Bump the version only when tools, tool behaviour or the launcher change. The
   required `check` (`scripts/version-bump-justified.mjs`) fails a bump that carries no
@@ -176,4 +186,4 @@ in `docs/RELEASE-CHECKLIST.md`.
   publish, so a launcher edit waits for the next release.
 - A PR that bumps the version adds its entry at the top of this file, under the new
   number. `test/changelog-and-publish-gate.test.mjs` checks that the top entry matches
-  `package.json`, and the GitHub Release uses that entry as its summary.
+  `package.json`, and the GitLab Release uses that entry as its summary.

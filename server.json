@@ -3,7 +3,7 @@
   "name": "cloud.dchub/mcp-server",
   "title": "DC Hub: Data Center, Energy & Power Grid Intelligence",
   "description": "Orchestration layer for data center and energy intelligence. execute_plan, DCPI, power grid, gas.",
-  "websiteUrl": "https://dchub.cloud",
+  "websiteUrl": "https://dchub.cloud/?via=directory&src=registry",
   "icons": [
     {
       "src": "https://dchub.cloud/icons/icon-512.png",
@@ -27,17 +27,17 @@
       ]
     }
   ],
-  "version": "2.12.68",
+  "version": "2.12.69",
   "repository": {
-    "url": "https://github.com/azmartone67/dchub-mcp-server",
-    "source": "github"
+    "url": "https://gitlab.com/azmartone671/dchub-mcp-server",
+    "source": "gitlab"
   },
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "dchub-mcp-server",
-      "version": "2.12.68",
+      "version": "2.12.69",
       "transport": {
         "type": "stdio"
       },

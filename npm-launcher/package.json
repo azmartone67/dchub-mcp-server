@@ -1,6 +1,6 @@
 {
   "name": "dchub-mcp-server",
-  "version": "2.12.68",
+  "version": "2.12.69",
   "description": "DC Hub is the orchestration layer for data center and energy intelligence. Start with execute_plan. It also publishes the Data Center Power Index (DCPI). This package is a stdio launcher that connects MCP clients to https://dchub.cloud/mcp.",
   "type": "module",
   "bin": {
@@ -12,9 +12,9 @@
     "mcp-remote": "^0.15.1"
   },
   "keywords": ["mcp", "model-context-protocol", "mcp-server", "data-center", "datacenter", "energy", "electricity", "electricity-prices", "power-grid", "grid-power", "orchestration", "interconnection", "interconnection-queue", "fiber", "site-selection", "colocation", "data-center-power-index", "ai-agents", "dchub", "agentnode-ownership-DCnJE2aHh0gvHyYdg_0eA8iP4NBaHdi1"],
-  "homepage": "https://dchub.cloud/connect",
+  "homepage": "https://dchub.cloud/connect?via=directory&src=npm",
   "repository": { "type": "git", "url": "git+https://gitlab.com/azmartone671/dchub-mcp-server.git" },
-  "bugs": { "url": "https://gitlab.com/azmartone671/dchub-mcp-server/-/issues" },
+  "bugs": { "url": "https://gitlab.com/azmartone671/dchub-mcp-server/-/work_items" },
   "author": "DC Hub <api@dchub.cloud> (https://dchub.cloud)",
   "license": "MIT",
   "mcpName": "cloud.dchub/mcp-server",

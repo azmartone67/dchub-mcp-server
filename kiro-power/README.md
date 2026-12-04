@@ -48,7 +48,7 @@ https://dchub.cloud/privacy
 
 - Email: jonathan@dchub.cloud
 - Support page: https://dchub.cloud/support
-- Issues: https://gitlab.com/azmartone671/dchub-mcp-server/-/issues
+- Issues: https://gitlab.com/azmartone671/dchub-mcp-server/-/work_items
 
 ## License
 
