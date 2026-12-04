@@ -15,7 +15,7 @@ const PREVIEW = { success: true, preview_is_partial: true, trial_preview: true, 
 describe('get_pipeline fact: live row shape', () => {
   it('reads `capacity` on a full row (was "MW not held" for 600 MW)', () => {
     const f = factsFromStep('get_pipeline', KEYED, { market: 'abilene', state: 'TX' });
-    expect(f[0].text).toBe('abilene data-center pipeline: 1 project on record, 600 MW across the project that state a size (DC Hub pipeline, as of 2026-11-18).');
+    expect(f[0].text).toBe('Abilene data-center pipeline: 1 project on record, 600 MW across the project that state a size (DC Hub pipeline, as of 2026-11-18).');
     expect(f[0].text).not.toContain(MW_NOT_HELD);
   });
   it('names the first match from `project` when the step searched by name', () => {
@@ -31,18 +31,18 @@ describe('get_pipeline fact: live row shape', () => {
     const MIXED = { ...KEYED, data: [{ ...ROW, capacity: 600.0, confidence: 'curated' }, rep(2670, 'https://x/1'), rep(1200, 'https://x/2')],
       pipeline: undefined, total_count: 3, confidence_coverage: { curated_count: 6, reported_count: 19 } };
     const f = factsFromStep('get_pipeline', MIXED, { state: 'TX' });
-    expect(f[0].text).toBe('TX data-center pipeline: 6 curated projects on record, 600 MW across the project that state a size; '
-      + '19 more reported in linked news articles (each with its source; MW as the article states it, not summed) (DC Hub pipeline, as of 2026-11-18).');
+    expect(f[0].text).toBe('TX data-center pipeline: 25 projects on record: 6 curated, 600 MW across the project that state a size; '
+      + '19 reported in linked news articles (each with its source; MW as the article states it, not summed) (DC Hub pipeline, as of 2026-11-18).');
     const only = factsFromStep('get_pipeline', { ...MIXED, data: [rep(2670, 'https://x/1')], total_count: 1, confidence_coverage: { curated: 0, reported: 4 } }, { state: 'TX' });
-    expect(only[0].text).toBe('TX data-center pipeline: 0 curated projects on record, 4 more reported in linked news articles (each with its source; MW as the article states it, not summed) (DC Hub pipeline, as of 2026-11-18).');
+    expect(only[0].text).toBe('TX data-center pipeline: 4 projects on record, all reported in linked news articles (each with its source; MW as the article states it, not summed) (DC Hub pipeline, as of 2026-11-18).');
   });
   it('a preview with the coverage counts nulled counts the rows it shows, not a withheld total', () => {
     const rep = { ...ROW, company: 'Microsoft', market: 'Texas', capacity: null, confidence: 'reported', source_url: 'https://x/1' };
     const P = { ...PREVIEW, data: [{ ...ROW, capacity: null, confidence: 'curated' }, rep], _data_total_available: undefined,
       confidence_coverage: { curated_count: null, reported_count: null, basis: 'x' } };
     const f = factsFromStep('get_pipeline', P, { state: 'TX' });
-    expect(f[0].text).toBe(`TX data-center pipeline: 1 curated project shown in this preview (the full count is withheld); ${PIPELINE_MW_WITHHELD} for it; `
-      + '1 more reported in linked news articles (each with its source; MW as the article states it, not summed) (DC Hub pipeline, as of 2026-11-18).');
+    expect(f[0].text).toBe(`TX data-center pipeline: 2 projects shown in this preview (the full count is withheld): 1 curated; ${PIPELINE_MW_WITHHELD} for it; `
+      + '1 reported in a linked news article (MW as the article states it) (DC Hub pipeline, as of 2026-11-18).');
   });
   it('a preview with no total says the rows are shown, not on record (3 vs 22 in one keyless answer)', () => {
     const f = factsFromStep('get_pipeline', { ...PREVIEW, _data_total_available: undefined }, { state: 'TX' });

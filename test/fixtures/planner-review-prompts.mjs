@@ -96,7 +96,7 @@ export const REVIEW_PROMPTS = [
   { id: 'capacity-under-construction', failure: 'dc_capacity',
     prompt: 'What data center capacity is under construction in Dallas?',
     expect: { intent_class: 'dc_capacity', lead: 'get_pipeline',
-      steps: [{ tool: 'get_pipeline', args: { country: 'US', status: 'construction' } }],
+      steps: [{ tool: 'get_pipeline', args: { market: 'dallas', status: 'construction' } }],
       tools: ['search_facilities', 'source_capacity'] } },
   { id: 'capacity-available', failure: 'dc_capacity',
     prompt: 'available capacity in Phoenix',

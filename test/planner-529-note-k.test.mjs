@@ -73,7 +73,7 @@ describe('planner 5.29: the three re-check prompts', () => {
     const pipe = bare.recommended_sequence.find((s) => s.tool === 'get_pipeline').args_hint;
     const now = new Date();
     const after = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 19, 1));
-    expect(pipe).toEqual({ country: 'US', market: 'northern-virginia',
+    expect(pipe).toEqual({ market: 'northern-virginia',
       expected_completion_before: `${after.getUTCFullYear()}-${String(after.getUTCMonth() + 1).padStart(2, '0')}-01` });
   });
 

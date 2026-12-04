@@ -419,6 +419,7 @@ test/grok-recheck-1203-evening.test.mjs
 test/grok-recheck-1203.test.mjs
 test/grok-recheck-546-1203.test.mjs
 test/grok-relay-label.test.mjs
+test/grok-three-places-1204.test.mjs
 test/grok-wall-hygiene-1008.test.mjs
 test/grok-weekly-1119.test.mjs
 test/guided-auth-walls.test.mjs
