@@ -146,7 +146,7 @@ describe('item 1: one time-to-power figure, named by its field, and no "not part
     const { sc, block0 } = await run();
     // A keyed plan carries no top-level `answer` (that is the keyless compact lead); its headline is the same sentence.
     const lead = sc.answer || sc.intent_answer.headline;
-    expect(lead).toMatch(/average time-to-power 44\.9 months \(get_grid_intelligence\.avg_time_to_power_months\)/);
+    expect(lead).toMatch(/average time-to-power 44\.9 months \(DC Hub grid read\)/);
     expect(lead).not.toMatch(/50\.5/);
     expect(sc.intent_answer.headline).toBe(lead);
     expect(sc.intent_answer.time_to_power_basis).toMatchObject({ field: 'get_grid_intelligence.avg_time_to_power_months' });

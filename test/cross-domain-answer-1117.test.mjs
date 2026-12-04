@@ -109,10 +109,15 @@ describe('the answer for (a), keyless', () => {
     expect(ia.headline).toContain('ERCOT queue 461.4 GW (as of 2026-10-31)');
     expect(ia.headline).toContain('MISO queue 290.2 GW (collected 2026-11-17)');
     expect(ia.headline).toContain('Headroom figures withheld at this access level.');
-    for (const e of ia.evidence.slice(0, 3)) expect(e).toMatch(/Queue: .*GW.*Headroom: /);
-    expect(ia.evidence[3]).toMatch(/^DC Hub Capacity Source has no live listing/);
+    // 5.77: each grid's queue and headroom is one sentence, after the places, never repeated per place.
+    for (const i of ['ERCOT', 'MISO']) {
+      expect(ia.evidence.filter((e) => e.startsWith(`${i} interconnection queue: `))).toHaveLength(1);
+      expect(ia.evidence.filter((e) => e.startsWith(`${i} grid headroom`))).toHaveLength(1);
+    }
+    expect(new Set(ia.evidence).size).toBe(ia.evidence.length);
+    expect(ia.evidence.some((e) => e.startsWith('DC Hub Capacity Source has no live listing'))).toBe(true);
     // The reading is 2026-11-18T03:00Z, 20:00 on 2026-11-17 in Phoenix: said as its America/Phoenix day (GDL 2026-11-25 item 5).
-    expect(ia.evidence[0]).toContain('live demand was 52,574 MW (EIA-930 hourly, as of 2026-11-17), a load reading, not headroom');
+    expect(ia.evidence.join(' ')).toContain('live demand was 52,574 MW (EIA-930 hourly, as of 2026-11-17 20:00 MST), a load reading, not headroom');
   });
   it('says the 24-month cut was not applied and the shortlist is not sized in MW', () => {
     expect(ia.not_established.join(' ')).toMatch(/"under 24 months" was not applied/);
@@ -154,7 +159,7 @@ describe('the answer for (a), keyless', () => {
     const g = { iso: 'ERCOT', as_of: '2026-11-16T00:00:00Z', avg_time_to_power_months: 32.6, build_rate_pct: 41 };
     const ex3 = executed.map((e) => (e.tool === 'get_grid_intelligence' && e.args.iso === 'ERCOT' ? { ...e, result: g } : e));
     const a = buildCrossDomainAnswer({ intent: QA, intent_class: 'capacity_grid', requested_mw: 50, deadline_months: 24 }, ex3, asMap(ex3));
-    expect(a.evidence[0]).toContain('average time to power 32.6 months, 41% of its scored markets rated BUILD (DC Hub grid intelligence, as of 2026-11-16)');
+    expect(a.evidence.join(' ')).toContain('average time to power 32.6 months, 41% of its scored markets rated BUILD (DC Hub grid intelligence, as of 2026-11-16)');
     expect(a.headline).toContain('ERCOT headroom: average time to power 32.6 months (as of 2026-11-16)');
   });
 });

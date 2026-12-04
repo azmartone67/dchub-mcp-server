@@ -92,7 +92,7 @@ describe('a fresh fallback demand is dated by its own hour', () => {
     at(new Date('2026-11-27T04:44:00Z'));
     const p = { ...fallback(), as_of: '2026-11-11T00:00:00Z' };
     const f = headroomFact({ tool: 'get_grid_intelligence', step: 1, args: { iso: 'ERCOT' }, p });
-    expect(f.text).toContain("live demand was 52,281 MW (the ISO's own real-time load, as of 2026-11-26)");
+    expect(f.text).toContain("live demand was 52,281 MW (the ISO's own real-time load, as of 2026-11-26 21:25 MST)");
     expect(f.text).not.toMatch(/EIA-930|2026-11-1[01]/);
   });
 });

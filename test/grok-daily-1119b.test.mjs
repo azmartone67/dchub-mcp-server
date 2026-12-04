@@ -128,14 +128,14 @@ describe('item 2: permitting "most recent" ranks by the record\'s own as_of', ()
 
 describe('item 6: a Henry Hub ask leads with Henry Hub', () => {
   const GI = { ok: true, score: { state: 'TX', gas_price: 2.803, gas_price_sector: 'electric power', data_as_of: '2026-08-01', verdict: 'BUILD' } };
-  const GE = { ok: true, market: 'dallas', as_of: '2026-11-19', henry_hub_spot_usd_mmbtu: 3.1, delivered_electric_usd_mmbtu: 3.4 };
+  const GE = { ok: true, market: 'dallas', as_of: '2026-11-19', henry_hub_spot_usd_mmbtu: 3.1, henry_hub_period: '2026-11-17', delivered_electric_usd_mmbtu: 3.4 };
   const run = (intent) => {
     const executed = [ex(1, 'get_gas_index', { state: 'TX' }, GI), ex(2, 'get_gas_economics', { market: 'dallas' }, GE)];
     return buildGasPriceAnswer({ intent, intent_class: 'gas_price' }, executed, asMap(executed));
   };
   it('names the Henry Hub figure and its date first; the state EIA price follows as context', () => {
     const a = run('What is the Henry Hub natural gas price today vs Texas?');
-    expect(a.headline).toMatch(/^Henry Hub spot: \$3\.1\/MMBtu \(DC Hub gas economics, as of 2026-11-19\)\. For context: TX natural-gas price: \$2\.803\/MMBtu/);
+    expect(a.headline).toMatch(/^Henry Hub spot: \$3\.10\/MMBtu \(EIA daily spot via DC Hub, as of 2026-11-17[^)]*\)\. For context: TX natural-gas price: \$2\.803\/MMBtu/);
     expect(a.evidence[0]).toMatch(/^Henry Hub spot: \$3\.1/);
   });
   it('the market label is title-cased; an ask without Henry Hub keeps its lead', () => {

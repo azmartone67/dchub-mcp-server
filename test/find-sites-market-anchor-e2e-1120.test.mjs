@@ -107,7 +107,7 @@ describe('execute_plan 250 MW near Chicago (planner 5.55, anchored 5.58)', () =>
       expect(o.executed.some((e) => e.tool === 'find_sites' && (e.status === 'executed' || e.status === 'gated_preview'))).toBe(true);
       expect(o.intent_answer.siting_caveat).toMatch(/^Chicago-area markets read AVOID on the Data Center Power Index/);
       // GDL 2026-11-27 (L2): the areas lead and the AVOID line follows them; the far case below still leads with distance.
-      expect(planLeadText(o)).toMatch(/^find_sites: /);
+      expect(planLeadText(o)).toMatch(/^Site search: /);
       // The short lead text may cut before the caveat sentence; each area it names carries its DCPI AVOID, and the
       // headline keeps the full caveat after the areas.
       expect(planLeadText(o)).toMatch(/Chicago DCPI AVOID/);

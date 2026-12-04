@@ -64,7 +64,7 @@ describe('planner 5.62 end to end (real server.mjs on loopback)', () => {
     expect(o.replay.scope_widened).toMatchObject({ widened_from: 'Ashburn', to: 'Northern Virginia' });
     // The widened rows are cut back to Ashburn: Sterling is never called Ashburn.
     const lead = o.intent_answer && o.intent_answer.headline;
-    expect(lead, JSON.stringify(o.intent_answer)).toMatch(/^2 facilities in Ashburn on record, e\.g\. Vantage Ashburn I, Vantage Ashburn II \(DC Hub, row as_of 2026-03-30\)\./);
+    expect(lead, JSON.stringify(o.intent_answer)).toMatch(/^2 facilities in Ashburn on record, e\.g\. Vantage Ashburn I, Vantage Ashburn II \(DC Hub, row as of 2026-03-30\)\./);
     expect(lead).not.toMatch(/Sterling/);
     expect(o.intent_answer.facts[0].tool).toBe('search_facilities');
     expect(JSON.stringify(o.paired_sides || {})).not.toMatch(/undated/);

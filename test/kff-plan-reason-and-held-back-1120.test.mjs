@@ -181,12 +181,13 @@ describe('B) _kffPreviewReason names every refusal and when the day\'s plan answ
 });
 
 describe('C) execute_plan detail:"full" end to end', () => {
-  it('C1: the reporter\'s User-Agent: no first full answer, and the tier_note says why', async () => {
+  it('C1: the reporter\'s User-Agent: no first full answer, and the tier_note says the one rule, naming no caller class', async () => {
     const ip = '198.18.120.10';
     loopback.emulate = true; loopback.ip = ip;
     const r = await plan(seat({ client_ip: ip, user_agent: REPORTER_UA, platform: 'mcp', client_name_raw: null, session_id: null }));
     expect(head(r).first_full_answer).toBeUndefined();
-    expect(tierNote(r)).toBe('no key — steps returned preview depth (this caller\u2019s User-Agent marks it as a DC Hub or automated client, which is not served the first full plan answer)');
+    expect(tierNote(r)).toBe('no key — steps returned preview depth');
+    expect(tierNote(r)).not.toMatch(/User-Agent|QA-marked|first full/);
   }, 90_000);
 
   it('C2: an outside keyless caller: no call is a full plan (owner 2026-11-23), and no "was used" reason', async () => {

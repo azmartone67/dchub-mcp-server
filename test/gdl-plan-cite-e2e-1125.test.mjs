@@ -124,6 +124,6 @@ describe('E: Ohio land with local restrictions', () => {
     expect(pe[0].args).toMatchObject({ state: 'OH' });
     expect(pe[0].status).toBe('executed');
     expect(o.intent_answer.headline).toMatch(/No OH permitting record on file/);
-    expect(o.intent_answer.headline.indexOf('find_sites')).toBe(0);
+    expect(o.intent_answer.headline.indexOf('Site search')).toBe(0);
   }, 120_000);
 });
