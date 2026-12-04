@@ -1244,14 +1244,14 @@
       "id": "agentforge",
       "name": "AgentForge",
       "status": "live",
-      "listing_url": "https://agentforge.community/en/server/dc-hub",
+      "listing_url": "https://agentforge.community/en/server/dc-hub-data-center-energy-power-grid-intelligence",
       "badge_url": null,
       "badge_alt": null,
       "logo_url": null,
-      "verified_at": "2026-11-12",
+      "verified_at": "2026-12-04",
       "tracking_url": null,
       "added_at": "2026-11-12",
-      "note": "Found listed by Grok 2026-11-12 (slug dc-hub, 95 tools); page 200 with DC Hub named. Its copy says 'paid plans'."
+      "note": "Listing recreated 2026-12-04 (new slug; the old /server/dc-hub address shows a generic page); page 200 with DC Hub named."
     },
     {
       "id": "mcp-world",
