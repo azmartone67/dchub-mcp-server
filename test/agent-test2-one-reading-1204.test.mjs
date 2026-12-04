@@ -88,6 +88,20 @@ describe('the pieces', () => {
     expect(h).toMatch(/Portland, ME: DCPI AVOID \(as of/); expect(h).not.toMatch(/Portland, ME: 576/);
     expect(b).not.toContain('574 MW');
   });
+  it('the header of a comparison with one held market keeps each market on its own figures', () => {
+    const plan = (ex) => ({ _entity: 'plan_execution', intent_class: 'market_comparison', constraint_iso: ['ERCOT', 'PJM'], executed: ex });
+    const ex = JSON.parse(JSON.stringify(run(null, true)).replaceAll('"atlanta"', '"dallas"').replaceAll('"Atlanta"', '"Dallas"'));
+    const held = [ex[1], ex[0], ex[3], ex[2]]; for (const k of ['verdict', 'composite_score', 'time_to_power_band']) delete held[0].result[k];
+    delete held[2].result.siting.time_to_power;
+    const h = buildPlanFactHeader(plan(held));
+    expect(h).toMatch(/ENTITY: Dallas \(market\) \| Columbus \(market\)/i);
+    expect(h).toMatch(/SUMMARY: Dallas DCPI verdict not available \| columbus DCPI AVOID 17\.7\/100, time to power over 48 months/i);
+    expect(h).not.toContain(' MW');
+    // Step bodies left out of the plan: the answer's own rows are the reads.
+    const bare = run(null).map(({ result, ...e }) => e);
+    const b = buildPlanFactHeader({ ...plan(bare), intent_answer: answer(run([60.4, 36])) });
+    expect(b).toMatch(/ENTITY: Columbus \(market\) \| Atlanta \(market\)/); expect(b).toMatch(/Atlanta DCPI AVOID 17\.7\/100, time to power 24 to 48 months \(modeled 36\)/);
+  });
   it('the free trim keeps the public fiber, land and MW-by-status figures', () => {
     const t = trim(run(null)[2].result, 'get_market_intel');
     expect(t.fiber_land.fiber.route_miles).toBe(1632);
