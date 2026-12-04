@@ -404,7 +404,6 @@ test/grok-bot-self-path.test.mjs
 test/grok-claude-check-nits-1016.test.mjs
 test/grok-daily-1119b.test.mjs
 test/grok-daily-1203.test.mjs
-test/grok-markets-size-cap-1203.test.mjs
 test/grok-daily-answers-1120d.test.mjs
 test/grok-daily-answers-e2e-1120d.test.mjs
 test/grok-daily-routing-1120d-e2e.test.mjs
@@ -412,6 +411,7 @@ test/grok-daily-routing-1120d.test.mjs
 test/grok-ident-log.test.mjs
 test/grok-instructions-tool-count.test.mjs
 test/grok-key-sticky.test.mjs
+test/grok-markets-size-cap-1203.test.mjs
 test/grok-no-facility-count.test.mjs
 test/grok-plan-lead-1202.test.mjs
 test/grok-profile.test.mjs

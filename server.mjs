@@ -28352,7 +28352,7 @@ function _outlookUnresolvedNote(hit) {
   // 5.79: the note is the answer's lead now, so it says what to do in one line.
   if (hit.markets.length > _MAX_MARKETS && hit.markets.every((m) => m.slug)) {
     return { kind: 'multiple_markets', markets: hit.markets,
-      note: `The question names ${hit.markets.length} markets (${hit.markets.map((m) => _marketName(m.slug)).join(', ')}) and one answer reads up to ${_MAX_MARKETS}, so no market was read.`
+      note: `The question names ${hit.markets.length} markets (${hit.markets.map((m) => _marketName(m.slug)).join(', ')}) and one answer reads up to ${_MAX_MARKETS}, so no market was read: it does not substitute another market.`
           + ` Ask again naming ${_MAX_MARKETS} or fewer.` };
   }
   return { kind: 'multiple_markets', markets: hit.markets,

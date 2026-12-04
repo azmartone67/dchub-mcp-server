@@ -34,7 +34,7 @@ describe('the plan', () => {
   it('five markets are unresolved, and the note names them and the way on', () => {
     const u = plan(FIVE).unresolved;
     expect(u.kind).toBe('multiple_markets');
-    expect(u.note).toBe('The question names 5 markets (Columbus, Dallas, Phoenix, Atlanta, Chicago) and one answer reads up to 4, so no market was read. Ask again naming 4 or fewer.');
+    expect(u.note).toBe('The question names 5 markets (Columbus, Dallas, Phoenix, Atlanta, Chicago) and one answer reads up to 4, so no market was read: it does not substitute another market. Ask again naming 4 or fewer.');
   });
 });
 
