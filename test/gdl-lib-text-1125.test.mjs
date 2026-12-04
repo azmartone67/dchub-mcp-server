@@ -147,7 +147,7 @@ describe('5: the EIA-930 demand hour is said as its America/Phoenix day', () => 
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-26T04:00:00Z'));   // within the fresh window
     const f = headroomFact(s);
     vi.useRealTimers();
-    expect(f.text).toContain('live demand was 105,764 MW (EIA-930 hourly, as of 2026-11-25)');
+    expect(f.text).toContain('live demand was 105,764 MW (EIA-930 hourly, as of 2026-11-25 19:00 MST)');
     expect(f.as_of).toBe('2026-11-26');
   });
 });

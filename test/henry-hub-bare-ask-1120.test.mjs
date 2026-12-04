@@ -34,7 +34,7 @@ describe('5.52: a bare Henry Hub ask reads the Henry Hub spot', () => {
     const executed = [ex(1, 'get_gas_index', { limit: 10 }, GI), ex(2, 'get_energy_prices', {}, EP)];
     const a = buildGasPriceAnswer({ intent: 'what is the Henry Hub gas price today', intent_class: 'gas_price' }, executed, asMap(executed));
     expect(a).not.toBeNull();
-    expect(a.headline).toMatch(/^Henry Hub spot: \$3\.1\/MMBtu \(EIA daily spot via DC Hub, as of 2026-11-17\)\./);
+    expect(a.headline).toMatch(/^Henry Hub spot: \$3\.10\/MMBtu \(EIA daily spot via DC Hub, as of 2026-11-17[^)]*\)\./);
     expect(a.evidence[0]).toMatch(/^Henry Hub spot/);
     expect(a.not_established.join(' ')).not.toMatch(/Henry Hub spot is not shown/);
   });
@@ -42,7 +42,7 @@ describe('5.52: a bare Henry Hub ask reads the Henry Hub spot', () => {
     const GE = { ok: true, market: 'dallas', as_of: '2026-11-20', henry_hub_spot_usd_mmbtu: 3.05, delivered_electric_usd_mmbtu: 3.4 };
     const executed = [ex(1, 'get_gas_economics', { market: 'dallas' }, GE), ex(2, 'get_energy_prices', { state: 'TX' }, EP)];
     const a = buildGasPriceAnswer({ intent: 'Henry Hub price in Texas', intent_class: 'gas_price' }, executed, asMap(executed));
-    expect(a.headline).toMatch(/^Henry Hub spot: \$3\.1\/MMBtu \(EIA daily spot via DC Hub, as of 2026-11-17\)/);
+    expect(a.headline).toMatch(/^Henry Hub spot: \$3\.10\/MMBtu \(EIA daily spot via DC Hub, as of 2026-11-17[^)]*\)/);
   });
   it('a withheld spot (no figure) does not invent one', () => {
     const executed = [ex(1, 'get_energy_prices', {}, { natural_gas_usd_mmbtu: null, natural_gas: { hub: 'Henry Hub' } })];

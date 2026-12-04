@@ -45,7 +45,7 @@ describe('execute_plan 5.42 (real server.mjs, stub backend)', () => {
     expect(fs.args).toMatchObject({ lat: 39.9612, lon: -82.9988, radius_km: 60 });
     expect(seen.some((x) => x.startsWith('/api/v1/sites/find') && /lat=39\.9612/.test(x))).toBe(true);
     const lead = planLeadText(o);
-    expect(lead).toMatch(/^find_sites: 7 search areas within 60 km of Columbus, OH \(3 shown\), top 3: 1\) near 40\.21, -83\.01 /);
+    expect(lead).toMatch(/^Site search: 7 search areas within 60 km of Columbus, OH \(3 shown\), top 3: 1\) near 40\.21, -83\.01 /);
     expect(lead).toMatch(/2\) near 40\.08, -82\.81 .*3\) near 39\.85, -83\.1 /);
     expect(fence.foreign).toEqual([]);
   }, 120_000);

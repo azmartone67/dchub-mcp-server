@@ -42,15 +42,15 @@ describe('nearestTransmission', () => {
 });
 
 describe('_execStepCapMs (plan caps)', () => {
-  it('composite gets 4 s inside a plan, scoreboard 5 s, other steps the 20 s default', () => {
-    expect(_EXEC_COMPOSITE_MS_DEFAULT).toBe(4000);
-    expect(_execStepCapMs('get_composite_site_score', {})).toBe(4000);
+  it('composite gets 8 s inside a plan, scoreboard 5 s, other steps the 20 s default', () => {
+    expect(_EXEC_COMPOSITE_MS_DEFAULT).toBe(8000);
+    expect(_execStepCapMs('get_composite_site_score', {})).toBe(8000);
     expect(_execStepCapMs('get_grid_scoreboard', {})).toBe(_EXEC_SCOREBOARD_MS_DEFAULT);
     expect(_execStepCapMs('analyze_site', {})).toBe(20000);
   });
   it('DCHUB_PLAN_COMPOSITE_MS overrides within 1000-20000', () => {
     expect(_execStepCapMs('get_composite_site_score', { DCHUB_PLAN_COMPOSITE_MS: '2500' })).toBe(2500);
-    expect(_execStepCapMs('get_composite_site_score', { DCHUB_PLAN_COMPOSITE_MS: '50' })).toBe(4000);
+    expect(_execStepCapMs('get_composite_site_score', { DCHUB_PLAN_COMPOSITE_MS: '50' })).toBe(8000);
     expect(_execStepCapMs('get_grid_scoreboard', { DCHUB_PLAN_COMPOSITE_MS: '2500' })).toBe(_EXEC_SCOREBOARD_MS_DEFAULT);
   });
 });

@@ -61,7 +61,7 @@ describe('plan-step-facts: dated facts from what a step returned', () => {
       ex(2, 'get_fiber_readiness', { lat: 41.853, lon: -87.618 }, CHI_READINESS)], null, { address: '350 E Cermak Rd' });
     expect(f.map((x) => x.text)).toEqual([
       "350 E Cermak Rd is a key fiber endpoint for Zayo, Lumen and a key carrier hotel in Chicago's curated carrier profiles (DC Hub baseline as of 2026-03-17, not a live feed).",
-      'Fiber at 350 E Cermak Rd: on-net, nearest carrier 0.05 km (PeeringDB carrier presence + FCC fiber coverage).',
+      'Fiber at 350 E Cermak Rd: on-net, nearest carrier 0.05 km, carrier name withheld at this access level (PeeringDB carrier presence + FCC fiber coverage).',
     ]);
     // no address asked: the metro profile is not turned into an address claim
     expect(factsFromStep('get_metro_fiber', CHI_METRO_FIBER, {}, {})).toEqual([]);

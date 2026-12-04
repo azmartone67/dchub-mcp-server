@@ -101,7 +101,8 @@ import { PLAN_CALLER_IP_HEADER, mintPlanCallerIpToken, consumePlanCallerIpToken 
 import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_TIER } from './lib/keyless-first-full.mjs';
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
 import { firstPlanArm as _firstPlanArm, withKffArm as _withKffArm, KFF_ARM_EMAIL } from './lib/first-plan-depth-test.mjs';
-import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets } from './lib/multi-market.mjs';
+import { withPlainHeadline as _withPlainHeadline } from './lib/headline-words.mjs';
+import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk } from './lib/multi-market.mjs';
 import { matchDcpiMarket as _matchDcpiMarket, dcpiMarketBySlug as _dcpiMarketBySlug, namesDcpiMarket as _namesDcpiMarket, DCPI_MARKETS as _DCPI_MARKETS, DCPI_MARKETS_AS_OF as _DCPI_MARKETS_AS_OF } from './lib/dcpi-market-match.mjs';
 import { planQualityOn as _epqOn, fastestPowerRankingAsk as _epqFastestAsk, multiFactorRankingAsk as _epqMultiFactorAsk,
   namedFactors as _epqFactors, powerAvailabilityAsk as _epqPowerAvailAsk, rankIsoArg as _epqRankIso,
@@ -425,7 +426,7 @@ import { humanLinkOf as _humanLinkOf, withDepthTrialLine as _withDepthTrialLine,
 import { wallEntitlements as _wallEntitlementsOf, wallOffers as _wallOffers } from './lib/wall-offers.mjs';
 import { planCapacityTeaserOnly as _planCapacityTeaserOnly } from './lib/plan-capacity-teaser.mjs';
 import * as _FFH from './lib/first-full-human-line.mjs';   // the person's line on the day's first full plan answer
-import { planLeadStep as _planLeadStep, planLeadHasNoFigure as _planLeadHasNoFigure } from './lib/plan-lead-text.mjs';
+import { planLeadStep as _planLeadStep, planLeadHasNoFigure as _planLeadHasNoFigure, priceCoverageAnswer as _priceCoverageAnswer } from './lib/plan-lead-text.mjs';
 // Growth stall 2026-12-01 item 1: kill switch DCHUB_KFF_NO_FIGURE_REFUND=0 spends the seat on a no-figure plan again.
 // The first_full_answer block of a no-figure plan says the answer was not counted (block 0 JSON and structuredContent).
 export const KFF_NO_FIGURE_NOTE = 'This answer had no figure to state, so it did not use today\u2019s first full answer; the next execute_plan call today is answered in full.';
@@ -4120,7 +4121,7 @@ export function _gasEconomicsFigureLabels(pricing, burnerTip, asOf) {
     henry_hub_spot_usd_mmbtu: {
       source: 'EIA daily Henry Hub natural gas spot price (series RNGWHHD); EIA credits Refinitiv (LSEG) for the series',
       basis: basisOf('henry_hub_spot_usd_mmbtu', 'measured'), unit: 'USD/MMBtu',
-      period: null, as_of: asOf || null,
+      period: p.henry_hub_period || null, as_of: p.henry_hub_period || asOf || null,
       served_to: _keylessHenryHubOn() ? 'every caller' : 'full-access callers' },
   };
 }
@@ -26625,7 +26626,9 @@ export const _EXEC_SCOREBOARD_MS_DEFAULT = 5000;
 // 2026-11-20, the plan's composite step took 12.4 s cold and 5.3 s warm while the tool alone answered in 1.4 s. The
 // screen's verdict comes from analyze_site; past 4 s the composite step reads timed_out (call it directly) and the
 // plan answers from its other steps. DCHUB_PLAN_COMPOSITE_MS overrides (1000-20000).
-export const _EXEC_COMPOSITE_MS_DEFAULT = 4000;
+// 5.77 (Grok 2026-12-03, still open 3): at 4 s the step timed out on every site screen Grok and we ran (4,006 ms), so the
+// screen never carried the score it asks for. It runs beside the other steps; 8 s lets it answer.
+export const _EXEC_COMPOSITE_MS_DEFAULT = 8000;
 export function _execStepCapMs(tool, env = process.env) {
   const cap = (name, dflt) => {
     const v = parseInt(String((env && env[name]) || ''), 10);
@@ -28746,6 +28749,14 @@ export function _planQuery(intent, context) {
       w.hits = [r.why + (topNow !== 'unknown' && topNow !== r.cls ? ', over ' + topNow : '')];
       if (r.largeLoad) { d.__largeLoad = true; if (!d.iso && (d.state || d.stateFromPlace) === 'TX') d.iso = 'ERCOT'; }
       if (r.cls === 'price_now') { const hub = _namedHub(text, d.iso || (d.isos && d.isos[0])); if (hub) d.__hub = hub; }
+    }
+  } catch (_e) { /* routing must never throw */ }
+  // 5.77 (Grok 2026-12-03 recheck): a question that is only market names ("Columbus OH or Dallas TX", "Dallas") matched no
+  // class and ran discover_tools alone. It asks about those markets: the outlook class reads each one's card.
+  try {
+    if (!scored.some((s) => s.score > 0) && _barePlacesAsk(text, d.__namedMarkets)) {
+      const w = scored.find((s) => s.cls.id === 'market_outlook');
+      if (w) { w.score = 3; w.hits = ['only market names: ' + d.__namedMarkets.join(', ')]; }
     }
   } catch (_e) { /* routing must never throw */ }
   scored.sort((a, b) => b.score - a.score);
@@ -36999,6 +37010,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           for (const args of variants) { doable.push({ s, args }); ran += 1; if (ran >= stepCap) break; }
         }
         if (doable.length) {
+          const _pipeState = {};   // state -> its one state-level pipeline read
           const results = await Promise.all(doable.map(({ s, args }) => {
             // Constraint propagation: inject the intent's ISO into
             // iso-accepting tools when the planner left it unbound.
@@ -37021,6 +37033,21 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                     out = o2; used = wa;
                     widened = { widened_from: String(args.city || args.query || ''), to: String(wa.query || wa.city || wa.state || ''),
                       reason: `no facility row on record for ${args.city || args.query} itself; the search was widened to ${wa.query || wa.state}` };
+                  }
+                }
+              } catch (_e) { out = out0; used = args; widened = null; }
+              // 5.77 (Grok 2026-12-03 item 2): a shortlisted place with no pipeline project on record reads its state once,
+              // and the answer says both (lib/cross-domain-answer.mjs placePipelineLine).
+              try {
+                const _pst = sc.intent_class === 'capacity_grid' && s.tool === 'get_pipeline' && args.market_slug && out0 && out0.ok
+                  && Array.isArray((out0.full || {}).data) && !out0.full.data.length ? (_dcpiMarketBySlug(args.market_slug) || {}).state : null;
+                if (_pst) {
+                  const wa = { state: _pst, limit: args.limit || 5, ...(args.expected_completion_before ? { expected_completion_before: args.expected_completion_before } : {}) };
+                  _pipeState[_pst] = _pipeState[_pst] || _execLoopbackCall(s.tool, wa, c, _execStepBudget(Date.now() - t0, DEADLINE_MS, _execStepCapMs(s.tool)));
+                  const o2 = await _pipeState[_pst];
+                  if (o2 && o2.ok) {
+                    out = o2; used = wa;
+                    widened = { widened_from: String(args.market_slug), to: _pst, reason: 'no pipeline project on record in the market; the state was read' };
                   }
                 }
               } catch (_e) { out = out0; used = args; widened = null; }
@@ -37553,7 +37580,13 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                 usMarketState: _planUsMarketState, stateScope: _planStateScope }) : null; } catch (_e) { _pl = null; }
               return _buildCrossDomainAnswer({ intent: sc.intent, intent_class: sc.intent_class, requested_mw: _sig && _sig.mw,
                 deadline_months: _sig && _sig.deadline ? _sig.deadline.months : null, place: _pl,
-                geography_scope: sc.geography_scope || null }, executed, fullByEntry); })();
+                geography_scope: sc.geography_scope || null }, executed, fullByEntry); })()
+          // 5.77 (Grok 2026-12-03): a comparison of named markets that no builder above answers says each one's verdict.
+          || (sc.intent_class === 'market_comparison' && _sig && Array.isArray(_sig.__namedMarkets)
+            ? buildIntentAnswer({ intent: sc.intent, intent_class: sc.intent_class, comparison_fallback: true,
+              keyless: !(c && c.api_key), named_markets: _sig.__namedMarkets }, executed, fullByEntry) : null)
+          // 5.77 (Grok 2026-12-03 item 4): a price ask about a place DC Hub holds no price for says so as its answer.
+          || _priceCoverageAnswer(sc.geography_scope);
       // 5.42 (Grok LAND L2): a land search leads with the areas find_sites named, or says none matched.
       const _landStep = (sc.recommended_sequence || []).find((x) => x && x.land_search);
       const _landLead = _landStep && !_isCleanPlatform() && _answerBlocksAllowed()
@@ -37571,10 +37604,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             : (_sig && _sig.__citySlug ? [_sig.__citySlug] : []) }), { after: _landLead && _landLead.headline }) : _intentAnswer2;
       // Grok head-to-head 2026-11-25 (L2): the local-restriction read a siting plan carries (lib/plan-permit-check.mjs)
       // says what is on file for the state, or that nothing is.
-      const _intentAnswer = (!_isCleanPlatform() && _answerBlocksAllowed()
+      const _intentAnswer = _withPlainHeadline((!_isCleanPlatform() && _answerBlocksAllowed()
           && (sc.recommended_sequence || []).some((x) => x && x.permit_check))
         ? _withPermitLine(_intentAnswer3, _permitCheckLine(executed, fullByEntry),
-          { after: _landLead && _landLead.headline, asked: _PERMIT_WORD_RE.test(String(sc.intent || '')) }) : _intentAnswer3;
+          { after: _landLead && _landLead.headline, asked: _PERMIT_WORD_RE.test(String(sc.intent || '')) }) : _intentAnswer3);
       // Item 3 (owner funnel brief 2026-11-11): a one-market siting question ("Is Phoenix a good place to
       // build?") leads with that market's DCPI verdict and its citation line: the FIRST key of the answer,
       // ahead of the plan bookkeeping and of any email ask (which rides a later content block).
@@ -37664,7 +37697,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                         // The used case leads with its reason; every other reason keeps the 5.43 shape (in parentheses), so
                         // /mcp/chatgpt (frozen in review) and the QA-marked note stay byte for byte.
                         : (() => { const why = _kffPreviewReason(c); return /^today\u2019s full plan answer/.test(why) ? `no key — ${why}; steps returned preview depth`
-                          : `no key — steps returned preview depth${why ? ` (${why})` : ''}`; })())) },
+                          // 5.77 (Grok 2026-12-03 item 3): the note named the caller's class and read as if another caller
+                          // got a full answer, against quota's "a preview on every non-paid seat". One rule, as quota says it.
+                          : c && c.profile && !/User-Agent/.test(why) ? `no key — steps returned preview depth${why ? ` (${why})` : ''}`
+                            : 'no key — steps returned preview depth'; })())) },
         ...(replay.plan_id ? { plan_id: replay.plan_id } : {}),
         replay,
         // #118011: an unbound plan says so FIRST, so the agent does not compose an
@@ -38129,6 +38165,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         market_slug: slug,
         market_name: (pricing && pricing.market_name) || (g2g && g2g.market_name) || slug,
         henry_hub_spot_usd_mmbtu:       pricing && pricing.henry_hub_spot_usd_mmbtu,
+        ...(pricing && pricing.henry_hub_period ? { henry_hub_period: pricing.henry_hub_period } : {}),
         hub_spot_usd_mmbtu:             pricing && pricing.hub_spot_usd_mmbtu,
         basis_diff_usd_mmbtu:           pricing && pricing.basis_diff_usd_mmbtu,
         pricing_hub_key:                pricing && pricing.pricing_hub_key,
