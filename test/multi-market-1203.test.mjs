@@ -54,7 +54,7 @@ describe('the lead', () => {
 
 it('a queue date says when it was collected and how old the oldest report is', () => {
   const p = (src, got) => ({ freshness_by_iso: { CAISO: { source_as_of: src, last_refreshed: got } } });
-  expect(queueDatePhrase(p('2026-07-16', '2026-12-03T04:00:00Z'), '2026-07-16')).toBe('queue data collected 2026-12-03, oldest report dated 2026-07-16');
+  expect(queueDatePhrase(p('2026-07-16', '2026-12-03T04:00:00Z'), '2026-07-16')).toBe('queue data collected 2026-12-02, oldest report dated 2026-07-16');   // 04:00Z is the evening before in Phoenix
   expect(queueDatePhrase(p('2026-12-03', '2026-12-03T04:00:00Z'), '2026-12-03')).toBe('queue data as of 2026-12-03');
 });
 
