@@ -444,6 +444,7 @@ export function _kffNoFigureBlock(result) {
   } catch (_e) { /* the answer stands as built */ }
 }
 function _kffNoFigureRefundOn() { return !/^(0|false|no|off)$/i.test(String(process.env.DCHUB_KFF_NO_FIGURE_REFUND || '').trim()); }
+import { isMeasurementClient as _isMeasurementClient, isScriptedClient as _isScriptedClient } from './lib/measurement-clients.mjs';
 import * as _SKW from './lib/session-key-at-wall.mjs';   // growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF)
 import { appendBeforeFooter as _appendBeforeFooter } from './lib/keyless-return-ask.mjs';
 import { COLO_PATTERNS as _COLO_PATTERNS, coloSignals as _coloSignals, coloPriceIntent as _coloPriceIntent,
@@ -5880,6 +5881,10 @@ function _floorKindFor(name, sc, c, ent = _wallEnt(c)) {
 export function _chatgptAskOn(c) {
   return _CA.checkoutAttribOn() && _platformFamily({ client: c && c.platform }) === 'chatgpt';
 }
+// Grok's walls carry no email ask ON PURPOSE (checked 2026-12-04: 79 of 83 Grok walls in 7 days read ask none, all
+// standing 'grok'). Grok opens a session per call, often from a new egress IP, so an ask on every wall would be the same
+// ask many times in one chat, and a key minted into a result is never presented again (G3, mintAutoTrial). Its one ask
+// is the person's link. Whether Grok gets a key on its first wall is the owner's decision.
 function _floorStanding(c, name) {
   if (!_wallOfferFloorOn()) return 'off';
   if (c.loopback_step) return 'plan_step';
@@ -15169,9 +15174,34 @@ function _leadKeyLineWall(c, ent, name) {
     return !/chatgpt|openai/i.test(String(c.platform || '')) && _keylessAskEligible(c);
   } catch (_) { return false; }
 }
-// Growth stall item 2: see lib/session-key-at-wall.mjs. Never awaits the mint; never throws.
-export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, env = process.env } = {}) {
+// One session_key_handed_over row per answer that really carried the session's key (both arms, and with the test off):
+// dchub-backend reads handed_over / keys_made from it. The backend stores the key's hash only.
+function _postKeyHandedOver(c, name, key, via, post) {
   try {
+    const tagged = _tagOwnTestTelemetry({ platform: c.platform || '' }, c);
+    const body = { event: 'session_key_handed_over', tool: String(name || ''), via, session_id: c.session_id || '', api_key: key,
+      platform: tagged.platform, user_agent: String(c.user_agent || '').slice(0, 300), is_qa: _isQaCaller(c) };
+    if (post) { post('/api/v1/mcp/funnel-event', body); return; }
+    if (INTERNAL_KEY) _mxPost('/api/v1/mcp/funnel-event', body);
+  } catch (_) { /* telemetry never touches a response */ }
+}
+// exp_search_wall_v3 (DCHUB_SEARCH_WALL_V3, default OFF): the arm of this session's first search / search_facilities
+// wall, or '' when it is not in the test. Keyless callers only; Grok (no mint), gateways, measurement and scripted
+// callers, QA and the reviewed profiles never enter. Records the exposure in BOTH arms.
+function _searchWallArm(c, name, env, post) {
+  if (!_MX.expOn(_MX.SEARCH_WALL_V3, env) || !_SKW.LEAD_WALL_TOOLS.has(String(name || '')) || c.api_key || c.email) return '';
+  if (!_mxAudience(c, name) || _pcIsGrok(c.platform) || _isScriptedClient(c.platform)) return '';
+  const identity = _MX.identityOf({ ...c, api_key: '' });
+  if (!identity) return '';
+  _MX.noteExposure(post || _mxPost, { test: _MX.SEARCH_WALL_V3, identity, tool: name, session_id: c.session_id || '', platform: c.platform || '' });
+  c._mxExposureCall = true;
+  return _MX.armFor(identity, _MX.SEARCH_WALL_V3);
+}
+// Growth stall item 2: see lib/session-key-at-wall.mjs. Never throws. It never awaits the mint, except in arm B of
+// exp_search_wall_v3: there it returns a promise that waits at most WALL_MINT_WAIT_MS for the key and then answers.
+export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, env = process.env, post = null, waitMs = _SKW.WALL_MINT_WAIT_MS } = {}) {
+  try {
+    if (c && _isMeasurementClient(c.platform)) return result;   // no key for a scanner that never presents one
     if (!_SKW.sessionKeyAtWallOn(env) || !c || c.loopback_step || _isCleanPlatform()) return result;
     if (c.profile === DIRECTORY_PROFILE || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE) return result;
     if (/chatgpt|openai/i.test(String(c.platform || '')) || isBotOrInternalCtx(c) || _isQaCaller(c)) return result;
@@ -15188,13 +15218,18 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
       // (a stateless call on the other replica carries no session key in ctx, and it is the same caller). Only a call
       // that presents a DIFFERENT key keeps the hand-over for later; it used to spend it silently, so the key reached
       // the caller 7 calls after the first wall instead of on the next one.
-      if (!c.api_key || c.api_key === m.skw_key) return _SKW.withKeyHandedOver(result, m.skw_key, _appendBeforeFooter);
+      if (!c.api_key || c.api_key === m.skw_key) {
+        _postKeyHandedOver(c, name, m.skw_key, 'next_answer', post);
+        return _SKW.withKeyHandedOver(result, m.skw_key, _appendBeforeFooter, m.skw_v3 ? _connectUrl(m.skw_key) : '');
+      }
       m.skw_announced = false;
       sessionMeta.set(sid, m);
       return result;
     }
     if (what !== 'mint') return result;
-    Promise.resolve().then(() => mint(name, { force: true })).then((r) => {
+    const arm = _searchWallArm(c, name, env, post);
+    if (arm === _MX.TREATMENT) { m.skw_v3 = true; sessionMeta.set(sid, m); }
+    const made = Promise.resolve().then(() => mint(name, { force: true })).then((r) => {
       try {
         const mm = sessionMeta.get(sid);
         if (mm && _SKW.settle(mm, r, _mintRefused(r))) {
@@ -15203,7 +15238,34 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
         } else if (mm) sessionMeta.set(sid, mm);
       } catch (_) { /* the next wall may try again (MAX_TRIES) */ }
     }, () => { try { const mm = sessionMeta.get(sid); if (mm) { mm.skw_minting = false; sessionMeta.set(sid, mm); } } catch (_) {} });
-    return result;
+    if (arm !== _MX.TREATMENT) return result;
+    let timer = null;
+    return Promise.race([made, new Promise((r) => { timer = setTimeout(r, waitMs); })]).then(() => {
+      clearTimeout(timer);
+      const mm = sessionMeta.get(sid);
+      // Too slow, refused, or another answer of this session already carried it: the wall as it is today.
+      if (!mm || !mm.skw_key || mm.skw_announced) return result;
+      mm.skw_announced = true;
+      sessionMeta.set(sid, mm);
+      _postKeyHandedOver(c, name, mm.skw_key, 'wall', post);
+      return _SKW.withKeyHandedOver(result, mm.skw_key, _appendBeforeFooter, _connectUrl(mm.skw_key));
+    }).catch(() => result);
+  } catch (_) { return result; }
+}
+// The resume line (lib/session-key-at-wall.mjs RESUME_LINE; DCHUB_SESSION_KEY_RESUME, default OFF). Only for a caller
+// whose OWN session-made key is on this call; a keyless caller that merely looks like one is never told it has a key.
+export function _sessionKeyResumeStep(result, name, c = getCtx(), env = process.env) {
+  try {
+    if (!_SKW.resumeOn(env) || !c || !/^dch_trial_/.test(String(c.api_key || '')) || !result || result.isError || !Array.isArray(result.content)) return result;
+    if (_newWallStepSkip(c, name) || _isQaCaller(c) || isBotOrInternalCtx(c) || _isFailureEnvelope(result)) return result;
+    const sid = usableSessionId(c.session_id);
+    const sc = result.structuredContent;
+    if (!sid || (sc && sc.session_key)) return result;   // the answer that hands the key over says it itself
+    const m = sessionMeta.get(sid) || {};
+    const own = c.api_key === m.skw_key;
+    const due = own ? (m.skw_announced === true && _gatedAnswer(result, name, c))
+      : (_keyPresentedOnRequest(c) && !_askOnceSeen(sid, 'key_resume', 'first'));
+    return due ? _appendBeforeFooter(result, _SKW.RESUME_LINE) : result;
   } catch (_) { return result; }
 }
 // The first search / search_facilities wall of a keyless session opens with ONE key line (growth stall item 3, owner
@@ -15213,7 +15275,7 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
 // session; no session, no line. Off with DCHUB_SESSION_KEY_AT_WALL. analyze_site keeps its own email unlock. Kill switch DCHUB_WALL_LEAD_KEY_TOOLS=0.
 export function _sessionKeyLeadStep(result, name, c = getCtx()) {
   try {
-    if (!_SKW.sessionKeyAtWallOn() || !_SKW.LEAD_WALL_TOOLS.has(String(name || '')) || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
+    if (!_SKW.sessionKeyAtWallOn() || !_SKW.LEAD_WALL_TOOLS.has(String(name || '')) || _isMeasurementClient(c && c.platform) || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
     const sid = usableSessionId(c.session_id);
     if (!sid) return result;
     const m = sessionMeta.get(sid) || {};   // {} on the replica that did not open the session: the line, no key claim
@@ -29796,7 +29858,8 @@ function _sourceLineCb(name, fn) {
       _final = _wallToKeyStep(_final, name, c);
       // Growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF): one key per MCP session, minted in the background at
       // its first wall, bound to the session, handed over once on the next answer (lib/session-key-at-wall.mjs).
-      _final = _sessionKeyAtWallStep(_final, name, c);
+      // Arm B of DCHUB_SEARCH_WALL_V3 (default OFF) waits up to 800 ms for the key so it rides this wall.
+      _final = await _sessionKeyAtWallStep(_final, name, c);
       // Checkout-attribution spec 2026-11-22 section 1 (DCHUB_CHECKOUT_ATTRIB_V1, default OFF): every relay, /licence
       // and /go/* link in the answer carries the signed attribution ref. LAST, so it sees every link the agent gets.
       _final = _arefLinksStep(_final, name, c);
@@ -29816,6 +29879,8 @@ function _sourceLineCb(name, fn) {
       _final = await _firstFullHumanStep(_final, name, args, c);
       // Same recheck, item 3: the first search / search_facilities wall of a keyless session opens with the key line.
       _final = _sessionKeyLeadStep(_final, name, c);
+      // DCHUB_SESSION_KEY_RESUME (default OFF): "same key, still yours" for a caller on its own session-made key.
+      _final = _sessionKeyResumeStep(_final, name, c);
       // Return-reason item 1 (2026-11-30, DCHUB_SAVE_MARKET_NUDGE, default OFF): one "track this market" line on a full
       // market / site answer; keyed once per (session, market), keyless once per session (lib/save-market-nudge.mjs).
       _final = await _saveMarketNudgeStep(_final, name, args, c);
@@ -30005,7 +30070,7 @@ export function _emailAskAbStep(result, name, args, c = getCtx(), { post = _mxPo
 // the one a cap wall exposed; the backend keeps the row only after that identity's exposure in the last 24 h.
 export function _emailAskAbCaptured(c, name, { post = _mxPost } = {}) {
   try {
-    if ((!_EAB.emailAskAbOn() && !_MX.expOn(_MX.GENERIC_LIGHT_LIST)) || !c || c.loopback_step || _isQaCaller(c) || isBotOrInternalCtx(c)) return [];
+    if ((!_EAB.emailAskAbOn() && !_MX.expOn(_MX.GENERIC_LIGHT_LIST) && !_MX.expOn(_MX.SEARCH_WALL_V3)) || !c || c.loopback_step || _isQaCaller(c) || isBotOrInternalCtx(c)) return [];
     const ids = [_MX.identityOf({ ...c, api_key: '' }), _MX.identityOf(c)];
     return _MX.noteEmailCaptured(post, { identities: ids, tool: name, session_id: c.session_id || '' });
   } catch (_) { return []; }

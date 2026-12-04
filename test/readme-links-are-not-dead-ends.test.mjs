@@ -12,6 +12,14 @@ const LINKS = [...README.matchAll(/(?<!\!)\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)]
   .filter((u) => !/\.(svg|png|gif)(\?|$)/.test(u));   // a badge image inside a link is an <img>, not a destination
 
 describe('README links', () => {
+  // 2026-12-04: a click from the README is counted (?via=directory&src=readme). Never on the endpoint: a tag there would
+  // end up in someone's connector config.
+  it('tags the links to pages and never the MCP endpoint', () => {
+    expect(LINKS.filter((u) => u.includes('src=readme')).length).toBeGreaterThan(8);
+    expect(README).not.toMatch(/dchub\.cloud\/mcp[^\s`"')]*via=/);
+    expect(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).homepage)
+      .toBe('https://dchub.cloud/connect?via=directory&src=npm');
+  });
   it('the scan reaches the links (non-vacuity)', () => {
     expect(LINKS.length).toBeGreaterThan(15);
   });
@@ -20,7 +28,7 @@ describe('README links', () => {
     expect(bad).toEqual([]);
   });
   it('"add the MCP server" goes to /connect and the key is optional, never a free-key offer', () => {
-    expect(README).toContain('[add the MCP server](https://dchub.cloud/connect)');
+    expect(README).toContain('[add the MCP server](https://dchub.cloud/connect?via=directory&src=readme)');
     // owner listing rule 2026-11-14: the key is optional, not a "free key" offer
     expect(README).toContain('`DCHUB_API_KEY` is optional');
     expect(README).not.toMatch(/#free-key/);
