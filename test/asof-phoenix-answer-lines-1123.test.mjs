@@ -49,7 +49,7 @@ describe('the DCPI evidence line', () => {
       // GDL 2026-11-30 item 4: the backend's all-caps 'ASHBURN' is said 'Ashburn'.
       expect(f.text).toBe(`${name === 'ASHBURN' ? 'Ashburn' : name} DCPI verdict: ${verdict} (${score}) (DCPI, as of 2026-11-23).`);
       clean(f.text);
-      expect(f.as_of).toBe('2026-11-24');   // the machine field is unchanged
+      expect(f.as_of).toBe('2026-11-23');   // 5.78: the machine field is the day the line says
     });
   }
 });
@@ -60,7 +60,7 @@ describe('the paired-sides DCPI line', () => {
     const ps = pairLines([{ step: 1, tool: 'get_market_dcpi_rank', args: { market_slug: 'phoenix' }, status: 'executed', result: p }], (e) => e.result);
     expect(ps.data_center.line).toContain('verdict CAUTION, composite score 43.5 (as of 2026-11-23)');
     clean(ps.data_center.line);
-    expect(ps.data_center.as_of).toBe('2026-11-24');   // the machine field is unchanged
+    expect(ps.data_center.as_of).toBe('2026-11-23');   // 5.78: the machine field is the day the line says
   });
 });
 
@@ -70,7 +70,7 @@ describe('the pipeline line', () => {
     const [f] = factsFromStep('get_pipeline', p, { state: 'AZ' });
     expect(f.text).toContain('(DC Hub pipeline, as of 2026-11-23)');
     clean(f.text);
-    expect(f.as_of).toBe('2026-11-24');   // the machine field is unchanged
+    expect(f.as_of).toBe('2026-11-23');   // 5.78: the machine field is the day the line says
   });
   it('a data as_of of 2026-11-23 stays 2026-11-23', () => {
     const [f] = factsFromStep('get_pipeline', { as_of: '2026-11-23', total: 1, projects: [{ project: 'A', capacity: 300 }] }, { state: 'AZ' });
@@ -85,7 +85,7 @@ describe('the cross-domain DCPI line from market intel', () => {
       p: { market: { name: 'Ashburn' }, as_of: '2026-11-23', stats: { facility_count: 587 }, siting: { dcpi: { verdict: 'AVOID', as_of: '2026-11-24T00:34:29Z' } } } });
     expect(f.text).toBe('Ashburn Data Center Power Index (DCPI) verdict: AVOID (as of 2026-11-23).');
     expect(f.short).toBe('DCPI AVOID (as of 2026-11-23)');
-    expect(f.as_of).toBe('2026-11-24');
+    expect(f.as_of).toBe('2026-11-23');   // 5.78: the machine field is the day the line says
   });
 });
 
@@ -118,7 +118,7 @@ describe('the capacity_grid "DCPI verdicts read" line', () => {
       clean(r);
     }
     const row = ia.facts.find((f) => f.tool === 'site_selection_canvas');
-    expect(row.collected_at).toBe('2026-11-24');   // the machine field is unchanged
+    expect(row.collected_at).toBe('2026-11-23');   // 5.78: the machine field is the day the line says
   });
   it('no answer line (headline, evidence, facts) says the UTC day or a time', () => {
     clean(ia.headline);

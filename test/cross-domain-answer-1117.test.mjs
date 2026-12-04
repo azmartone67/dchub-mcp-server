@@ -107,7 +107,7 @@ describe('the answer for (a), keyless', () => {
   });
   it('gives each grid\'s queue depth with its date, and says headroom is withheld (never estimated)', () => {
     expect(ia.headline).toContain('ERCOT queue 461.4 GW (as of 2026-10-31)');
-    expect(ia.headline).toContain('MISO queue 290.2 GW (collected 2026-11-17)');
+    expect(ia.headline).toContain('MISO queue 290.2 GW (collected 2026-11-16)');
     expect(ia.headline).toContain('Headroom figures withheld at this access level.');
     // 5.77: each grid's queue and headroom is one sentence, after the places, never repeated per place.
     for (const i of ['ERCOT', 'MISO']) {
@@ -177,7 +177,7 @@ describe('the answer for (b), keyless', () => {
   it('names both sides with figures and dates, and says what DC Hub prices are', () => {
     // The DCPI date is said as the America/Phoenix day (lib/cite-day.mjs): siting.dcpi.as_of 00:34Z on 11-18 is 11-17.
     expect(ia.headline).toBe('Northern Virginia (PJM). Data centers: 587 facilities, 11,313 MW tracked (as of 2026-11-03); DCPI AVOID (as of 2026-11-17).'
-      + ' Power: PJM queue 373.5 GW (collected 2026-11-17); PJM headroom withheld;'
+      + ' Power: PJM queue 373.5 GW (collected 2026-11-16); PJM headroom withheld;'
       + ' VA retail rate 10.63 cents/kWh (EIA 2026 average, as of 2026-08-31; not wholesale/LMP).');
     expect(ia.headline.length).toBeLessThanOrEqual(HEADLINE_MAX);
     expect(ia.not_established).toContain(WHOLESALE_SCOPE_NOTE);

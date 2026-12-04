@@ -85,7 +85,7 @@ describe('a fresh fallback demand is dated by its own hour', () => {
     const fs = factsFromStep('get_grid_data', fallback(), { iso: 'ERCOT' });
     expect(fs[0].text).toContain('demand 52,281 MW');
     expect(fs[0].text).toContain('as of 2026-11-26');
-    expect(fs[0].as_of).toBe('2026-11-27');
+    expect(fs[0].as_of).toBe('2026-11-26');   // 5.78: the machine field is the day the line says
     for (const f of fs) expect(f.text).not.toContain('2026-11-11');
   });
   it('the xd headroom clause names the ISO feed and the reading day', () => {

@@ -132,7 +132,7 @@ describe('item 7: time to power on a no-RTO place', () => {
   it('a served DCPI figure is given with its source field and date, and no withheld line', () => {
     const rows = phxRows({ verdict: 'CAUTION', market_name: 'Phoenix', composite_score: 43.5, time_to_power_months: 30, computed_at: '2026-11-18T00:30:00Z' });
     const a = buildCrossDomainAnswer({ intent: Q_PHX, intent_class: 'dc_power_place', requested_mw: 100, place: PLACE }, rows, asMap(rows));
-    expect(a.facts.some((f) => /^Phoenix time to power: 30 months \(DC Hub DCPI, get_market_dcpi_rank\.time_to_power_months, as of 2026-11-18\)/.test(f.text))).toBe(true);
+    expect(a.facts.some((f) => /^Phoenix time to power: 30 months \(DC Hub DCPI, get_market_dcpi_rank\.time_to_power_months, as of 2026-11-17\)/.test(f.text))).toBe(true);
     expect(a.not_established.join(' ')).not.toMatch(/time to power/i);
   });
   it('no time asked: no time-to-power line is added', () => {

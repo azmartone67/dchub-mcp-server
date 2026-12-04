@@ -47,7 +47,7 @@ describe('an ISO report date counts toward as_of', () => {
     const viaFigure = { ...ERCOT, source_as_of: '2026-11-18', source_as_of_basis: 'live_feed_fetch_date' };
     expect(queueFact({ tool: 'get_interconnection_queue', step: 2, args: { iso: 'ERCOT' }, p: viaFigure }).as_of).toBe('2026-10-31');
     expect(queueFact({ tool: 'get_interconnection_queue', step: 2, args: { iso: 'MISO' }, p: MISO }).text)
-      .toContain('(collected 2026-11-18;');
+      .toContain('(collected 2026-11-17;');
   });
 
   it('a power-availability plan\'s rationale names no listings step; a capacity plan\'s still does', () => {
