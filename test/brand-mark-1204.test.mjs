@@ -3,10 +3,10 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { renderConnectPage, WORDMARK_SVG } from '../lib/mcp-connect-page.mjs';
-import { renderPartnerPage } from '../lib/partner-intake-page.mjs';
-import { renderDirectoriesPage, loadDirectories } from '../lib/directories-page.mjs';
-import { renderBuildersPage } from '../lib/builders-page.mjs';
+import { renderConnectPage, WORDMARK_SVG, CONNECT_CSP } from '../lib/mcp-connect-page.mjs';
+import { renderPartnerPage, PARTNER_CSP } from '../lib/partner-intake-page.mjs';
+import { renderDirectoriesPage, loadDirectories, DIRECTORIES_CSP } from '../lib/directories-page.mjs';
+import { renderBuildersPage, BUILDERS_CSP } from '../lib/builders-page.mjs';
 
 const pages = {
   connect: renderConnectPage({}),
@@ -46,6 +46,10 @@ describe('brand look on server-rendered pages', () => {
     expect(html).toContain("'Outfit',system-ui,sans-serif");
     expect(html).not.toMatch(/Instrument|['"]Inter['"]|#6366f1|#a855f7|#1a1a2e/i);
   });
+  it.each([['connect', CONNECT_CSP()], ['partner', PARTNER_CSP()], ['directories', DIRECTORIES_CSP], ['builders', BUILDERS_CSP]])(
+    '%s may load the font from dchub.cloud/cf-fonts, where Cloudflare moves it', (_n, csp) => {
+      expect(csp.match(/font-src ([^;]*)/)[1].split(' ')).toContain("'self'");
+    });
   it('the sign-in page, which has no shared nav, carries the wordmark', () => {
     expect(pages.connect).toContain(WORDMARK_SVG);
     expect(WORDMARK_SVG).toContain('viewBox="0 0 345 75"');
