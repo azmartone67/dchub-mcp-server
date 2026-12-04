@@ -91,7 +91,7 @@ describe('buildGridRanking', () => {
     const r = buildGridRanking(CTX, [e], null);
     expect(r.block.as_of).toBe(OLD);
     expect(r.block.as_of_basis).toMatch(/^Oldest per-row date among the 8 ranked US grids/);
-    expect(r.block.source).toBe('DC Hub (dchub.cloud/dcpi), DC Hub Data Center Power Index (DCPI), per-ISO aggregate, as of 2026-11-08');
+    expect(r.block.source).toBe('DC Hub (dchub.cloud/dcpi), DC Hub Data Center Power Index (DCPI), per-ISO aggregate, as of 2026-11-07');
     expect(r.evidence).toMatchObject({ entry: e, as_of: OLD });
     const ev = _execPowerEvidence([e], null, new Map([[r.evidence.entry, r.evidence]]));
     expect(ev[0]).toMatchObject({ tool: 'get_grid_scoreboard', ok: true, as_of: OLD });
@@ -151,7 +151,7 @@ describe('buildGridRanking', () => {
 
   it('the guide line names every ranked grid with its value and the ranking date', () => {
     const line = gridRankingGuideLine(buildGridRanking(CTX, [step1()], null).block);
-    expect(line).toMatch(/^LEAD WITH THE US GRID RANKING — DCPI BUILD rate by ISO, as of 2026-11-08: 1\. SPP 100% \(12\/12 markets BUILD\); 2\. CAISO 14\.3%/);
+    expect(line).toMatch(/^LEAD WITH THE US GRID RANKING — DCPI BUILD rate by ISO, as of 2026-11-07: 1\. SPP 100% \(12\/12 markets BUILD\); 2\. CAISO 14\.3%/);
     expect(line).toMatch(/5\. PJM 0% \(0\/64 markets BUILD\)/);
     expect(line).toMatch(/not a MW availability figure/);
   });

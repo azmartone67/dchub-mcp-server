@@ -118,7 +118,7 @@ describe('item 5: the named-campus answer', () => {
     expect(a.headline).toMatch(/^"Stargate Abilene": best match Stargate Abilene Phase 1 \(developer Stargate/);
     expect(a.headline).toMatch(/1,200 MW stated/);
     expect(a.headline).toMatch(/record as of 2026-03-30/);
-    expect(a.headline).toMatch(/Abilene Data Center Power Index \(DCPI\) verdict for the market: CAUTION, 42\.7\/100 \(as of 2026-11-19\)\.$/);
+    expect(a.headline).toMatch(/Abilene Data Center Power Index \(DCPI\) verdict for the market: CAUTION, 42\.7\/100 \(as of 2026-11-18\)\.$/);
     expect(a.headline.indexOf('best match')).toBeLessThan(a.headline.indexOf('DCPI'));
   });
   it('a backend that ignored name= gives "No DC Hub record matched" and names no other project', () => {

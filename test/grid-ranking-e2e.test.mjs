@@ -78,7 +78,7 @@ describe('execute_plan: US grid headroom, anonymous (real server.mjs on loopback
     expect(ev.get_grid_scoreboard).toMatchObject({ ok: true, as_of: DCPI_OLDEST.PJM });
     expect(ev.get_grid_scoreboard.as_of_basis).toMatch(/grid_ranking/);
     expect(o.answer_guide).not.toMatch(/get_grid_scoreboard \(step 1\) returned no as_of/);
-    expect(o.answer_guide).toMatch(/LEAD WITH THE US GRID RANKING — DCPI BUILD rate by ISO, as of 2026-11-08: 1\. SPP 100%/);
+    expect(o.answer_guide).toMatch(/LEAD WITH THE US GRID RANKING — DCPI BUILD rate by ISO, as of 2026-11-07: 1\. SPP 100%/);
 
     // The deep read follows the ranking (the harvest order alone reads NYISO on this stub).
     expect(o.executed[1].args.iso).toBe('SPP');

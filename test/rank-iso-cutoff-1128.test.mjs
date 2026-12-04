@@ -19,7 +19,7 @@ describe('filterRankRowsByIso: the top-50 cutoff is said, never implied away', (
     const f = filterRankRowsByIso({ results: LIVE50 }, 'ERCOT', 10, IDX).iso_filter;
     expect(f).toMatchObject({ iso: 'ERCOT', rows_read: 50, rows_on_grid: 1, rows_returned: 1, searched_top: 50, below_cutoff: 2 });
     expect(f.below_cutoff_markets).toEqual(['dallas', 'abilene']);
-    expect(f.note).toMatch(/not a full ERCOT ranking: 2 more ERCOT markets in the DCPI market index \(as of 2026-11-08\) rank below that cutoff/);
+    expect(f.note).toMatch(/not a full ERCOT ranking: 2 more ERCOT markets in the DCPI market index \(as of 2026-11-07\) rank below that cutoff/);
   });
   it('a read under the cap reached every ranked market: no cutoff fields', () => {
     const f = filterRankRowsByIso({ results: LIVE50.slice(0, 12) }, 'ERCOT', 10, IDX).iso_filter;

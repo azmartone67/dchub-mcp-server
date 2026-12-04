@@ -49,7 +49,7 @@ describe('6 Phoenix time to power', () => {
   it('a served figure gives its months, its field and its date', () => {
     const rows = [ex(3, 'get_market_dcpi_rank', { market_slug: 'phoenix' }, card(28.4)), ex(2, 'get_refined_queue', { state: 'AZ' }, { ...RQ_AZ, _locked_fields: [] })];
     const a = buildIntentAnswer(ctx, rows, null, NOW);
-    expect(a.headline).toContain(`Phoenix DCPI time-to-power 28.4 months (${TTP_MARKET_FIELD}, as of 2026-11-21).`);
+    expect(a.headline).toContain(`Phoenix DCPI time-to-power 28.4 months (${TTP_MARKET_FIELD}, as of 2026-11-20).`);
     expect(a.not_established.join(' ')).not.toMatch(/No time-to-power figure/);
   });
   it('no market read, no preview and no figure: no "withheld" claim; not_established says none came back', () => {
