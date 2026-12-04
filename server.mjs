@@ -102,7 +102,7 @@ import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_T
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
 import { firstPlanArm as _firstPlanArm, withKffArm as _withKffArm, KFF_ARM_EMAIL } from './lib/first-plan-depth-test.mjs';
 import { withPlainHeadline as _withPlainHeadline } from './lib/headline-words.mjs';
-import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk } from './lib/multi-market.mjs';
+import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk, marketState as _marketState } from './lib/multi-market.mjs';
 import { matchDcpiMarket as _matchDcpiMarket, dcpiMarketBySlug as _dcpiMarketBySlug, namesDcpiMarket as _namesDcpiMarket, DCPI_MARKETS as _DCPI_MARKETS, DCPI_MARKETS_AS_OF as _DCPI_MARKETS_AS_OF } from './lib/dcpi-market-match.mjs';
 import { planQualityOn as _epqOn, fastestPowerRankingAsk as _epqFastestAsk, multiFactorRankingAsk as _epqMultiFactorAsk,
   namedFactors as _epqFactors, powerAvailabilityAsk as _epqPowerAvailAsk, rankIsoArg as _epqRankIso,
@@ -37040,7 +37040,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
               // and the answer says both (lib/cross-domain-answer.mjs placePipelineLine).
               try {
                 const _pst = sc.intent_class === 'capacity_grid' && s.tool === 'get_pipeline' && args.market_slug && out0 && out0.ok
-                  && Array.isArray((out0.full || {}).data) && !out0.full.data.length ? (_dcpiMarketBySlug(args.market_slug) || {}).state : null;
+                  && Array.isArray((out0.full || {}).data) && !out0.full.data.length ? _marketState(args.market_slug) : null;
                 if (_pst) {
                   const wa = { state: _pst, limit: args.limit || 5, ...(args.expected_completion_before ? { expected_completion_before: args.expected_completion_before } : {}) };
                   _pipeState[_pst] = _pipeState[_pst] || _execLoopbackCall(s.tool, wa, c, _execStepBudget(Date.now() - t0, DEADLINE_MS, _execStepCapMs(s.tool)));
@@ -37465,7 +37465,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // 5.25: what a step did not apply, with its own reason (_execDroppedFilters); named after UNDATED.
       const _dropped = _execDroppedFilters(executed, fullByEntry, _sig && _sig.__outlook ? _sig.__outlook : null);
       // Grok -> Brain 2026-11-25: a price question ("where is power cheapest") with no price step says so.
-      const _priceGap = _priceNotUsed(sc.intent, executed);
+      // 5.77: not beside "outside DC Hub's coverage", which already says why there is no price.
+      const _priceGap = _priceCoverageAnswer(sc.geography_scope) ? null : _priceNotUsed(sc.intent, executed);
       if (_priceGap) _dropped.push(_priceGap);
       const _droppedLine = _execDroppedSentence(_dropped);
       // 2026-11-16 (findings item 4): a gap answer points at report_finding; a clean one carries nothing.

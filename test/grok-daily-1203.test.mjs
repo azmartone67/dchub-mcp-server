@@ -8,7 +8,7 @@ import { priceCoverageAnswer } from '../lib/plan-lead-text.mjs';
 import { buildPermittingAnswer } from '../lib/permitting-answer.mjs';
 import { buildPlanFactHeader } from '../lib/plan-fact-header.mjs';
 import { plainHeadline } from '../lib/headline-words.mjs';
-import { barePlacesAsk } from '../lib/multi-market.mjs';
+import { barePlacesAsk, marketState } from '../lib/multi-market.mjs';
 import { _planQuery, _gasEconomicsFigureLabels } from '../server.mjs';
 
 const ex = (step, tool, args, result, extra = {}) => ({ step, tool, args, status: 'executed', result, ...extra });
@@ -118,4 +118,8 @@ it('the header date is the answer date, with the oldest input beside it', () => 
     provenance: { as_of: '2025-07-22', as_of_kind: 'source_as_of' }, executed: [] });
   expect(h).toContain('AS_OF: 2026-11-12 | AS_OF_BASIS: the figures in the answer');
   expect(h).toContain('OLDEST_INPUT_AS_OF: 2025-07-22');
+});
+
+it('a market slug gives the state its pipeline read falls back to', () => {
+  expect(['midland-tx', 'upper-michigan', 'williston-nd', 'nowhere-zz'].map(marketState)).toEqual(['TX', 'MI', 'ND', null]);
 });

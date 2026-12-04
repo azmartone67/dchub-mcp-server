@@ -103,7 +103,7 @@ describe('10a: the lead is the on-net / near-net read at the place the caller ga
   it('fb-c: a lat/lon ask leads near-net + km + source; the PeeringDB count moves to evidence', () => {
     const a = buildIntentAnswer({ intent: 'Is there fiber near 39.0438, -77.4874?', intent_class: 'fiber', point_given: true },
       steps(39.0438, -77.4874, { near_net_bucket: 'near-net', nearest_carrier_km: 0.48 }), null);
-    expect(a.headline).toMatch(/^Fiber at 39\.0438, -77\.4874: near-net, nearest carrier 0\.48 km \(PeeringDB carrier presence \+ FCC fiber coverage/);
+    expect(a.headline).toMatch(/^Fiber at 39\.0438, -77\.4874: near-net, nearest carrier 0\.48 km, carrier not named in this read \(PeeringDB carrier presence \+ FCC fiber coverage/);
     expect(a.headline).not.toMatch(/facilities/);
     expect(a.evidence.some((e) => /^PeeringDB within about 56 km .*50 facilities/.test(e))).toBe(true);
   });
