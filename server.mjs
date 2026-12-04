@@ -102,6 +102,7 @@ import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_T
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
 import { firstPlanArm as _firstPlanArm, withKffArm as _withKffArm, KFF_ARM_EMAIL } from './lib/first-plan-depth-test.mjs';
 import { withPlainHeadline as _withPlainHeadline } from './lib/headline-words.mjs';
+import { pipelineMetro as _pipelineMetro } from './lib/pipeline-metro.mjs';
 import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk, pipelineFallbackState as _pipelineFallbackState, planNamedPipelines as _planNamedPipelines, usMarketStates as _usMarketStates, MAX_MARKETS as _MAX_MARKETS, marketName as _marketName } from './lib/multi-market.mjs';
 import { matchDcpiMarket as _matchDcpiMarket, dcpiMarketBySlug as _dcpiMarketBySlug, namesDcpiMarket as _namesDcpiMarket, DCPI_MARKETS as _DCPI_MARKETS, DCPI_MARKETS_AS_OF as _DCPI_MARKETS_AS_OF } from './lib/dcpi-market-match.mjs';
 import { planQualityOn as _epqOn, fastestPowerRankingAsk as _epqFastestAsk, multiFactorRankingAsk as _epqMultiFactorAsk,
@@ -23230,6 +23231,7 @@ export function _facilityRowCount(r) {
 
 export function _planPipelinePlace(d, sm, st) {
   try {
+    if (d && d.__pipelineMetro) return { market: d.__pipelineMetro.slug };
     const o = d && d.__outlook;
     if (!sm && o && !o.unresolved && typeof o.intel === 'string' && /^[a-z0-9-]{2,60}$/.test(o.intel)) return { market: o.intel };
     if (st) return { state: st };
@@ -23863,7 +23865,7 @@ export const _PLAN_CLASSES = [
       // 5.82 (Grok 2026-12-04): a list ask that names one tracked US market is held to it, as dc_capacity is. "List data
       // center pipeline projects in Midland Texas" read all of Texas and led with Dallas campuses.
       const pm = _planPipelinePlace(d, _planSubmarket(d), st);
-      const mk = pm.market && _usMarketStates(pm.market).length ? pm.market : null;
+      const mk = pm.market && (d.__pipelineMetro || _usMarketStates(pm.market).length) ? pm.market : null;
       const floor = ask.min_mw != null ? ask.min_mw : null;
       return [{ step: 1, tool: 'get_pipeline', depends_on: [], estimated_calls: 1, project_list: true,
         why: 'The named projects the question asks for'
@@ -23923,8 +23925,9 @@ export const _PLAN_CLASSES = [
         + 'Grid and power reads describe generation, not data-center space, so the plan runs one only as backup context.';
     },
     sequence: (d) => {
-      const sm = _planSubmarket(d);
-      const st = _planStateScope(d);
+      const metro = d.__pipelineMetro || null;   // a market named for several cities (lib/pipeline-metro.mjs) is not one town
+      const sm = metro ? null : _planSubmarket(d);
+      const st = _planStateScope(d) || (metro && metro.state);
       const us = !!(st || sm || d.isoFromPlace || d.iso);
       const construction = !!d.__constructionAsk;
       const pm = _planPipelinePlace(d, sm, st);
@@ -23944,7 +23947,7 @@ export const _PLAN_CLASSES = [
       // of those that report capacity, dated. The market the question named, else the state's tracked markets (at most
       // two, each named, never summed as the state); a town keeps the facility search it can be cut to, a place with no
       // tracked market keeps the search too, and a pipeline-only ask keeps its plan.
-      const intelMarkets = (sm || !d.__capOperational) ? [] : (pm.market ? [pm.market] : (st ? _marketsForState(st) : []));
+      const intelMarkets = (sm || !d.__capOperational) ? [] : (metro && metro.intel ? [metro.intel] : !metro && pm.market ? [pm.market] : (st ? _marketsForState(st) : []));
       if (intelMarkets.length) {
         for (const mk of intelMarkets.slice(0, 2)) {
           steps.push({ step: steps.length + 1, tool: 'get_market_intel', depends_on: [], estimated_calls: 1, operational_side: true,
@@ -24797,6 +24800,10 @@ export const _PLAN_CLASSES = [
       // construction pipeline, held to the place: get_pipeline with the status, not the registry of built facilities.
       const ps = d.__pipelineStatus;
       if (ps && !d.__facName) {
+        const pmetro = d.__pipelineMetro;
+        if (pmetro) return [{ step: 1, tool: 'get_pipeline', depends_on: [], estimated_calls: 1, pipeline_status: ps,
+          why: `The status the question asks for (${ps === 'any' ? 'every pipeline stage' : ps}), held to ${pmetro.name}: each project with its company, MW where served and expected completion.`,
+          args_hint: { ...(ps !== 'any' ? { status: ps } : {}), market: pmetro.slug } }];
         const st = d.state || d.stateFromPlace || (d.__facMetro && d.__facMetro.state) || null;
         const o = d.__outlook && !d.__outlook.unresolved && typeof d.__outlook.intel === 'string' && /^[a-z0-9-]{2,60}$/.test(d.__outlook.intel) ? d.__outlook.intel : null;
         return [{ step: 1, tool: 'get_pipeline', depends_on: [], estimated_calls: 1, pipeline_status: ps,
@@ -26194,6 +26201,7 @@ export function _planSignals(intent, context) {
   })();
   // 5.17: the one market a market_outlook plan reads (or why it cannot).
   const __outlook = _planOutlookMarket(text, { market, __citySlug, isoFromPlace });
+  const __pipelineMetro = market ? null : _pipelineMetro(text);   // 5.86: "Silicon Valley", "Dallas-Fort Worth"
   // 5.26: every grid the text names (isoFromText keeps the first, for argument binding), and the
   // deadline the text gives, in months and as a YYYY-MM month (_planDeadline).
   const isos = _planNamedIsos(text);
@@ -26260,7 +26268,7 @@ export function _planSignals(intent, context) {
   const __powerAvail = __epq && _epqPowerAvailAsk(text);
   const __factors = __multiFactor ? _epqFactors(text) : [];
   return { __fastestPower, __multiFactor, __powerAvail, __factors, iso, isoFromText, isoFromPlace, mw, coords, state, stateFromPlace, candidateId, market, since, ai, comparePair, hc, __citySlug,
-    __outlook, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __policyAsk, __policyText: __policyAsk ? text : null, __queueFuelAsk, __queueNoSiteRead: /\blarge[-\s]load\b/i.test(text) && !coords, __capacityMixAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __opName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
+    __outlook, __pipelineMetro, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __policyAsk, __policyText: __policyAsk ? text : null, __queueFuelAsk, __queueNoSiteRead: /\blarge[-\s]load\b/i.test(text) && !coords, __capacityMixAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __opName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
 }
 // The colocation scope disclosure above: { widened_from, to } or null; `generic` is the text-based widening the plan
 // would carry without a colocation read. Pure; never throws.
@@ -29005,7 +29013,7 @@ export function _planQuery(intent, context) {
       _planNamedMarketSteps(seq, named, { iso: d.iso });
     }
     // 5.78 (Grok 2026-12-03 8:20 PM): a project question that names two or more tracked markets reads each one's pipeline.
-    if (['dc_capacity', 'project_list', 'facility_search'].includes(top.cls.id) && !d.__facName && !d.__stateCompare) {
+    if (['dc_capacity', 'project_list', 'facility_search'].includes(top.cls.id) && !d.__facName && !d.__stateCompare && !d.__pipelineMetro) {
       const un = d.__outlook && d.__outlook.unresolved && Array.isArray(d.__outlook.unresolved.markets) ? d.__outlook.unresolved.markets : [];
       const unmatched = un.filter((m) => m && !m.slug && m.phrase).map((m) => m.phrase);
       // The city table reads "Columbus GA" as Columbus, Ohio: a name the index could not match is never read through it.
