@@ -414,6 +414,7 @@ test/grok-key-sticky.test.mjs
 test/grok-no-facility-count.test.mjs
 test/grok-plan-lead-1202.test.mjs
 test/grok-profile.test.mjs
+test/grok-recheck-1203-evening.test.mjs
 test/grok-recheck-1203.test.mjs
 test/grok-recheck-546-1203.test.mjs
 test/grok-relay-label.test.mjs

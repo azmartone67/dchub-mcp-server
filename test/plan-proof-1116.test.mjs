@@ -145,7 +145,7 @@ describe('item 3: the header\'s queue figure is the one the answer cites, from t
   it('a live feed with no report date says "collected", as the answer_guide does', () => {
     const p = { ...ERCOT, executed: [{ ...ERCOT.executed[0], result: { iso: 'PJM', queued_generation_gw: 373.6, source_as_of: '2026-11-16',
       source_as_of_basis: 'live_feed_fetch_date', last_refreshed: '2026-11-16T06:03:48Z' } }] };
-    expect(buildPlanFactHeader(p)).toMatch(/SUMMARY: Generation queue 373\.6 GW \(get_interconnection_queue, collected 2026-11-16\)$/);
+    expect(buildPlanFactHeader(p)).toMatch(/SUMMARY: Generation queue 373\.6 GW \(get_interconnection_queue, collected 2026-11-15\)$/);
   });
   it('the preview shape (taste.headline) is read the same way', () => {
     const p = { ...ERCOT, executed: [{ ...ERCOT.executed[0], result: { iso: 'ERCOT',

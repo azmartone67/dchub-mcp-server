@@ -168,7 +168,7 @@ describe('5. Capacity Source and the timeline date', () => {
     const p = pairLines([ex(3, 'get_power_availability_timeline', { state: 'GA' }, tl)], (e) => e.result).power;
     expect(p.line).toContain('(read 2026-12-02)');
     expect(p.line).not.toContain('undated');
-    expect(p.as_of).toBe('2026-12-03');
+    expect(p.as_of).toBe('2026-12-02');   // 5.78: the day the line says
   });
 });
 

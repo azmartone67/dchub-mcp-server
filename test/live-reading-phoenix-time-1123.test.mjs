@@ -47,7 +47,7 @@ describe('the hourly demand line (taste headline)', () => {
     const [f] = factsFromStep('get_grid_intelligence', p, { iso: 'PJM' });
     expect(f.text).toContain('(2026-11-23 19:00 MST, DC Hub, as of 2026-11-23)');
     expect(f.text).not.toMatch(/T\d\d\b|2026-11-24/);
-    expect(f.as_of).toBe('2026-11-24');   // the machine field is unchanged
+    expect(f.as_of).toBe('2026-11-23');   // 5.78: the machine field is the day the line says
   });
   it('a window that is a date at midnight UTC is said as that date', () => {
     const q = { iso: 'PJM', taste: { headline: { name: 'demand_mw', value: 90000, unit: 'MW', window: '2026-11-24T00:00:00Z', as_of: '2026-11-24T00:00:00Z' } } };

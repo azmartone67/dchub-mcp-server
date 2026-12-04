@@ -102,7 +102,7 @@ import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_T
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
 import { firstPlanArm as _firstPlanArm, withKffArm as _withKffArm, KFF_ARM_EMAIL } from './lib/first-plan-depth-test.mjs';
 import { withPlainHeadline as _withPlainHeadline } from './lib/headline-words.mjs';
-import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk, marketState as _marketState } from './lib/multi-market.mjs';
+import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk, pipelineFallbackState as _pipelineFallbackState, planNamedPipelines as _planNamedPipelines } from './lib/multi-market.mjs';
 import { matchDcpiMarket as _matchDcpiMarket, dcpiMarketBySlug as _dcpiMarketBySlug, namesDcpiMarket as _namesDcpiMarket, DCPI_MARKETS as _DCPI_MARKETS, DCPI_MARKETS_AS_OF as _DCPI_MARKETS_AS_OF } from './lib/dcpi-market-match.mjs';
 import { planQualityOn as _epqOn, fastestPowerRankingAsk as _epqFastestAsk, multiFactorRankingAsk as _epqMultiFactorAsk,
   namedFactors as _epqFactors, powerAvailabilityAsk as _epqPowerAvailAsk, rankIsoArg as _epqRankIso,
@@ -463,7 +463,7 @@ import { pairStepFor as _pairStepFor, pairHeldBack as _pairHeldBack, pairHeldNot
 import { capacityGridAsk as _capacityGridAsk, powerMarketsAsk as _powerMarketsAsk, capacityGridSequence as _capacityGridSequence,
   energyPriceStep as _energyPriceStep, wholesaleAsked as _wholesaleAsked, WHOLESALE_SCOPE_NOTE as _WHOLESALE_SCOPE_NOTE,
   priceNotUsed as _priceNotUsed,
-  buildCrossDomainAnswer as _buildCrossDomainAnswer } from './lib/cross-domain-answer.mjs';
+  buildCrossDomainAnswer as _buildCrossDomainAnswer, buildNamedPipelineAnswer as _buildNamedPipelineAnswer } from './lib/cross-domain-answer.mjs';
 import { dcPowerPlaceAsk as _dcPowerPlaceAsk, dcPowerPlaceSequence as _dcPowerPlaceSequence, hostingPoint as _dcHostingPoint,
   dcPowerPlaceTakes as _dcPowerPlaceTakes, DC_POWER_PLACE_MAX_STEPS as _DC_POWER_PLACE_MAX_STEPS,
   priceNowAsk as _priceNowAsk, priceNowSequence as _priceNowSequence, queueWithdrawalsAsk as _queueWithdrawalsAsk,
@@ -28758,6 +28758,11 @@ export function _planQuery(intent, context) {
       const w = scored.find((s) => s.cls.id === 'market_outlook');
       if (w) { w.score = 3; w.hits = ['only market names: ' + d.__namedMarkets.join(', ')]; }
     }
+    // 5.78: "What data center projects are in Midland, the Upper Peninsula and Williston?" matched no class either.
+    if (!scored.some((s) => s.score > 0) && /\bdata\s*cent(?:er|re)\s+projects?\b/i.test(text) && Array.isArray(d.__namedMarkets) && d.__namedMarkets.length) {
+      const w = scored.find((s) => s.cls.id === 'dc_capacity');
+      if (w) { w.score = 3; w.hits = ['data center projects in: ' + d.__namedMarkets.join(', ')]; }
+    }
   } catch (_e) { /* routing must never throw */ }
   scored.sort((a, b) => b.score - a.score);
   const top = scored[0], second = scored[1];
@@ -28850,7 +28855,7 @@ export function _planQuery(intent, context) {
   }
   const seq = top.cls.sequence(d).filter(Boolean);
   // 5.26: two or more named states run the class's state-scoped steps once per state (_planStateFanout).
-  let _stateFan = null;
+  let _stateFan = null, _namedPipelines = null;
   try {
     _stateFan = _planStateFanout((dk) => top.cls.sequence(dk), d);
     if (_stateFan) seq.splice(0, seq.length, ..._stateFan.seq);
@@ -28916,6 +28921,16 @@ export function _planQuery(intent, context) {
     if (top.cls.id === 'capacity_search' && !_stateFan && !d.__stateCompare && _multiMarketOn()) {
       const named = _planTrackedMarketsInOrder(text).filter((m) => !_marketSlugProblem(m, _KNOWN_MARKET_SLUGS()));
       _planNamedMarketSteps(seq, named, { iso: d.iso });
+    }
+    // 5.78 (Grok 2026-12-03 8:20 PM): a project question that names two or more tracked markets reads each one's pipeline.
+    if (['dc_capacity', 'project_list', 'facility_search'].includes(top.cls.id) && !d.__facName && !d.__stateCompare) {
+      const un = d.__outlook && d.__outlook.unresolved && Array.isArray(d.__outlook.unresolved.markets) ? d.__outlook.unresolved.markets : [];
+      const unmatched = un.filter((m) => m && !m.slug && m.phrase).map((m) => m.phrase);
+      // The city table reads "Columbus GA" as Columbus, Ohio: a name the index could not match is never read through it.
+      const other = new Set(unmatched.map((p) => String(p).split(',')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')));
+      const named = [...new Set([...(Array.isArray(d.__namedMarkets) ? d.__namedMarkets : []), ..._planTrackedMarketsInOrder(text).filter((m) => !other.has(m))])];
+      const read = _planNamedPipelines(seq, named, { operational: !!d.__capOperational, unmatched });
+      if (read) { _stateFan = null; _namedPipelines = read; }
     }
   } catch (_e) { /* routing must never throw */ }
   // 5.38 (owner via Grok, 2026-11-17): both sides of the place. A data-center plan reads the place's power, a power
@@ -29269,6 +29284,7 @@ export function _planQuery(intent, context) {
     matched_classes,
     ...(() => { const u = _planUnresolved(text, d, top.cls.id); return u ? { unresolved: u } : {}; })(),
     ...(_stateFan ? { state_fanout: _stateFan.scope } : {}),
+    ...(_namedPipelines ? { named_pipelines: _namedPipelines } : {}),
     ...(_placeFb ? { place_fallback: _placeFb } : {}),
     ...(_multiFb ? { state_fallback: _multiFb } : {}),
     ...(usesCandidates ? { chaining: chainNote } : {}),
@@ -37039,10 +37055,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
               // 5.77 (Grok 2026-12-03 item 2): a shortlisted place with no pipeline project on record reads its state once,
               // and the answer says both (lib/cross-domain-answer.mjs placePipelineLine).
               try {
-                const _pst = sc.intent_class === 'capacity_grid' && s.tool === 'get_pipeline' && args.market_slug && out0 && out0.ok
-                  && Array.isArray((out0.full || {}).data) && !out0.full.data.length ? _marketState(args.market_slug) : null;
+                const _pst = (sc.intent_class === 'capacity_grid' || s.named_pipeline) && s.tool === 'get_pipeline' && args.market_slug && out0 && out0.ok
+                  && Array.isArray((out0.full || {}).data) && !out0.full.data.length ? _pipelineFallbackState(args.market_slug) : null;
                 if (_pst) {
-                  const wa = { state: _pst, limit: args.limit || 5, ...(args.expected_completion_before ? { expected_completion_before: args.expected_completion_before } : {}) };
+                  const wa = { state: _pst, limit: args.limit || 5, ...(args.status ? { status: args.status } : {}), ...(args.min_capacity_mw != null ? { min_capacity_mw: args.min_capacity_mw } : {}), ...(args.expected_completion_before ? { expected_completion_before: args.expected_completion_before } : {}) };
                   _pipeState[_pst] = _pipeState[_pst] || _execLoopbackCall(s.tool, wa, c, _execStepBudget(Date.now() - t0, DEADLINE_MS, _execStepCapMs(s.tool)));
                   const o2 = await _pipeState[_pst];
                   if (o2 && o2.ok) {
@@ -37533,6 +37549,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           || _buildNamedFacilityAnswer({ intent: sc.intent, intent_class: sc.intent_class,
             facility: _sig && _sig.__facName ? _sig.__facName : null }, executed, fullByEntry)
           // Grok stay-ahead 2026-11-28 item 2: a list-of-projects ask leads with the named rows (lib/named-rows-lead.mjs).
+          || _buildNamedPipelineAnswer(sc.named_pipelines, executed, fullByEntry)
           || _buildProjectListAnswer({ intent: sc.intent, intent_class: sc.intent_class }, executed, fullByEntry,
             { countFact: (p, args) => _factsFromStepNR('get_pipeline', p, args)[0] || null })
           || _buildPipelineStatusAnswer({ intent: sc.intent, intent_class: sc.intent_class,

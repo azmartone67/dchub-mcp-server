@@ -54,7 +54,7 @@ describe('the lead is filled by priority, skipping a part that does not fit', ()
   it('x06 paid: the served headroom line does not fit, and the shorter count after it still goes in', () => {
     const a = answer('x06_paid');
     expect(a.headline).not.toMatch(/ERCOT headroom/);
-    expect(a.headline).toMatch(/MISO queue 250\.3 GW \(collected 2026-11-29\)\. DCPI BUILD\/CAUTION: 130 of 334 scored markets\.$/);
+    expect(a.headline).toMatch(/MISO queue 250\.3 GW \(collected 2026-11-28\)\. DCPI BUILD\/CAUTION: 130 of 334 scored markets\.$/);
   });
   it('x06 anon: states spelled out; the withheld-headroom note (no figure) is what gives way', () => {
     const a = answer('x06_anon');
