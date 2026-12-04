@@ -114,7 +114,7 @@ describe('pipeline rows: named, with MW or why not, source_url and as_of or "not
     expect(rows[2]).toMatchObject({ mw: 2670, mw_basis: 'reported_in_source' });
     expect(pipelineMwSplit(KEYED)).toMatchObject({ stated_mw: 2000, stated_rows: 2, reported_mw: 2670, reported_rows: 1, estimated_mw: null });
     const f = pipelineRowsFact(KEYED, { state: 'TX', min_capacity_mw: 500 });
-    expect(f.text).toContain('Named TX data-center projects of 500 MW or more, largest first: Frontier (Vantage, construction, 1,400 MW');
+    expect(f.text).toContain('Named TX data-center projects of 500 MW or more (3 on record), largest first: Frontier (Vantage, construction, 1,400 MW');
     expect(f.text).toContain('MW split: stated 2,000 MW (2), article-reported 2,670 MW (1, not summed with stated), estimated none.');
   });
   it('zero rows on a scoped read: "no named project in record", not a queue answer', () => {

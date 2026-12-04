@@ -102,7 +102,7 @@ import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_T
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
 import { firstPlanArm as _firstPlanArm, withKffArm as _withKffArm, KFF_ARM_EMAIL } from './lib/first-plan-depth-test.mjs';
 import { withPlainHeadline as _withPlainHeadline } from './lib/headline-words.mjs';
-import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk, pipelineFallbackState as _pipelineFallbackState, planNamedPipelines as _planNamedPipelines, MAX_MARKETS as _MAX_MARKETS, marketName as _marketName } from './lib/multi-market.mjs';
+import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk, pipelineFallbackState as _pipelineFallbackState, planNamedPipelines as _planNamedPipelines, usMarketStates as _usMarketStates, MAX_MARKETS as _MAX_MARKETS, marketName as _marketName } from './lib/multi-market.mjs';
 import { matchDcpiMarket as _matchDcpiMarket, dcpiMarketBySlug as _dcpiMarketBySlug, namesDcpiMarket as _namesDcpiMarket, DCPI_MARKETS as _DCPI_MARKETS, DCPI_MARKETS_AS_OF as _DCPI_MARKETS_AS_OF } from './lib/dcpi-market-match.mjs';
 import { planQualityOn as _epqOn, fastestPowerRankingAsk as _epqFastestAsk, multiFactorRankingAsk as _epqMultiFactorAsk,
   namedFactors as _epqFactors, powerAvailabilityAsk as _epqPowerAvailAsk, rankIsoArg as _epqRankIso,
@@ -23852,13 +23852,17 @@ export const _PLAN_CLASSES = [
     sequence: (d) => {
       const ask = d.__projectList || {};
       const st = _planStateScope(d);
+      // 5.82 (Grok 2026-12-04): a list ask that names one tracked US market is held to it, as dc_capacity is. "List data
+      // center pipeline projects in Midland Texas" read all of Texas and led with Dallas campuses.
+      const pm = _planPipelinePlace(d, _planSubmarket(d), st);
+      const mk = pm.market && _usMarketStates(pm.market).length ? pm.market : null;
       const floor = ask.min_mw != null ? ask.min_mw : null;
       return [{ step: 1, tool: 'get_pipeline', depends_on: [], estimated_calls: 1, project_list: true,
         why: 'The named projects the question asks for'
           + (ask.status === 'construction' ? ', under construction' : ask.status === 'announced' ? ', planned or announced' : '')
           + (floor != null ? `, ${floor} MW or more${ask.floor_basis === 'largest' ? ' (the largest campuses; largest first)' : ' (largest first)'}` : '')
-          + (st ? `, in ${st}` : '') + ': each with company, stage, MW where served, source_url and as_of.',
-        args_hint: { ...(st ? { country: 'US', state: st } : {}), ...(ask.status ? { status: ask.status } : {}),
+          + (mk ? `, in the ${mk} market` : st ? `, in ${st}` : '') + ': each with company, stage, MW where served, source_url and as_of.',
+        args_hint: { ...(mk ? { market: mk } : st ? { country: 'US', state: st } : {}), ...(ask.status ? { status: ask.status } : {}),
           ...(floor != null ? { min_capacity_mw: floor } : {}), limit: 25 } }];
     },
     alternatives: [
@@ -23916,6 +23920,8 @@ export const _PLAN_CLASSES = [
       const us = !!(st || sm || d.isoFromPlace || d.iso);
       const construction = !!d.__constructionAsk;
       const pm = _planPipelinePlace(d, sm, st);
+      // 5.82: a tracked market already says the country. country=US beside it dropped rows labelled by city alone, so
+      // "projects in Williston ND" counted 0 and the same market in a three-place question counted 1.
       const steps = [
         { step: 1, tool: 'get_pipeline', depends_on: [], estimated_calls: 1,
           why: 'Data centers announced, permitted and under construction, with expected commissioning dates: the capacity coming online. '
@@ -23923,7 +23929,7 @@ export const _PLAN_CLASSES = [
               : pm.state ? `Held to ${pm.state}. ` : '')
             + (sm ? `A town is not a pipeline market, so the rows are cut to ${sm.city} after the call. ` : '')
             + 'A server older than the market/state filter drops them and reads the country.',
-          args_hint: { ...(us ? { country: 'US' } : {}), ...pm, ...(construction ? { status: 'construction' } : {}), ...(sm ? { limit: 100 } : {}) } },
+          args_hint: { ...(us && !pm.market ? { country: 'US' } : {}), ...pm, ...(construction ? { status: 'construction' } : {}), ...(sm ? { limit: 100 } : {}) } },
       ];
       // 5.56 (Grok daily 2026-11-20, item 4): a question that asks the operational side ("operational versus under
       // construction", "how much capacity") reads the market brief (get_market_intel): facilities tracked and the MW floor
@@ -28997,7 +29003,7 @@ export function _planQuery(intent, context) {
       // The city table reads "Columbus GA" as Columbus, Ohio: a name the index could not match is never read through it.
       const other = new Set(unmatched.map((p) => String(p).split(',')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')));
       const named = [...new Set([...(Array.isArray(d.__namedMarkets) ? d.__namedMarkets : []), ..._planTrackedMarketsInOrder(text).filter((m) => !other.has(m))])];
-      const read = _planNamedPipelines(seq, named, { operational: !!d.__capOperational, unmatched });
+      const read = _planNamedPipelines(seq, named, { operational: !!d.__capOperational, unmatched, text });
       if (read) { _stateFan = null; _namedPipelines = read; }
     }
   } catch (_e) { /* routing must never throw */ }

@@ -60,7 +60,7 @@ describe('execute_plan: named rows lead, keyless plans run no key-only step', ()
     expect(o.intent_class).toBe('project_list');
     expect(o.executed.map((e) => e.tool)).toEqual(['get_pipeline']);
     expect(seen.some((x) => x.startsWith('/api/v1/pipeline') && /min_capacity_mw=500/.test(x) && /state=TX/.test(x))).toBe(true);
-    expect(o.intent_answer.headline).toMatch(/^Named TX data-center projects of 500 MW or more, planned or announced, largest first: Example Frontier Campus \(Example Co, announced, 1,400 MW, news\.example\.com, 2026-10-01\)/);
+    expect(o.intent_answer.headline).toMatch(/^Named TX data-center projects of 500 MW or more, planned or announced \(1 on record\), largest first: Example Frontier Campus \(Example Co, announced, 1,400 MW, news\.example\.com, 2026-10-01\)/);
     expect(o.intent_answer.headline).not.toMatch(/queue/i);
   }, 120_000);
 });

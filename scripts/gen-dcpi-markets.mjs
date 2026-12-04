@@ -38,7 +38,7 @@ const EXTRA = {
   'the-woodlands': ['woodlands'],
   'virgin-islands': ['virgin islands', 'usvi'],
   'appalachia-coal': ['appalachia'],
-  'upper-michigan': ['upper peninsula'],
+  'upper-michigan': ['upper peninsula', 'upper michigan'],
   bangalore: ['bengaluru'],
   'ho-chi-minh-city': ['saigon', 'hcmc'],
   'mexico-city': ['cdmx'],
