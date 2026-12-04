@@ -37156,11 +37156,11 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                   }
                 }
               } catch (_e) { out = out0; used = args; widened = null; }
-              return { s, args: used, out, geo, widened, stageWidened, scope: _execScopeOut(s.tool, out, _sig, a && a.intent),
+              return { s, args: used, out, geo, wider: { ...(widened ? { scope_widened: widened } : {}), ...(stageWidened ? { stage_widened: stageWidened } : {}) }, scope: _execScopeOut(s.tool, out, _sig, a && a.intent),
                 subScope: _execSubmarketOut(s.tool, out, _sig, used) };
             });
           }));
-          for (const { s, args, out, geo, scope, subScope, widened, stageWidened } of results) {
+          for (const { s, args, out, geo, scope, subScope, wider } of results) {
             calls += 1;
             // 2026-11-25: a limit wall (anon_hard_wall, ...) is not a preview: it carries limit_hit, and no depth.
             const _lh = _planLimitHitOf(out.full || out.result, LIMIT_HIT_STATUSES);
@@ -37169,8 +37169,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                             ...(geo && geo.length ? { geo_injected: geo } : {}),
                             ...(scope ? { state_scope: scope } : {}),
                             ...(subScope ? { submarket_scope: subScope } : {}),
-                            ...(widened ? { scope_widened: widened } : {}),
-                            ...(stageWidened ? { stage_widened: stageWidened } : {}),
+                            ...wider,
                             status: out.ok ? 'executed'
                                   : (out.gated ? 'gated_preview'
                                   : (out.timed_out ? 'timed_out' : 'failed')),
