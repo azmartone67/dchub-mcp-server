@@ -103,6 +103,7 @@ import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat a
 import { firstPlanArm as _firstPlanArm, withKffArm as _withKffArm, KFF_ARM_EMAIL } from './lib/first-plan-depth-test.mjs';
 import { withPlainHeadline as _withPlainHeadline } from './lib/headline-words.mjs';
 import { pipelineMetro as _pipelineMetro } from './lib/pipeline-metro.mjs';
+import { announcedProject as _announcedProject, projectsAtPlace as _projectsAtPlace } from './lib/announced-project.mjs';
 import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk, pipelineFallbackState as _pipelineFallbackState, planNamedPipelines as _planNamedPipelines, usMarketStates as _usMarketStates, MAX_MARKETS as _MAX_MARKETS, marketName as _marketName } from './lib/multi-market.mjs';
 import { matchDcpiMarket as _matchDcpiMarket, dcpiMarketBySlug as _dcpiMarketBySlug, namesDcpiMarket as _namesDcpiMarket, DCPI_MARKETS as _DCPI_MARKETS, DCPI_MARKETS_AS_OF as _DCPI_MARKETS_AS_OF } from './lib/dcpi-market-match.mjs';
 import { planQualityOn as _epqOn, fastestPowerRankingAsk as _epqFastestAsk, multiFactorRankingAsk as _epqMultiFactorAsk,
@@ -23865,7 +23866,7 @@ export const _PLAN_CLASSES = [
       // 5.82 (Grok 2026-12-04): a list ask that names one tracked US market is held to it, as dc_capacity is. "List data
       // center pipeline projects in Midland Texas" read all of Texas and led with Dallas campuses.
       const pm = _planPipelinePlace(d, _planSubmarket(d), st);
-      const mk = pm.market && (d.__pipelineMetro || _usMarketStates(pm.market).length) ? pm.market : null;
+      const mk = pm.market && (d.__pipelineMetro || _usMarketStates(pm.market).length) ? pm.market : (ask.place || null);
       const floor = ask.min_mw != null ? ask.min_mw : null;
       return [{ step: 1, tool: 'get_pipeline', depends_on: [], estimated_calls: 1, project_list: true,
         why: 'The named projects the question asks for'
@@ -28633,9 +28634,15 @@ export function _planQuery(intent, context) {
     const top0 = best(['generation_mix', 'gas_price', 'named_campus', 'grid_history', 'county_ttp']);
     const coloTop = !!top0 && (top0.cls.id === 'colocation' || top0.cls.id === 'pricing_out_of_scope') && top0.score > 0;
     zero('generation_mix'); zero('gas_price'); zero('named_campus'); zero('grid_history'); zero('county_ttp');
-    const campus = coloTop ? null : _namedCampus(text);
+    // 5.87: one company at one place, as people type it ("Status of Microsoft Alviso", "NorthMark Strategies Spartanburg").
+    // A bare name only fills in for a plan that had no reading of it.
+    const annProj = coloTop ? null : _announcedProject(text);
+    const campus = coloTop ? null : (_namedCampus(text)
+      || (annProj && (annProj.sure || !top0 || top0.score <= 0 || top0.cls.id === 'deals_ma') ? annProj : null));
     // Grok stay-ahead 2026-11-28 item 2: a list-of-projects ask (lib/named-rows-lead.mjs), after the named campus.
-    const plist = (!campus && !coloTop && _namedRowsLeadOn()) ? _projectListAsk(text) : null;
+    const atPlace = (!campus && !coloTop && _namedRowsLeadOn()) ? _projectsAtPlace(text) : null;   // 5.87: "Who is building a data center in ..."
+    const plist = (!campus && !coloTop && _namedRowsLeadOn())
+      ? (_projectListAsk(text) || (atPlace ? { status: null, min_mw: null, largest: false, floor_basis: null, ...atPlace } : null)) : null;
     zero('project_list'); zero('build_cost');
     if (campus && (!top0 || top0.score <= 0 || ['deals_ma', 'facility_search', 'dc_capacity', 'market_outlook', 'market_ranking', 'site_analysis'].includes(top0.cls.id))) {
       d.__campus = campus; win('named_campus', 'a named campus (' + campus.name + ')');
