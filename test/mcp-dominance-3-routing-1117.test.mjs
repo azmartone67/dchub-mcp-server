@@ -43,7 +43,7 @@ describe('gap 4: a fiber ask at a point reads that point', () => {
   it('a point read is labelled by the point, never by the state its response carried', () => {
     const f = factsFromStep('get_fiber_readiness', { state: 'NJ', near_net_bucket: 'on-net', nearest_carrier_km: 0.1 }, { lat: 40.7128, lon: -74.006 });
     expect(f[0].entity).toBe('40.7128, -74.006');
-    expect(f[0].text).toBe('Fiber at 40.7128, -74.006: on-net, nearest carrier 0.1 km (PeeringDB carrier presence + FCC fiber coverage).');
+    expect(f[0].text).toBe('Fiber at 40.7128, -74.006: on-net, nearest carrier 0.1 km, carrier not named in this read (PeeringDB carrier presence + FCC fiber coverage).');
     const t = factsFromStep('get_peering_intel', { state: 'NJ', taste: { headline: { name: 'facilities_nearby', value: 40 } } }, { lat: 40.7128, lon: -74.006 });
     expect(t[0].text).not.toMatch(/\bNJ\b/);
   });
