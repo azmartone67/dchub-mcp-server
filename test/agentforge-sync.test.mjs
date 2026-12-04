@@ -2,7 +2,7 @@
 // current and what to write. No network. Each block carries its False branch.
 import { describe, it, expect } from 'vitest';
 import {
-  buildListing, listingDrift, pickOurs, planWrite, unwrap, isToolDrift, CATEGORY, LISTING_NAME,
+  buildListing, listingDrift, pickOurs, planWrite, unwrap, isToolDrift, isPricingDrift, isPutDrift, PRICING_FIELDS, SOURCE_URL, CATEGORY, LISTING_NAME,
 } from '../scripts/agentforge-sync.mjs';
 import { loadListingCopy, copyRuleViolations, MCP_URL } from '../scripts/listing-copy.mjs';
 
@@ -11,9 +11,9 @@ const TOOLS = [
   { name: 'get_grid_data', description: 'grid', inputSchema: { type: 'object', properties: { iso: { type: 'string' } } } },
   { name: 'search_facilities', description: 'facilities' },
 ];
-const want = buildListing(COPY, TOOLS);
+const want = buildListing(COPY, TOOLS, '2.12.69');
 const remoteOf = (over = {}) => ({
-  id: 'u1', slug: 'dc-hub', endpoint_url: MCP_URL, description: COPY.agentforge_short, long_description: COPY.long,
+  id: 'u1', slug: 'dc-hub', endpoint_url: MCP_URL, description: COPY.agentforge_short, long_description: COPY.long, version: '2.12.69', source_url: SOURCE_URL,
   tools: [{ name: 'get_grid_data' }, { name: 'search_facilities' }], ...over,
 });
 
@@ -26,8 +26,28 @@ describe('buildListing', () => {
   });
 
   it('refuses to build from no copy or no tools', () => {
-    expect(() => buildListing(null, TOOLS)).toThrow(/short\/long/);
-    expect(() => buildListing(COPY, [])).toThrow(/no tools/);
+    expect(() => buildListing(null, TOOLS, '2.12.69')).toThrow(/short\/long/);
+    expect(() => buildListing(COPY, [], '2.12.69')).toThrow(/no tools/);
+  });
+
+  it('sends the live server version and refuses to publish without one', () => {
+    expect(want.version).toBe('2.12.69');
+    for (const v of [undefined, null, '', 'unknown']) expect(() => buildListing(COPY, TOOLS, v), String(v)).toThrow(/no server version/);
+  });
+
+  // 2026-12-04: sending 'freemium' put "Free Tier 100 calls" and "paid plans start at 0/month" on the page.
+  it('never sends a pricing field', () => {
+    expect(PRICING_FIELDS).toEqual(['pricing_model', 'free_tier_calls', 'price_monthly']);
+    for (const k of ['pricing_model', 'free_tier_calls', 'price_monthly']) expect(want).not.toHaveProperty(k);
+  });
+
+  it('the real long copy names DCHUB_API_KEY on AgentForge and is otherwise the shared copy', () => {
+    const copy = loadListingCopy();
+    const long = buildListing(copy, TOOLS, '2.12.69').long_description;
+    expect(long).toContain(' DCHUB_API_KEY is optional. ');
+    expect(long).not.toContain('A key is optional');
+    expect(long.replace('DCHUB_API_KEY is optional.', 'A key is optional.')).toBe(copy.long);
+    expect(copyRuleViolations(long)).toEqual([]);
   });
 
   it('the real listing copy passes the copy rules it is published under', () => {
@@ -42,7 +62,7 @@ describe('buildListing', () => {
     expect(copy.agentforge_short.length).toBeLessThanOrEqual(160);
     expect(copy.agentforge_short).toMatch(/^Orchestration layer for data center and energy intelligence\./);
     for (const t of ['execute_plan', 'datacenter', 'electricity', 'power grid', 'fiber', 'natural gas']) expect(copy.agentforge_short).toContain(t);
-    expect(buildListing(copy, TOOLS).description).toBe(copy.agentforge_short);
+    expect(buildListing(copy, TOOLS, '2.12.69').description).toBe(copy.agentforge_short);
     expect(LISTING_NAME).toBe('DC Hub: Data Center, Energy & Power Grid Intelligence');
     expect(LISTING_NAME.startsWith('DC Hub')).toBe(true);
   });
@@ -77,6 +97,27 @@ describe('listingDrift', () => {
     expect(listingDrift(remoteOf({ tags: want.tags.slice(0, 8) }), want)).toEqual(['tags differ from TAGS in agentforge-sync.mjs']);
     expect(listingDrift(remoteOf({ tags: [] }), want)).toEqual(['tags differ from TAGS in agentforge-sync.mjs']);
     expect(listingDrift(remoteOf(), want)).toEqual([]);
+  });
+
+  it('an old version and an old or empty source_url are drift a PUT writes', () => {
+    const d = listingDrift(remoteOf({ version: '1.0.0', source_url: 'https://github.com/azmartone67/dchub-mcp-server' }), want);
+    expect(d).toEqual(['version 1.0.0 (want 2.12.69)', `source_url https://github.com/azmartone67/dchub-mcp-server (want ${SOURCE_URL})`]);
+    expect(d.every(isPutDrift)).toBe(true);
+    expect(planWrite({ remote: remoteOf(), drift: d, hasKey: true }).action).toBe('put');
+    expect(listingDrift(remoteOf({ source_url: null }), want)).toEqual([`source_url none (want ${SOURCE_URL})`]);
+    expect(listingDrift(remoteOf({ version: undefined, source_url: undefined }), want)).toEqual([]);
+  });
+
+  it('each stored pricing field is drift, but never a write: our body has no pricing to clear it with', () => {
+    for (const [k, v] of [['pricing_model', 'freemium'], ['free_tier_calls', 100], ['price_monthly', 0]]) {
+      const d = listingDrift(remoteOf({ [k]: v }), want);
+      expect(d).toEqual([`pricing stored: ${k} ${v} (we send none)`]);
+      expect(d.map(isPricingDrift)).toEqual([true]);
+      expect(d.map(isPutDrift)).toEqual([false]);
+      expect(planWrite({ remote: remoteOf(), drift: d, hasKey: true }).action).toBe('none');
+      expect(planWrite({ remote: remoteOf(), drift: d, hasKey: true, recreate: true }).action).toBe('none');
+    }
+    expect(listingDrift(remoteOf({ pricing_model: null, free_tier_calls: null, price_monthly: null }), want)).toEqual([]);
   });
 
   it('with no tool list it falls back to total_tools, and an empty listing is drift', () => {
