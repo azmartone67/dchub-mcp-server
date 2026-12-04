@@ -60,6 +60,13 @@ describe('the answer', () => {
     expect(placePipelineLine({ tool: 'get_pipeline', args: { market_slug: 'dallas' }, p }).text).toContain('Dallas: 3 pipeline projects shown in this preview');
     expect(placePipelineLine({ tool: 'get_pipeline', args: { market_slug: 'dallas' }, p: { ...p, data: [row('a')] } }).text).toContain('1 pipeline project on record');
   });
+  it('a read filtered by stage or size says so in its count', () => {
+    const say = (args, data, widened) => placePipelineLine({ tool: 'get_pipeline', args, p: { data, count: data.length }, ...(widened ? { widened: { widened_from: 'midland-tx', to: 'TX' } } : {}) }).text;
+    expect(say({ market_slug: 'midland-tx', status: 'announced' }, [])).toContain('0 announced pipeline projects on record');
+    expect(say({ market_slug: 'midland-tx', status: 'construction' }, [row('a')])).toContain('1 under-construction pipeline project on record');
+    expect(say({ state: 'TX', status: 'announced', min_capacity_mw: 100 }, [row('a')], true))
+      .toContain('0 announced pipeline projects of 100 MW or more on record in the metro; TX state-level: 1 announced pipeline project of 100 MW or more, for example a');
+  });
 });
 
 it('market data says the Phoenix day, and its as_of is that day', () => {

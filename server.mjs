@@ -102,7 +102,7 @@ import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_T
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
 import { firstPlanArm as _firstPlanArm, withKffArm as _withKffArm, KFF_ARM_EMAIL } from './lib/first-plan-depth-test.mjs';
 import { withPlainHeadline as _withPlainHeadline } from './lib/headline-words.mjs';
-import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk, pipelineFallbackState as _pipelineFallbackState, planNamedPipelines as _planNamedPipelines } from './lib/multi-market.mjs';
+import { multiMarketOn as _multiMarketOn, planNamedMarkets as _planNamedMarketSteps, bindStateAnchor as _bindStateAnchor, stateAnchorOf as _stateAnchorOf, outlookMarkets as _outlookMarkets, barePlacesAsk as _barePlacesAsk, pipelineFallbackState as _pipelineFallbackState, planNamedPipelines as _planNamedPipelines, MAX_MARKETS as _MAX_MARKETS, marketName as _marketName } from './lib/multi-market.mjs';
 import { matchDcpiMarket as _matchDcpiMarket, dcpiMarketBySlug as _dcpiMarketBySlug, namesDcpiMarket as _namesDcpiMarket, DCPI_MARKETS as _DCPI_MARKETS, DCPI_MARKETS_AS_OF as _DCPI_MARKETS_AS_OF } from './lib/dcpi-market-match.mjs';
 import { planQualityOn as _epqOn, fastestPowerRankingAsk as _epqFastestAsk, multiFactorRankingAsk as _epqMultiFactorAsk,
   namedFactors as _epqFactors, powerAvailabilityAsk as _epqPowerAvailAsk, rankIsoArg as _epqRankIso,
@@ -28410,6 +28410,12 @@ function _outlookUnresolvedNote(hit) {
     return { kind: 'market_ambiguous', phrase: hit.phrase, candidates: hit.candidates,
       note: `"${hit.phrase}" names more than one tracked market: ${list(hit.candidates)}.` + TAIL
           + ' Ask again with the state.' };
+  }
+  // 5.79: the note is the answer's lead now, so it says what to do in one line.
+  if (hit.markets.length > _MAX_MARKETS && hit.markets.every((m) => m.slug)) {
+    return { kind: 'multiple_markets', markets: hit.markets,
+      note: `The question names ${hit.markets.length} markets (${hit.markets.map((m) => _marketName(m.slug)).join(', ')}) and one answer reads up to ${_MAX_MARKETS}, so no market was read: it does not substitute another market.`
+          + ` Ask again naming ${_MAX_MARKETS} or fewer.` };
   }
   return { kind: 'multiple_markets', markets: hit.markets,
     note: `The question names more than one market: ${list(hit.markets)}. An outlook reads one market.` + TAIL
