@@ -11,7 +11,8 @@
 //
 // ONE SOURCE, never a second copy:
 //   canonical/listing-copy.json   name, short and long description (owner copy)
-//   live https://dchub.cloud/mcp  tools/list: every tool name, description, schema
+//   live https://dchub.cloud/mcp  initialize: the server version
+//                                 tools/list: every tool name, description, schema
 //
 // WHAT IT DOES
 //   1. builds the listing from those two reads
@@ -31,6 +32,13 @@
 // (AGENTFORGE_RECREATE=1): it runs only when the tool list is stale, and the
 // new listing id it prints must replace the repo variable AGENTFORGE_SERVER_ID,
 // or the next run reads the deleted id as "not listed" and POSTs a second copy.
+//
+// PRICING IS NEVER SENT (2026-12-04). Sending pricing_model 'freemium' made the
+// page say "Free Tier 100 calls" and "paid plans start at €0/month". The body now
+// carries no pricing_model, free_tier_calls or price_monthly, so a run cannot
+// restore that text. AgentForge keeps its stored (or default) values when a field
+// is left out, so stored pricing is compared but only reported as a warning: a
+// PUT cannot clear it, the owner does that on the AgentForge dashboard.
 //
 // SAFE BY DEFAULT: without AGENTFORGE_API_KEY it is a dry run. It prints the
 // body it would send and what the public listing says, and writes nothing.
@@ -58,20 +66,26 @@ export const CATEGORY = 'data';
 export const TAGS = ['data-center', 'datacenter', 'colocation', 'site-selection', 'power-grid', 'energy', 'electricity', 'natural-gas', 'interconnection-queue', 'fiber', 'infrastructure', 'gis', 'capacity', 'gas', 'interconnection'];
 export const DOCS_URL = 'https://dchub.cloud/developers';
 export const SOURCE_URL = 'https://gitlab.com/azmartone671/dchub-mcp-server';
+// Read and reported, never sent: see PRICING IS NEVER SENT above.
+export const PRICING_FIELDS = ['pricing_model', 'free_tier_calls', 'price_monthly'];
 
 // ── pure helpers (exported for test/agentforge-sync.test.mjs) ──────────────
 
-/** The listing we want AgentForge to hold, from the copy file and live tools. */
-export function buildListing(copy, tools) {
+/** The shared long copy with the key named, for AgentForge only: the shared copy keeps "A key is optional." */
+export const agentforgeLong = (long) => String(long).replace('A key is optional.', 'DCHUB_API_KEY is optional.');
+
+/** The listing we want AgentForge to hold, from the copy file, live tools and live version. */
+export function buildListing(copy, tools, version) {
   if (!copy?.short || !copy?.long) throw new Error('listing-copy.json has no short/long');
   if (!Array.isArray(tools) || !tools.length) throw new Error('live tools/list returned no tools');
+  if (!/^\d+\.\d+\.\d+/.test(String(version ?? ''))) throw new Error(`live initialize returned no server version (${version})`);
   return {
     name: LISTING_NAME,
+    version,
     description: copy.agentforge_short || copy.short,
-    long_description: copy.long,
+    long_description: agentforgeLong(copy.long),
     category: CATEGORY,
     endpoint_url: MCP_URL,
-    pricing_model: 'freemium',
     tags: TAGS,
     documentation_url: DOCS_URL,
     source_url: SOURCE_URL,
@@ -103,6 +117,12 @@ export function listingDrift(remote, want) {
     const tagSet = (a) => [...new Set(a.map((t) => norm(t).toLowerCase()))].sort().join(',');
     if (tagSet(remote.tags) !== tagSet(want.tags)) out.push('tags differ from TAGS in agentforge-sync.mjs');
   }
+  // A field the API does not return cannot be compared; one it returns empty is drift.
+  for (const k of ['version', 'source_url']) {
+    if (remote[k] !== undefined && norm(remote[k]) !== norm(want[k])) out.push(`${k} ${remote[k] || 'none'} (want ${want[k]})`);
+  }
+  const priced = PRICING_FIELDS.filter((k) => remote[k] != null && remote[k] !== '');
+  if (priced.length) out.push(`pricing stored: ${priced.map((k) => `${k} ${remote[k]}`).join(', ')} (we send none)`);
   const have = toolNames(remote.tools);
   const wantNames = toolNames(want.tools);
   if (have.length || Number.isInteger(remote.total_tools)) {
@@ -124,6 +144,12 @@ export function listingDrift(remote, want) {
 /** Drift a PUT cannot write: AgentForge sets tools only on POST. */
 export const isToolDrift = (line) => /^(tools: |total_tools |lists no tools$)/.test(String(line));
 
+/** Drift in pricing we never send: AgentForge's stored or default values. */
+export const isPricingDrift = (line) => String(line).startsWith('pricing stored: ');
+
+/** Drift a PUT of our body can clear. Only this fails a run after a PUT. */
+export const isPutDrift = (line) => !isToolDrift(line) && !isPricingDrift(line);
+
 /** Our listing among discover results: same endpoint, never a name guess. */
 export function pickOurs(servers) {
   return (Array.isArray(servers) ? servers : []).find((s) => norm(s?.endpoint_url).replace(/\/+$/, '') === MCP_URL) || null;
@@ -135,8 +161,8 @@ export function planWrite({ remote, drift, hasKey, recreate = false }) {
   if (recreate && remote?.id && hasKey && drift.some(isToolDrift)) {
     return { action: 'recreate', why: `delete ${remote.id} and POST it again: ${drift.join('; ')}` };
   }
-  const writable = remote?.id ? drift.filter((d) => !isToolDrift(d)) : drift;
-  if (!writable.length) return { action: 'none', why: 'only the tool list differs, and a PUT does not change it' };
+  const writable = remote?.id ? drift.filter(isPutDrift) : drift;
+  if (!writable.length) return { action: 'none', why: 'only the tool list or stored pricing differs, and a PUT does not change those' };
   if (!hasKey) return { action: 'dry-run', why: `would ${remote ? 'PUT' : 'POST'}: ${writable.join('; ')}. AGENTFORGE_API_KEY is not set` };
   return remote?.id
     ? { action: 'put', why: writable.join('; ') }
@@ -163,13 +189,13 @@ function lastJsonFrame(text) {
   return last;
 }
 
-async function liveTools() {
+async function liveServer() {
   const url = `${ORIGIN}/mcp`;
   const hdrs = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'user-agent': SELF_UA, 'x-mcp-platform': SELF_TAG };
   const init = await fetch(url, { method: 'POST', headers: hdrs, signal: AbortSignal.timeout(30000),
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize',
       params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: SELF_TAG, version: '1' } } }) });
-  await init.text();
+  const version = lastJsonFrame(await init.text())?.result?.serverInfo?.version;
   const sid = init.headers.get('mcp-session-id');
   const h2 = sid ? { ...hdrs, 'mcp-session-id': sid } : hdrs;
   await fetch(url, { method: 'POST', headers: h2, signal: AbortSignal.timeout(15000),
@@ -178,7 +204,7 @@ async function liveTools() {
     body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }) });
   const tools = lastJsonFrame(await tl.text())?.result?.tools;
   if (!Array.isArray(tools) || !tools.length) throw new Error(`live tools/list returned no tools (HTTP ${tl.status})`);
-  return tools;
+  return { tools, version };
 }
 
 async function af(method, pathname, { key, body } = {}) {
@@ -241,16 +267,23 @@ async function main() {
   const copy = loadListingCopy(ROOT);
   const bad = copy ? [...copyRuleViolations(copy.short), ...copyRuleViolations(copy.long)] : ['listing-copy.json unreadable'];
   if (bad.length) throw new Error(`listing copy breaks the copy rules, refusing to publish: ${bad.join('; ')}`);
-  const want = buildListing(copy, await liveTools());
+  const live = await liveServer();
+  const want = buildListing(copy, live.tools, live.version);
   const { remote, via } = await findOurs(key);
   const drift = listingDrift(remote, want);
   const plan = planWrite({ remote, drift, hasKey: !!key, recreate: process.env.AGENTFORGE_RECREATE === '1' });
   const out = ['## AgentForge listing', '',
-    `- live: ${want.tools.length} tools at ${want.endpoint_url}`,
+    `- live: ${want.version}, ${want.tools.length} tools at ${want.endpoint_url}`,
     `- listing: ${remote ? `${remote.slug || remote.id} (found via ${via})` : 'none'}`,
     `- drift: ${drift.length ? drift.join('; ') : 'none'}`,
     `- action: **${plan.action}**. ${plan.why}`];
-  const toolsStale = (listing) => {
+  const warnUnwritable = (listing) => {
+    const priced = listing ? listingDrift(listing, want).filter(isPricingDrift) : [];
+    if (priced.length) {
+      const msg = `AgentForge shows its own pricing text (${priced.join('; ')}). This job never sends pricing; fix it on the AgentForge dashboard`;
+      out.push(`- pricing: ${msg}`);
+      if (process.env.GITHUB_ACTIONS) console.log(`::warning title=agentforge pricing::${msg}`);
+    }
     const t = listing ? listingDrift(listing, want).filter(isToolDrift) : [];
     if (!t.length) return;
     const msg = `AgentForge tool list is stale (${t.join('; ')}). PUT does not update tools; `
@@ -260,7 +293,7 @@ async function main() {
   };
 
   if (plan.action === 'dry-run' || plan.action === 'none') {
-    toolsStale(remote);
+    warnUnwritable(remote);
     if (plan.action === 'dry-run' && process.env.AGENTFORGE_PRINT_BODY === '1') {
       out.push('', '```json', JSON.stringify({ ...want, tools: `${want.tools.length} tools` }, null, 2), '```');
     }
@@ -285,10 +318,10 @@ async function main() {
 
   // Read back from the public side: a 200 on the write is not a listing.
   const after = id ? await readPublic(id) : (await findOurs(key)).remote;
-  // A POST sets tools, so after one every difference counts; after a PUT only what a PUT writes.
-  const left = listingDrift(after, want).filter((d) => posting || !isToolDrift(d));
+  // A POST sets tools, so after one tool drift counts too. Stored pricing never does: we send none.
+  const left = listingDrift(after, want).filter((d) => isPutDrift(d) || (posting && isToolDrift(d)));
   out.push(`- read-back: ${left.length ? `STILL DIFFERENT: ${left.join('; ')}` : 'public listing matches'}`);
-  if (plan.action === 'put') toolsStale(after);
+  warnUnwritable(after);
   summary(out);
   if (left.length) process.exitCode = 1;
 }
