@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { _planQuery } from '../server.mjs';
 import { buildNamedPipelineAnswer, marketIntelFact, placePipelineLine } from '../lib/cross-domain-answer.mjs';
-import { marketIntelFacts } from '../lib/plan-step-facts.mjs';
+import { planLeadText } from '../lib/plan-lead-text.mjs';
+import { marketIntelFacts, pipelineMatched } from '../lib/plan-step-facts.mjs';
 import { pipelineFallbackState } from '../lib/multi-market.mjs';
 import { matchDcpiMarket } from '../lib/dcpi-market-match.mjs';
 
@@ -49,10 +50,31 @@ describe('the answer', () => {
     { ...ex(2, 'upper-michigan', { data: [row('Holt')], count: 6 }), args: { state: 'MI', limit: 10 }, scope_widened: { widened_from: 'upper-michigan', to: 'MI' } }];
   it('says every place in order, its state when it has none, and what was not read', () => {
     const a = buildNamedPipelineAnswer({ markets: THREE, over: ['phoenix'], not_matched: ['Columbus, GA'] }, run, new Map());
-    expect(a.headline).toBe('Midland–Odessa: 1 pipeline project on record, for example Frontier (construction) (DC Hub pipeline). '
-      + 'Upper Peninsula MI: 0 pipeline projects on record in the metro; MI state-level: 6 projects, for example Holt (announced) (DC Hub pipeline). '
+    expect(a.headline).toBe('Midland–Odessa: 1 pipeline project, e.g. Frontier (construction). '
+      + 'Upper Peninsula MI: no pipeline projects on record; MI: 6. '
       + 'Williston, ND: pipeline not read in this run. Phoenix: not read (one plan reads 3 markets); ask for it on its own. '
       + 'Columbus, GA: not matched to one market DC Hub tracks, so its pipeline was not read.');
+  });
+  it('two short places keep the full lines', () => {
+    expect(buildNamedPipelineAnswer({ markets: THREE.slice(0, 2) }, run, new Map()).headline).toBe('Midland–Odessa: 1 pipeline project on record, for example Frontier (construction) (DC Hub pipeline). '
+      + 'Upper Peninsula MI: 0 pipeline projects on record in the metro; MI state-level: 6 projects, for example Holt (announced) (DC Hub pipeline).');
+  });
+  it('the answer text reaches the last place, with the project names served live', () => {
+    const live = [ex(1, 'midland-tx', { data: [row('Vistra, Diamondback, and Helix Digital Infrastructure — Midland, Texas', 'construction')], count: 1, total_count: 1, last_updated: '2026-12-04T05:58:48' }),
+      { ...ex(2, 'upper-michigan', { data: [row('Lighthouse Sustainability — Holt, Michigan'), row('Hyperscale Data signs 20MW capacity agreement with a customer')], count: 6, total_count: 6, last_updated: '2026-12-04T05:58:48' }), args: { state: 'MI', limit: 10 }, scope_widened: { widened_from: 'upper-michigan', to: 'MI' } },
+      ex(3, 'williston-nd', { data: [row('Western Dakota Infrastructure — Williston, North Dakota')], count: 1, total_count: 1, last_updated: '2026-12-04T05:58:48' })];
+    const a = buildNamedPipelineAnswer({ markets: THREE }, live, new Map());
+    expect(JSON.stringify(a)).not.toContain('"short"');
+    expect(a.evidence.join(' ')).toContain('for example Lighthouse Sustainability');
+    const lead = planLeadText({ _entity: 'plan_execution', intent: 'q', executed: live, intent_answer: a });
+    expect(lead).toContain('Midland–Odessa: 1 pipeline project, e.g. Vistra, Diamondback, and Helix Digital… (construction).');
+    expect(lead).toContain('Williston, ND: 1 pipeline project, e.g. Western Dakota Infrastructure');
+  });
+  it('counts every match, not the page read', () => {
+    const p = { data: Array.from({ length: 10 }, (_, i) => row('p' + i)), count: 10, total_count: 25 };
+    expect(placePipelineLine({ tool: 'get_pipeline', args: { state: 'TX', status: 'announced' }, p, widened: { widened_from: 'midland-tx', to: 'TX' } }).text).toContain('TX state-level: 25 announced pipeline projects');
+    expect(pipelineMatched({ count: 4, total_count: 25, completion_filter: {} })).toBe(4);
+    expect(pipelineMatched({ count: null })).toBe(null);
   });
   it('no plan of this kind, no answer', () => { expect(buildNamedPipelineAnswer(undefined, run, new Map())).toBe(null); });
   it('three rows of a preview are not three on record', () => {
