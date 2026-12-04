@@ -674,6 +674,7 @@ test/persist-config-vscode.test.mjs
 test/phoenix-day-remaining-paths-1124.test.mjs
 test/pipeline-mw-fact-1118.test.mjs
 test/pipeline-queue-unreadable-floor.test.mjs
+test/pipeline-stage-1204.test.mjs
 test/place-name-iso.test.mjs
 test/plan-answer-budget.test.mjs
 test/plan-asof-headline-1120.test.mjs

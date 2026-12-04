@@ -338,6 +338,7 @@ import { parcelGpsHint as _parcelGpsHint } from './lib/parcel-gps-hint.mjs';
 import { daedalmapWildfireHint as _daedalmapWildfireHint } from './lib/daedalmap-wildfire-hint.mjs';
 import { mapledgerHint as _mapledgerHint } from './lib/mapledger-hint.mjs';
 import { gridReadingOf as _gridReadingOf } from './lib/plan-step-facts.mjs';
+import { stageRetryArgs as _stageRetryArgs } from './lib/pipeline-stage.mjs';
 import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlySteps, namedRowsLeadOn as _namedRowsLeadOn, buildProjectListAnswer as _buildProjectListAnswer } from './lib/named-rows-lead.mjs';
 import { factsFromStep as _factsFromStepNR } from './lib/plan-step-facts.mjs';
 import { GENERATION_MIX_RE as _GENERATION_MIX_RE, generationMixAsk as _generationMixAsk, generationMixSequence as _generationMixSequence,
@@ -37125,7 +37126,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             return _execLoopbackCall(s.tool, args, c, budget).then(async (out0) => {
               // 5.62 (P4): a facility search held to the named town that returns no row widens once to the metro query
               // (step.widen_to) and says so (entry.scope_widened; replay.scope_widened when the plan had none).
-              let out = out0, used = args, widened = null;
+              let out = out0, used = args, widened = null, stageWidened = null;
               try {
                 if (s.widen_to && out0 && out0.ok && _facilityRowCount(out0.full || out0.result) === 0) {
                   const wa = { ...s.widen_to };
@@ -37137,10 +37138,21 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                   }
                 }
               } catch (_e) { out = out0; used = args; widened = null; }
+              // 5.84 (Grok 2026-12-04): none at the stage asked is not none in the market (lib/pipeline-stage.mjs).
+              try {
+                const ra = out0 && out0.ok ? _stageRetryArgs(s, sc.intent_class, args, out0.full) : null;
+                if (ra) {
+                  const o2 = await _execLoopbackCall(s.tool, ra, c, _execStepBudget(Date.now() - t0, DEADLINE_MS, _execStepCapMs(s.tool)));
+                  if (o2 && o2.ok && Array.isArray((o2.full || {}).data) && o2.full.data.length) {
+                    out = o2; used = ra;
+                    stageWidened = { asked: String(args.status), reason: 'no project at the stage asked in the market; its projects at other stages were read' };
+                  }
+                }
+              } catch (_e) { out = out0; used = args; stageWidened = null; }
               // 5.77 (Grok 2026-12-03 item 2): a shortlisted place with no pipeline project on record reads its state once,
               // and the answer says both (lib/cross-domain-answer.mjs placePipelineLine).
               try {
-                const _pst = (sc.intent_class === 'capacity_grid' || s.named_pipeline) && s.tool === 'get_pipeline' && args.market_slug && out0 && out0.ok
+                const _pst = !stageWidened && (sc.intent_class === 'capacity_grid' || s.named_pipeline) && s.tool === 'get_pipeline' && args.market_slug && out0 && out0.ok
                   && Array.isArray((out0.full || {}).data) && !out0.full.data.length ? _pipelineFallbackState(args.market_slug) : null;
                 if (_pst) {
                   const wa = { state: _pst, limit: args.limit || 5, ...(args.status ? { status: args.status } : {}), ...(args.min_capacity_mw != null ? { min_capacity_mw: args.min_capacity_mw } : {}), ...(args.expected_completion_before ? { expected_completion_before: args.expected_completion_before } : {}) };
@@ -37152,11 +37164,11 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                   }
                 }
               } catch (_e) { out = out0; used = args; widened = null; }
-              return { s, args: used, out, geo, widened, scope: _execScopeOut(s.tool, out, _sig, a && a.intent),
+              return { s, args: used, out, geo, wider: { ...(widened ? { scope_widened: widened } : {}), ...(stageWidened ? { stage_widened: stageWidened } : {}) }, scope: _execScopeOut(s.tool, out, _sig, a && a.intent),
                 subScope: _execSubmarketOut(s.tool, out, _sig, used) };
             });
           }));
-          for (const { s, args, out, geo, scope, subScope, widened } of results) {
+          for (const { s, args, out, geo, scope, subScope, wider } of results) {
             calls += 1;
             // 2026-11-25: a limit wall (anon_hard_wall, ...) is not a preview: it carries limit_hit, and no depth.
             const _lh = _planLimitHitOf(out.full || out.result, LIMIT_HIT_STATUSES);
@@ -37165,7 +37177,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                             ...(geo && geo.length ? { geo_injected: geo } : {}),
                             ...(scope ? { state_scope: scope } : {}),
                             ...(subScope ? { submarket_scope: subScope } : {}),
-                            ...(widened ? { scope_widened: widened } : {}),
+                            ...wider,
                             status: out.ok ? 'executed'
                                   : (out.gated ? 'gated_preview'
                                   : (out.timed_out ? 'timed_out' : 'failed')),
