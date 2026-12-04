@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { _planQuery } from '../server.mjs';
 import { buildNamedPipelineAnswer, marketIntelFact, placePipelineLine } from '../lib/cross-domain-answer.mjs';
+import { buildIntentAnswer } from '../lib/intent-answers.mjs';
 import { planLeadText } from '../lib/plan-lead-text.mjs';
 import { marketIntelFacts, pipelineMatched } from '../lib/plan-step-facts.mjs';
 import { pipelineFallbackState } from '../lib/multi-market.mjs';
@@ -97,4 +98,14 @@ it('market data says the Phoenix day, and its as_of is that day', () => {
     expect(f.text).toContain('(DC Hub market data, as of 2026-12-03).');
     expect(f.as_of).toBe('2026-12-03');
   }
+});
+
+it('an outlook line says the Phoenix day of the card, after Phoenix midnight too', () => {
+  // computed 23:16 in Phoenix on 12-03, read the next day: the no-future-day pass no longer hides a UTC day (5.81)
+  const card = (market_slug, market_name) => ({ market_slug, market_name, verdict: 'AVOID', composite_score: 17, computed_at: '2026-12-04T06:16:21.272965+00:00', provenance: { as_of: '2026-12-04T06:16:21.272965+00:00' } });
+  const steps = [['columbus', 'Columbus'], ['atlanta', 'Atlanta']].map(([m, n], i) => ({ step: i + 1, tool: 'get_market_dcpi_rank', status: 'executed', args: { market_slug: m }, result: card(m, n) }));
+  const a = buildIntentAnswer({ intent: 'Columbus or Atlanta for 20 MW', intent_class: 'market_outlook', named_markets: ['columbus', 'atlanta'] }, steps, new Map(), Date.parse('2026-12-04T07:21:00Z'));
+  expect(a.headline).toContain('Columbus: DCPI AVOID (as of 2026-12-03).');
+  expect(a.markets.map((m) => m.as_of)).toEqual(['2026-12-03', '2026-12-03']);
+  expect(JSON.stringify(a)).not.toContain('2026-12-04');
 });

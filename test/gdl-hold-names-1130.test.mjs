@@ -117,7 +117,7 @@ describe('5 p2 large-load', () => {
 });
 
 describe('planner label', () => {
-  it('moves to 5.68', () => { expect(FACILITY_LEAD_PLANNER_VERSION).toBe('5.80'); });
+  it('moves to 5.68', () => { expect(FACILITY_LEAD_PLANNER_VERSION).toBe('5.81'); });
 });
 
 describe('QA P2 fact header', () => {
