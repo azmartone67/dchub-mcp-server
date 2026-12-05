@@ -1,0 +1,126 @@
+{
+ "step": 1,
+ "tool": "get_pipeline",
+ "args": {
+  "market": "midland-tx",
+  "status": "announced",
+  "limit": 25
+ },
+ "status": "executed",
+ "depth": "preview",
+ "ms": 759,
+ "result": {
+  "citation": {
+   "license": "CC-BY-4.0",
+   "cite_as": "DC Hub, dchub.cloud — PARTIAL preview (not the full dataset) (as of 2026-12-04)",
+   "completeness": "partial_preview",
+   "as_of": "2026-12-05T06:14:12.656143"
+  },
+  "provenance": {
+   "as_of": "2026-12-05T06:14:12.656143",
+   "completeness": "partial_preview",
+   "see": "provenance.evidence.layers[step_index=0] of this plan (source, as_of basis, licence)"
+  },
+  "_entity": "pipeline",
+  "by_quarter": {},
+  "confidence_coverage": {
+   "basis": "confidence=curated rows are DC Hub's curated pipeline; confidence=reported rows are projects named i…",
+   "curated_count": null,
+   "no_stated_size_count": null,
+   "reported_count": null
+  },
+  "count": null,
+  "data": [
+   {
+    "as_of": "2026-09-22",
+    "capacity": null,
+    "capacity_basis": "stated_in_source: the MW extracted from the linked article; not verified by DC Hub",
+    "company": "New Era",
+    "confidence": "reported",
+    "delivery": "TBD",
+    "expected_cod": null,
+    "expected_cod_basis": "no completion date: the source row for this project states none, and DC Hub does not estimate one",
+    "headline": "New Era signs 20-year gas PPA with Vistra subsidiary to power 250MW data center in Ector County, Tex…",
+    "investment": 0,
+    "market": "Ector County, Texas",
+    "preleased": false,
+    "project": "New Era — Ector County, Texas",
+    "source_url": "https://www.datacenterdynamics.com/en/news/new-era-signs-20-year-gas-ppa-with-vistra-subsidiary-to-p…",
+    "status": "announced",
+    "type": "wholesale"
+   }
+  ],
+  "data_source": "live",
+  "expected_cod_coverage": {
+   "basis": "expected_cod is printed only where a source states a completion; null means none was stated (expecte…",
+   "dated": 0,
+   "total": null
+  },
+  "last_updated": "2026-12-05T06:14:12.656143",
+  "order": {
+   "basis": "curated rows first, each kind by stated completion (undated last), then MW",
+   "by": "expected_cod"
+  },
+  "pipeline": [
+   {
+    "as_of": "2026-09-22",
+    "capacity": null,
+    "capacity_basis": "stated_in_source: the MW extracted from the linked article; not verified by DC Hub",
+    "company": "New Era",
+    "confidence": "reported",
+    "delivery": "TBD",
+    "expected_cod": null,
+    "expected_cod_basis": "no completion date: the source row for this project states none, and DC Hub does not estimate one",
+    "headline": "New Era signs 20-year gas PPA with Vistra subsidiary to power 250MW data center in Ector County, Tex…",
+    "investment": 0,
+    "market": "Ector County, Texas",
+    "preleased": false,
+    "project": "New Era — Ector County, Texas",
+    "source_url": "https://www.datacenterdynamics.com/en/news/new-era-signs-20-year-gas-ppa-with-vistra-subsidiary-to-p…",
+    "status": "announced",
+    "type": "wholesale"
+   }
+  ],
+  "scope": {
+   "market": "Midland–Odessa",
+   "matched_labels": [
+    "Midland"
+   ],
+   "note": "Widened Midland–Odessa to Texas: 11 more projects are labelled only 'Texas' (no city), so the source…",
+   "requested": "midland-tx",
+   "state_level_count": null,
+   "state_level_labels": [
+    "Texas"
+   ],
+   "states": [
+    "TX"
+   ]
+  },
+  "stats": {
+   "announced_count": null,
+   "construction_count": null,
+   "preleased_percentage": null,
+   "total_gw": null,
+   "total_investment_billions": null,
+   "total_investment_millions": null,
+   "total_mw": null,
+   "unique_markets": null
+  },
+  "success": true,
+  "total_count": null,
+  "preview_is_partial": true,
+  "tool": "get_pipeline",
+  "cite_as": "DC Hub (dchub.cloud) — PARTIAL preview (not the full dataset), as of 2026-12-04",
+  "truncated": true,
+  "truncation": {
+   "basis": "structured",
+   "rows_kept_per_array": 1,
+   "string_cap_chars": 100,
+   "rows_total": {
+    "scope.matched_labels": 3
+   },
+   "over_budget": true
+  },
+  "note": "step result slimmed as far as it structurally goes (1 row per array, text cut at 100 characters) and is still over the step budget; call get_pipeline directly for the full payload. The blocks that state what this answer does and does not cover, and any next-step and access fields, are kept whole."
+ }
+}
