@@ -1,0 +1,178 @@
+{
+  "analyze_parcel": {
+    "of": "d1741efdfffe",
+    "text": "Use this when the user has a land parcel for a data center site: structured read of its boundary — pass your own GeoJSON Polygon/MultiPolygon, OR just lat+lon and DC Hub finds the containing parcel in its hosted county GIS layer (priority data-center counties in VA, IL, TX, OH, UT, OR, IA and WY; outside it returns parcel_not_covered, never a guess). Returns acreage, a contiguous flag, a representative_point on the largest member (never the multi-part center, which can land off-parcel) and a site_evaluation_handoff for analyze_site + get_water_risk."
+  },
+  "cluster_sites_by_latency": {
+    "of": "22e2cfb87970",
+    "text": "Use this when the user asks which data center sites can form a low-latency cluster (2-8 sites) — returns viable low-latency clusters and pairwise RTT floors before any routing work. Per pair: distance, the fiber physics floor, an estimated real RTT (floor × 1.4, a stamped inference) and viable vs physics_impossible against your budget; clusters are the largest subsets whose every pair fits. Pass candidate_ids from get_refined_queue instead of raw coordinates to use their frozen coordinates; expired ids are dropped and declared in candidate_contract."
+  },
+  "compare_isos": {
+    "of": "f3aa9b1207cb",
+    "text": "Use this when the user asks to compare two to four power grids side by side — fuel mix, demand, renewable/gas share, and for the US ISOs interconnection-queue depth and time-to-power — in one call instead of N sequential get_grid_intelligence calls. Answers \"compare PJM vs ERCOT vs CAISO on gas share and queue depth\". Try: compare_isos isos=\"PJM,ERCOT,CAISO\" (non-US grids such as AESO or EU_DE_LU also work; their Data Center Power Index (DCPI) and queue fields are null, not tracked, not zero). ★avg_time_to_power_months (DCPI per-market estimate, ISO-averaged) and avg_queue_wait_months (proxy from live queue DEPTH) are DIFFERENT measurements — quote whichever you mean by name."
+  },
+  "export_dataset": {
+    "of": "3b856c37fd2d",
+    "text": "Use this when the user wants to export their saved data center sites for offline analysis, a spreadsheet, or ingestion into another tool (needs a full-access key). Returns the file contents as CSV (default) or a GeoJSON FeatureCollection with each site's Data Center Power Index (DCPI) score, target MW, market, coordinates and notes. Answers \"export my saved sites as GeoJSON for QGIS\". Try: export_dataset format=geojson. Do NOT use to list sites in-chat (use list_saved_sites) or to save a new one (use save_site); this is the bulk-download path."
+  },
+  "find_alternatives": {
+    "of": "24868f2b5954",
+    "text": "Use this when the user wants data center facilities similar to one they like (\"what else looks like this?\"). Pass the target facility_id or name, optionally capacity_mw, radius_km and limit; returns ranked alternatives with similarity_score, match_reasons and key differences. Do NOT use to score one site (use score_facility or analyze_site) or to compare a known short-list head-to-head (use compare_sites); this DISCOVERS candidates from a single seed facility."
+  },
+  "find_sites": {
+    "of": "34d878d0dda2",
+    "text": "Use this when the user has no data center site yet and wants candidate search areas (site selection by substation voltage, gas and fiber distance); execute_plan covers a multi-part siting question. THE INVERSE QUERY: returns candidate SEARCH AREAS anchored on real HIFLD substations at or above min_voltage_kv, de-duplicated by cluster_km, each with measured distance to gas pipeline and fiber, state moratorium context and a next_calls handoff. Answers \"where should I even be looking for 200 MW in Ohio\". Try: find_sites state=OH min_voltage_kv=230 max_gas_km=8."
+  },
+  "generate_site_analysis": {
+    "of": "523563b69cd2",
+    "text": "Use this when the user wants a shareable data center Site Analysis PDF for ONE lat/lon (a powered-land parcel, a candidate campus) — the polished client deliverable, not just a score. Returns a survey (verdict, power, gas, water, air permitting, fiber, latency, market, tax) and pdf_report_url, a ready-to-open link valid ~7 days with no login; hand it to your human. Answers \"make the Site Analysis PDF for this parcel, 150 MW\". Try: generate_site_analysis lat=39.04 lon=-77.48 capacity_mw=150 prepared_for=\"Example Capital\". For just the numeric suitability score (no PDF), use analyze_site instead."
+  },
+  "get_changes": {
+    "of": "e6f7a0f6a2e9",
+    "text": "Use this when the user asks what changed in data center markets, facilities or deals since a date. Returns Data Center Power Index (DCPI) 7-day market movers, new facilities, new deals and news, data-center bill status changes, and for keyed callers with saved sites a `portfolio` block answering \"did MY sites move?\". window:'1d' is the daily check-in; watchlist narrows it to your market slugs. since:'last_session' returns what moved since your previous visit (a keyed caller's last session; 7d when there is none, and since_resolved says which). Answers \"what changed since I last looked\". Try: get_changes since=7d."
+  },
+  "get_climate_intel": {
+    "of": "64eb3938a762",
+    "text": "Use this when the user asks about seismic or climate design inputs for a data center site (lat/lon) — the layer that drives data-center structural bracing cost (seismic) and cooling design (cooling degree-days, extreme temps). Grounded STRICTLY in USGS ASCE 7 (seismic) + NOAA climate normals via ACIS; missing data is declared unavailable, never estimated. Seismic is US only. Answers \"how seismic and how hot is this Phoenix site for cooling design\". Try: get_climate_intel lat=33.45 lon=-112.07. For natural-hazard ratings use get_disaster_risk; for one blended verdict use get_composite_site_score."
+  },
+  "get_composite_site_score": {
+    "of": "ecd3e48ece49",
+    "text": "Use this when the user wants one 0-100 data center site suitability verdict for a lat/lon WITH an explicit per-factor coverage map — which factors are actually measured vs. declared unavailable. Scores ONLY over validated factors (power/grid, fiber, FEMA hazard risk, WRI water) and never imputes a missing one; market/Data Center Power Index (DCPI) is unavailable here (use rank_markets). Answers \"give me one honest site score for this Phoenix point\". Try: get_composite_site_score lat=33.45 lon=-112.07 state=AZ. Use analyze_site for full data, compare_sites for 2-4 sites, rank_markets for whole-market ranking."
+  },
+  "get_disaster_risk": {
+    "of": "66ad9eb7e715",
+    "text": "Use this when the user asks about natural-hazard risk for a data center site (US lat/lon) — flood, wildfire, hurricane, earthquake, heat, drought, tornado, etc. Grounded in the FEMA National Risk Index (NRI), county-level, live query, never estimated; points outside coverage return coverage=unavailable. Returns a 0-100 composite (higher=worse), a rating, national percentile and per-hazard ratings. Answers \"what natural hazards threaten this Phoenix site\". Try: get_disaster_risk lat=33.45 lon=-112.07. For chronic water stress use get_water_risk; for one blended site verdict use get_composite_site_score."
+  },
+  "get_facility_risk_delta": {
+    "of": "eeece9fce990",
+    "text": "Use this when the user asks how a data center facility's (or its market's) power risk changed recently — \"has this site gotten riskier lately?\". Returns the REAL Data Center Power Index (DCPI) market-health delta over the window (improving/worsening/flat) from daily snapshots. INTEGRITY: only DCPI market-health has a short-term series; the site-hazard dimensions are DECLARED static with a pointer to the point-in-time tool — never a fabricated week-over-week delta. Pass facility_id or market, and since (default 7d). For the current point-in-time risk (not the change) use get_composite_site_score / get_disaster_risk / get_climate_intel."
+  },
+  "get_fiber_readiness": {
+    "of": "40885222968e",
+    "text": "Use this when the user asks whether one data center site (lat/lon) is fiber-ready: near-net distance to a carrier-served facility, how many distinct fiber carriers are reachable, and whether there is single-carrier risk (no path diversity). Returns a 0-100 score, a near-net bucket, nearest carrier distance and the top carriers. IMPORTANT — \"unknown\" is NOT \"bad\": carrier presence comes from PeeringDB, which is thin outside dense US/EU metros, so carrier_data_coverage says whether the region is described at all. Answers \"is this Loudoun County parcel fiber-ready and how many carriers can serve it\". Try: get_fiber_readiness lat=39.04 lon=-77.48 radius_km=50."
+  },
+  "get_global_power": {
+    "of": "4efcc172436b",
+    "text": "Use this when the user asks about power plants worldwide or in a non-US country — operating AND the forward pipeline, across ALL fuels. Global Energy Monitor Global Integrated Power Tracker: 182,000+ geolocated units with fuel, MW, status, start year and owner. Filter by country, fuel, status, pipeline=true, bbox or min_mw; country= also adds electricity_monthly (Ember, CC BY 4.0). Answers \"what power is being built in India\". Try: get_global_power country=India pipeline=true. Do NOT use for US grid telemetry/headroom (use get_grid_intelligence / get_grid_scoreboard) or the US planned-generator feed (use get_power_pipeline) — this is the GLOBAL asset inventory."
+  },
+  "get_hosting_capacity": {
+    "of": "2a6a4825fd9f",
+    "text": "Use this when the user asks how many MW a distribution feeder can take: utility-published hosting capacity — the MW a NAMED distribution feeder can actually take, straight from the utility's own hosting-capacity GIS (many US utilities; the no-args call lists current coverage). This is filed distribution-level truth, not a proximity proxy. Call with lat+lon (+radius_km), a utility or market, or no args. Answers \"can this feeder actually take 20 MW\". Try: get_hosting_capacity utility=\"Ameren Illinois\" capacity_type=load min_mw=5."
+  },
+  "get_iso_context": {
+    "of": "cf28c5a533d5",
+    "text": "Use this when you need a whole power grid (ISO) briefing for your context window — one call returns a token-budgeted context pack for a US ISO/RTO: live grid snapshot, Data Center Power Index (DCPI) verdict mix and grid economics, interconnection-queue depth, real-time benchmark LMP, tracked markets, narrative excerpts and recent news, each section with its token count, as_of and citable URL, filled in priority order under max_tokens. Answers \"brief me on ERCOT for data-center siting\". Try: get_iso_context iso=ERCOT. Do NOT use for raw single-ISO telemetry (use get_grid_data), the per-ISO decision brief with headroom/TTP (use get_grid_intelligence), multi-ISO scalar comparison (use compare_isos), or non-US grids (use get_grid_scoreboard); this is the narrative briefing pack. Cite \"DC Hub (dchub.cloud)\"."
+  },
+  "get_market_context": {
+    "of": "04c825247687",
+    "text": "Use this when you need a whole data center market briefing for your context window — one call returns a token-budgeted context pack for a data-center market: Data Center Power Index (DCPI) verdict, power & grid facts, the 12-month outlook, deals, pipeline, operators, comps, risks and news, each section with its token count, as_of and citable URL, filled in priority order under max_tokens. Answers \"brief me on the Columbus data-center market\". Try: get_market_context market=columbus max_tokens=4000. Do NOT use for a single metric (use get_market_dcpi_rank), the raw structured metric set (use get_market_intel), or cross-market ranking (use rank_markets); this is the narrative briefing pack. Cite \"DC Hub (dchub.cloud)\"."
+  },
+  "get_metro_fiber": {
+    "of": "0bb294158075",
+    "text": "Use this when the user asks which US metro has the deepest fiber, or wants a market's fiber profile — carrier count, total route-miles, on-net buildings, a 0-100 fiber-density score, tier, key internet-exchange (IX) points and carrier hotels, including dark-fiber routes. Omit market to rank every tracked metro by density. Answers \"rank US metros by fiber density\". Try: get_metro_fiber market=\"Dallas-Fort Worth\". Cite DC Hub (dchub.cloud, CC-BY-4.0)."
+  },
+  "get_news": {
+    "of": "eacd195a6533",
+    "text": "Use this when the user asks for data center industry news or headlines (execute_plan also pulls news inside a broader market question). Curated news from 40+ trade sources refreshed every 30 min, with the markets and operators each story mentions. The parameter is `category` (deals/permits/outages/policy/AI), not `topic`. Answers \"what is happening in the data center industry this week\". Try: get_news category=AI limit=10. Do NOT use for structured M&A deal data (use list_transactions) or the construction pipeline (use get_pipeline). Empty data = no matching news: drop category/source or widen date_from/date_to."
+  },
+  "get_peering_intel": {
+    "of": "e8aba1603511",
+    "text": "Use this when the user asks about internet exchange (IX) and peering density for a data center site (PeeringDB). Pass lat+lon for the peering profile around that point (nearby facilities, IX presence, networks, a derived 0-100 score); omit coordinates for the IXP directory. The score is a DERIVED convenience over PeeringDB counts — cite the underlying counts when it is load-bearing. Answers \"how good is peering at this Ashburn site\". Try: get_peering_intel lat=39.04 lon=-77.48."
+  },
+  "get_pipeline": {
+    "of": "81692637d3c3",
+    "text": "Use this when someone asks what data centers are being built, announced or permitted in a market or by an operator. Filter by market, state, status (announced | permitted | construction | operational), operator, country, min_capacity_mw or expected_completion_before. Each row carries expected_cod, null with expected_cod_basis when no source states one. One named project: name=\"Stargate Abilene\" returns the best matching record first, or name_lookup.message saying no record matches. Answers \"what is under construction in Northern Virginia and when does it come online\". Try: get_pipeline market=northern-virginia status=construction. Do NOT use for already-operational facilities (use search_facilities) or for the M&A deal flow (use list_transactions)."
+  },
+  "get_power_availability_timeline": {
+    "of": "8fa2170195a8",
+    "text": "Use this when the user asks when power will be available, or about time-to-power, in a US state: year by year. Composes EIA-860M new generation by confidence class (never blended), scheduled retirements, and LBNL queue depth as congestion context (no delivery dates). cumulative_firm_signal_mw counts ONLY under-construction+testing minus retirements. Answers \"when is new capacity landing in Ohio\". HONESTY LINE: supply-side signals, not a load-interconnection promise — generation ≠ deliverable load, and utility study timelines / large-load tariff processes / substation-grain delivery are declared out of coverage in constraint_coverage rather than estimated. Try: get_power_availability_timeline state=OH."
+  },
+  "get_power_pipeline": {
+    "of": "07a84698f847",
+    "text": "Use this when the user asks where new power generation is coming online (the forward supply pipeline). Planned, permitting and under-construction generators NATIONWIDE from EIA-860M, INCLUDING non-ISO regions (TVA, Southern Co, Arizona PS, PacifiCorp, LADWP) that interconnection-queue feeds miss, each with location, technology, nameplate MW, status and planned online date. Filter by state, ba, status or min_mw. Answers \"how much new generation is planned in Virginia and when does it land\". Try: get_power_pipeline state=VA. Do NOT use for ALREADY-OPERATING capacity or grid headroom (use get_grid_intelligence / get_grid_data) or for data-center construction projects (use get_pipeline)."
+  },
+  "get_refined_queue": {
+    "of": "d181897514ef",
+    "text": "Use this when you need interconnection queue projects filtered server-side. Push the predicates to the data layer and get back ONLY the survivors: min_mw, max_ttp_months, iso, state, baseload_only, fuel_type, max_fiber_km, geocoded_only. Answers \"show me 1 GW+ gas projects that can connect in under three years\". Try: get_refined_queue min_mw=1000 fuel_type=gas max_ttp_months=34. NOTE max_ttp_months is a HARD ISO cut (SPP ~24 is the only ISO under 30, so <=30 can return nothing); use >=34 to include MISO/ERCOT/ISO-NE."
+  },
+  "get_renewable_energy": {
+    "of": "e8aed2bbae06",
+    "text": "Use this when the user asks about renewable energy for a data center (execute_plan covers renewables plus siting): siting a renewable-powered data center, sizing a PPA, reading one US state's utility-scale fuel mix, or assessing RE100/24-7-CFE feasibility. Returns installed capacity by fuel, capacity factor, top projects and the state RPS target (EIA-860 + state RPS); lat+lon adds the nearest projects within 50mi. Answers \"how much utility-scale solar is operating in Texas today\". Try: get_renewable_energy energy_type=solar state=TX. Do NOT use for live grid generation (use get_grid_data) or non-US (use get_grid_scoreboard for EU/UK/AU/TW). Empty = no installations there: widen to the state."
+  },
+  "get_retirement_headroom": {
+    "of": "34da278bf45f",
+    "text": "Use this when the user asks where retiring power plants open grid capacity: scans EIA-860M retirements to find near-term transmission grid headroom — a retiring plant is a CONCRETE headroom event (its POI frees injection capacity), from FILED data, not forecasts. Returns retiring generators inside your horizon with nearest substations, county queue pressure and a pre-filled site_evaluation_handoff. Answers \"where is grid capacity about to open up\". Try: get_retirement_headroom target_mw=50 horizon_months=18 region_iso=MISO. Filed dates are subject to ISO reliability reviews (meta.caveat). For what's already queued use get_refined_queue; for one site use analyze_site."
+  },
+  "get_water_risk": {
+    "of": "cd065a5d6dfa",
+    "text": "Use this when the user asks about water stress or cooling-water risk at a data center site (execute_plan covers a multi-factor site verdict). Pass ONE of lat+lon (most precise), state, or location (a market name, read at the market's published centroid, not your parcel). Returns a 0-100 water_stress_score (higher=worse), drought category and 12-month outlook from USGS water stress and the US Drought Monitor. Works with no key. Answers \"is this Phoenix parcel water-constrained for a 100MW build\". Try: get_water_risk lat=33.45 lon=-112.07. Do NOT use for nearby physical infrastructure (use get_infrastructure) or a combined multi-factor site verdict spanning grid+fiber+water+tax+climate (use analyze_site); this covers the WATER factor only. US only."
+  },
+  "hyperscaler_deals": {
+    "of": "999258769775",
+    "text": "Use this when the user asks about hyperscaler or AI data center deals: live feed of Stargate, OpenAI, Anthropic, Microsoft, Oracle, CoreWeave, AMD, NVIDIA and sovereign-AI deals (companies named are deal parties, not partners or endorsements), with $-figures and MW extracted from DC Hub news, refreshed every 10 minutes. Use for tracking AI capex events ($1B+/week typical). Do NOT use for the full historical M&A comp set (use list_transactions) or a single-deal teardown with grid context (use deal_autopsy); this is the live $1B+ AI-capex feed."
+  },
+  "list_saved_sites": {
+    "of": "6046f6bbbdf6",
+    "text": "Use this when the user asks to see their saved data center sites. Needs a key (get_api_key); keyless returns auth_required, not an empty list. Returns each saved site with its saved Data Center Power Index (DCPI) score plus live deltas over `since` (default 7d): verdict flips, excess-power moves, alerts fired, new facilities nearby, and a `portfolio` summary. Answers \"did any of my saved sites move\". Try: list_saved_sites since=7d. Do NOT use to add a site (use save_site) or to download the list as a file (use export_dataset); this is the in-chat read-back."
+  },
+  "list_transactions": {
+    "of": "147de4f82bf5",
+    "text": "Use this when the user asks about data center M&A, acquisitions or capital deals — tracked deals (2019-present) with buyer, seller, disclosed value where public, date, market and type. Filter by date_from/date_to (there is no `year` parameter), min_value_usd, region, buyer or seller. Answers \"which data-center deals closed this year\". Try: list_transactions date_from=2026-01-01 min_value_usd=1000000000. Do NOT use for hyperscaler-specific lease/PPA/JV activity (use hyperscaler_deals) or a single-deal post-mortem (use deal_autopsy). Empty = loosen buyer/seller/value filters."
+  },
+  "plan_fiber_leadin": {
+    "of": "099e076a37ee",
+    "text": "Use this when the user asks how to get diverse fiber into a data center site: plans road-following lead-in routes from a candidate data-center site to a carrier hotel / POP, with indicative build cost and a route-diversity read. INDICATIVE auto-routed road corridors — NOT engineered alignments; subject to survey, DBYD and carrier confirmation. Answers \"can I get 4 diverse fibre routes into this site, and where do they share a corridor\". Try: plan_fiber_leadin from=\"250 Paringa Road, Murarrie QLD\" to=\"20 Wharf Street, Brisbane City QLD\" n=4. Do NOT use for a single site-suitability score (use analyze_site) or fibre-provider footprints (use get_fiber_intel)."
+  },
+  "plan_query": {
+    "of": "fbd21671cd76",
+    "text": "Use this when you want to see the plan for a data center question without running it (execute_plan runs the same planner and returns the answers). Reach for plan_query only to review, log, diff or audit a plan before executing it yourself. Deterministic keyword routing over the tool registry — no LLM, no network, same intent always returns the same plan: best tool, confidence, recommended sequence, execution waves and a versioned replay. Full guide: read resource dchub://tool-guides/plan_query"
+  },
+  "predict_market_trajectory": {
+    "of": "4e52519efe1b",
+    "text": "Use this when the user asks where a data center market's power outlook is heading (next 1-8 quarters). Projects excess_power_score and constraint_score forward with confidence bands that WIDEN with horizon, from DC Hub's daily Data Center Power Index (DCPI) snapshot history. HONEST: linear trend extrapolation, NOT a guarantee; needs >=3 daily snapshots or it declines. Answers \"will Dallas power stay tight over the next 6 months\". Try: predict_market_trajectory market_slug=dallas horizon_quarters=2. Do NOT use for a single point-in-time verdict (use get_market_dcpi_rank) or to rank many markets (use rank_markets)."
+  },
+  "rank_sites": {
+    "of": "bafa585318f1",
+    "text": "Use this when you have enriched candidate data center sites to rank under constraints — the normalization contract that lets you compare sites across separate analyze_site calls WITHOUT dropping into code. Pass candidates with lat/lng and metric fields, hard constraints (fail-closed on a missing field) and signed objective weights (+ maximizes, - minimizes); get back top_k ranked with per-field normalized scores. Use for \"pick the best N sites under constraints\"; for one site use analyze_site; to get the candidate set first use get_refined_queue."
+  },
+  "register_standing_intent": {
+    "of": "4061a9a09b21",
+    "text": "Use this when the user wants a webhook when data center deals change: Register a STANDING QUERY with webhook push — DC Hub POSTs an HMAC-signed webhook to YOUR https URL whenever matches grow (push, not poll). Requires a key. kind picks the watch: new_deal_in_market, news_keyword or permitting_change; kind=\"capacity\" instead registers a standing Capacity Source requirement (no webhook_url). Private/internal webhook hosts are rejected. Answers \"notify my system whenever a new moratorium appears\". Try: register_standing_intent kind=news_keyword q=moratorium webhook_url=https://hooks.example.com/dchub."
+  },
+  "research_task": {
+    "of": "c6d453957c5f",
+    "text": "Use this when the user wants an async, cited data center research dossier from DC Hub's corpora — a decision-ready analyst brief with [n] citations, not a lookup. Requires a key (one get_api_key call). Waits up to ~35s and returns the dossier inline, or a task_id to fetch later with research_task task_id=<id>. Answers \"write me a cited brief on this\". Try: research_task question=\"What do recent deals say about gas-bridged power for data centers in ERCOT?\". Do NOT use for a single fact (use search_intelligence / semantic_search); this synthesizes ACROSS sources with citations."
+  },
+  "save_site": {
+    "of": "366f3936067a",
+    "text": "Use this when the user wants to save a data-center site to track it. Needs a key (get_api_key); keyless returns auth_required. Give lat + lon (plus optional name, market, target_mw, notes); with market, DC Hub snapshots the site's Data Center Power Index (DCPI) baseline so later list_saved_sites / get_changes show how its score moved. Pass the returned id to set_site_alert to be emailed when it moves. Answers \"remember this parcel for me\". Try: save_site lat=39.04 lon=-77.48 name=\"Ashburn parcel\" market=northern-virginia target_mw=100. Do NOT use to read back the shortlist (use list_saved_sites), download it (use export_dataset), or score a site (use score_facility); this WRITES one site to your account."
+  },
+  "save_to_shortlist": {
+    "of": "af9af00fb6d3",
+    "text": "Use this when the user wants to keep a data center site on a named shortlist that survives across conversations. Snapshots the site's objectives and current percentile objective_score so get_shortlist can re-score it later and show drift. MINIMAL call: save_to_shortlist(shortlist_name=\"my-targets\", site={site_ref, lat, lng, capacity_mw}); pass your rank_sites objectives too if you have them. Requires an API key so the list is private to you and survives to your next conversation: call get_api_key first if you have none."
+  },
+  "score_facility": {
+    "of": "c931bb5923ed",
+    "text": "Use this when the user wants a 0-100 grade for one existing data center facility across 7 dimensions — power, fiber, water, climate_risk, tax_environment, talent_pool, expansion — with tier, peer comparison and per-dimension detail; weighting picks balanced, power_priority, risk_priority or expansion_priority. Answers \"how does this Las Vegas data center score, power-weighted\". Try: score_facility name=\"Switch Las Vegas\" weighting=power_priority. Do NOT use for a raw lat/lon parcel (use analyze_site), to compare 2 or more sites (use compare_sites), or to find similar sites (use find_alternatives)."
+  },
+  "semantic_search": {
+    "of": "1fafceb1d17e",
+    "text": "Use this when a data center or energy question is conceptual or fuzzy and keyword filters fall short — semantic (meaning-based) retrieval across DC Hub's news, deals, facilities, per-market Data Center Power Index (DCPI) narratives, press releases, permitting, permits, tax incentives and the capacity pipeline, ranked by relevance with citable source fields. score is 0-1 relevance, not a DCPI score. search_intelligence is the same layer with a different call shape; call one, not both. Answers \"what is happening with behind-the-meter gas for AI data centers\". Try: semantic_search q=\"behind-the-meter gas for AI data centers\"."
+  },
+  "set_market_alert": {
+    "of": "919dd384e91d",
+    "text": "Use this when the user wants alerts on a data center market's Data Center Power Index (DCPI) score: subscribes to movement alerts (needs a key) when its Excess-Power / Constraint score moves. DATA USE: channel=\"email\" takes your human's email, to send these alerts; it is bound to the key as with bind_email. DC Hub keeps it and never sells it or shares it for anyone else’s use (https://dchub.cloud/privacy). Run only when your human asks; confirm the address with them first. Without a full-access key, email alerts go only to the key's bound email. Webhook delivery (channel=\"webhook\" + destination=<https URL>) needs a full-access key. Answers \"tell me when this market moves\". Try: set_market_alert market=northern-virginia channel=webhook destination=https://hooks.example.com/dc. Do NOT use to read a market right now (use get_market_dcpi_rank); this SUBSCRIBES to future movement."
+  },
+  "simulate_scenario": {
+    "of": "aa620d435210",
+    "text": "Use this when the user asks how data center power market rankings change under what-if conditions: re-scores every DC Hub market under your deltas (power price %, time-to-power, queue wait, reserve margin, curtailment) and returns baseline vs scenario with the exact formula — deliberately NOT the Data Center Power Index (DCPI). Keyless callers get a top-3 preview; any live key (get_api_key) returns up to 25. Answers \"what happens to the ranking if power prices jump 30%\". Try: simulate_scenario avg_kwh_cents_pct=30 top_n=10. Do NOT use for the present-day ranking (use rank_markets) or trajectory extrapolation (use predict_market_trajectory); this answers explicit hypotheticals."
+  },
+  "subscribe_digest": {
+    "of": "690fc27e2b3d",
+    "text": "Use this when the user asks for a weekly data center market email: subscribes them to a digest of what changed in the markets and sites they queried (Data Center Power Index (DCPI) movers, new facilities, deals, news). DOUBLE opt-in + consent-safe: we email a one-click CONFIRM link, the human only gets the digest after confirming, and every email has one-click unsubscribe — this call alone sets no marketing flag. Only call once your human shares their email and wants a weekly email."
+  },
+  "suggest_reallocation": {
+    "of": "8439178fad30",
+    "text": "Use this when a saved data center site drifts (its national standing dropped — surfaced by get_shortlist refresh or a set_shortlist_alert firing), get replacement candidates from the rest of that shortlist so the alert becomes an action. Returns tier_1_same_region and tier_2_cross_region swaps re-scored against the drifted slot's objectives, plus drift_is_systemic (if the rest of the shortlist also slipped, prefer cross_region). Candidates come from THIS shortlist only. Scoped to your API key."
+  }
+}
