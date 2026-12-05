@@ -54,4 +54,30 @@ describe('report page of an answer cut to its first rows', () => {
       executed: [{ step: 1, tool: 'get_pipeline', args: {}, status: 'executed', result: { ...full, rows_shown: 2, rows_total: 2 } }] } };
     expect(PR.buildReportPayload(r, { composed }).headline).toBe(composed.answer.headline);
   });
+  it('/mcp: its own headline, facts, fact header and lead give way to the count line when a step was cut', () => {
+    const entry = { step: 1, tool: 'get_pipeline', args: { market: 'midland-tx' }, status: 'executed', result: full };
+    const ia = { headline: 'Vistra 486 MW and New Era 250 MW are planned.', as_of: '2026-12-04',
+      facts: [{ text: 'Vistra — Midland, Texas 486 MW', tool: 'get_pipeline' }, { text: 'ERCOT queue 461 GW', tool: 'get_grid_intelligence' }] };
+    const out = { _entity: 'plan_execution', ok: true, intent: Q, intent_class: 'project_list', intent_answer: ia,
+      facts: [{ text: 'New Era — Ector County, Texas 250 MW', tool: 'get_pipeline' }],
+      fact_header: 'SOURCE: DC Hub (dchub.cloud) | AS_OF: 2026-12-04\nSUMMARY: Vistra 486 MW | New Era 250 MW', executed: [entry] };
+    const sc = compactFirstPlan(out, new Map([[entry, full]]), { cap: 1, budget: 10 });
+    sc.facts = out.facts; sc.fact_header = out.fact_header;
+    const r = { content: [{ type: 'text', text: 'Vistra 486 MW and New Era 250 MW are planned in Midland-Odessa.' }], structuredContent: sc };
+    const p = PR.buildReportPayload(r, { composed });
+    const blob = JSON.stringify(p);
+    for (const t of NAMES) expect(blob, t).not.toContain(t);
+    expect(p.headline).toBeUndefined();
+    expect(p.lead).toBeUndefined();
+    expect(p.facts.map((f) => f.text)).toEqual(['ERCOT queue 461 GW',
+      'get_pipeline: the answer showed 1 of 2 rows. Names and figures held back at this access level.']);
+    expect(p.held_back).toBe(true);
+  });
+  it('/mcp: an uncut answer keeps its own headline, facts and lead', () => {
+    const r = { content: [{ type: 'text', text: 'Vistra 486 MW is planned.' }], structuredContent: { _entity: 'plan_execution', ok: true,
+      intent: Q, intent_answer: { headline: 'Vistra 486 MW.' }, executed: [{ step: 1, tool: 'get_pipeline', status: 'executed', result: full }] } };
+    const p = PR.buildReportPayload(r);
+    expect(p.headline).toBe('Vistra 486 MW.');
+    expect(p.lead).toBe('Vistra 486 MW is planned.');
+  });
 });
