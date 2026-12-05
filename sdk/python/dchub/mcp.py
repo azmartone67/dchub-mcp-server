@@ -23,7 +23,7 @@ import urllib.request
 __all__ = ["DCHub", "check_via", "user_agent", "CLIENT_NAME"]
 
 _DEFAULT_ENDPOINT = "https://dchub.cloud/mcp"
-SDK_VERSION = "0.3.1"  # = pyproject.toml and dchub.__version__
+SDK_VERSION = "0.3.2"  # = pyproject.toml and dchub.__version__
 
 # 2026-10-31: the client name was "dchub-python-sdk". server.mjs _INTERNAL_SELF_TAG
 # (and the backend's normalize_write_platform) rewrite any name containing "dchub",
@@ -32,7 +32,7 @@ SDK_VERSION = "0.3.1"  # = pyproject.toml and dchub.__version__
 CLIENT_NAME = "dc-sdk-python"
 _USER_AGENT = f"{CLIENT_NAME}/{SDK_VERSION}"
 
-# An optional user-agent suffix, e.g. your app name: "dc-sdk-python/0.3.1 (acme-siting)".
+# An optional user-agent suffix, e.g. your app name: "dc-sdk-python/0.3.2 (acme-siting)".
 # DC Hub's own test and release runs set DCHUB_UA_SUFFIX="(dc-own-run)" so its usage counts
 # can drop them (dchub-backend routes/mcp_funnel_events.OWN_SDK_RUN_UA_MARK) without
 # changing what the server returns. Printable ASCII only, at most 60 characters.
