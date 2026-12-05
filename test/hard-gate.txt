@@ -1038,3 +1038,4 @@ test/why-dchub-market-count-scope.test.mjs
 test/windsurf-path-and-claim-copy.test.mjs
 test/withheld-label-1121.test.mjs
 test/write-tool-annotation-accuracy.test.mjs
+test/report-page-rows-held-1205.test.mjs
