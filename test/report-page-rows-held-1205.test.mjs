@@ -1,0 +1,57 @@
+// report-page-rows-held-1205.test.mjs -- Grok 2026-12-05: a keyless /mcp/claude execute_plan, the day's first full
+// answer, cut the Midland pipeline step to 1 of 2 rows (rows_shown 1, rows_total 2). Its /r/a/ page named both projects
+// with MW, twice, from the answer composed over the full rows. A cut step is said on the page as its count line only.
+import { describe, it, expect } from 'vitest';
+import * as PR from '../lib/plan-report.mjs';
+import { compactFirstPlan } from '../lib/keyless-first-full.mjs';
+
+const Q = 'What data center projects are planned in Midland-Odessa, Texas?';
+const row = (name, mw) => ({ project: name, company: name.split(' — ')[0], capacity: mw, status: 'announced', as_of: '2026-12-03' });
+const PIPE = [row('Vistra — Midland, Texas', 486), row('New Era — Ector County, Texas', 250)];
+const full = { _entity: 'pipeline', success: true, count: 2, total_count: 2, pipeline: PIPE, as_of: '2026-12-04' };
+const composed = { intent: Q, answer: { headline: 'Vistra 486 MW and New Era 250 MW are planned.',
+  facts: [{ text: 'Vistra — Midland, Texas 486 MW; New Era — Ector County, Texas 250 MW', tool: 'get_pipeline' }] } };
+const NAMES = ['Vistra', 'New Era', '486', '250'];
+
+// The keyless first full answer exactly as compactFirstPlan cuts it (budget forces one row per step).
+function firstFull() {
+  const entry = { step: 1, tool: 'get_pipeline', args: { market: 'midland-tx' }, status: 'executed', result: full };
+  const out = { _entity: 'plan_execution', ok: true, intent: Q, intent_class: 'project_list', executed: [entry] };
+  const sc = compactFirstPlan(out, new Map([[entry, full]]), { cap: 1, budget: 10 });
+  return { content: [{ type: 'text', text: JSON.stringify(sc) }], structuredContent: sc };
+}
+
+describe('report page of an answer cut to its first rows', () => {
+  it('the fixture is the shape Grok saw: first full answer 1/1, rows_shown 1 of 2', () => {
+    const sc = firstFull().structuredContent;
+    expect(sc.first_full_answer).toMatchObject({ used: 1, limit: 1 });
+    expect(sc.executed[0].figures).toMatchObject({ rows_shown: 1, rows_total: 2 });
+  });
+  it('shows the count line, says figures were held back, and names no project', () => {
+    const r = firstFull();
+    const before = JSON.stringify(r);
+    const p = PR.buildReportPayload(r, { composed });
+    const blob = JSON.stringify(p);
+    for (const t of NAMES) expect(blob, t).not.toContain(t);
+    expect(p.headline).toBeUndefined();
+    expect(p.held_back).toBe(true);
+    expect(p.facts.map((f) => f.text)).toEqual(['get_pipeline: the answer showed 1 of 2 rows. Names and figures held back at this access level.']);
+    expect(PR.reportSaysSomething(p)).toBe(true);
+    expect(JSON.stringify(r)).toBe(before);
+  });
+  it('the same on a full result carrying rows_shown < rows_total, with or without a composed answer', () => {
+    const cut = { ...full, pipeline: PIPE.slice(0, 1), rows_shown: 1, rows_total: 2, rows_field: 'pipeline' };
+    const r = { content: [{ type: 'text', text: '{}' }], structuredContent: { _entity: 'plan_execution', ok: true, intent: Q,
+      executed: [{ step: 1, tool: 'get_pipeline', args: { market: 'midland-tx' }, status: 'executed', result: cut }] } };
+    for (const opt of [{ composed }, {}]) {
+      const blob = JSON.stringify(PR.buildReportPayload(r, opt));
+      for (const t of NAMES) expect(blob, t).not.toContain(t);
+      expect(blob).toContain('the answer showed 1 of 2 rows');
+    }
+  });
+  it('an uncut step keeps its composed answer (all rows shown)', () => {
+    const r = { content: [{ type: 'text', text: '{}' }], structuredContent: { _entity: 'plan_execution', ok: true, intent: Q,
+      executed: [{ step: 1, tool: 'get_pipeline', args: {}, status: 'executed', result: { ...full, rows_shown: 2, rows_total: 2 } }] } };
+    expect(PR.buildReportPayload(r, { composed }).headline).toBe(composed.answer.headline);
+  });
+});
