@@ -6340,14 +6340,18 @@ export async function _mintPlanReport(body, timeoutMs = _PR.PLAN_REPORT_TIMEOUT_
     return await r.json();
   } catch (_) { return null; } finally { clearTimeout(t); }
 }
+// Claude / ChatGPT directory profiles and ChatGPT-identified platforms only when DCHUB_PLAN_REPORT_LINK_PROFILES
+// names them (owner 2026-11-23); the line carries no commerce words, so the directory scrubs leave it intact.
+const _planReportSkipped = (c) => !c || !!c.loopback_step
+  || (c.profile === CLAUDE_PROFILE && !_PR.planReportProfileOn('claude'))
+  || ((c.profile === DIRECTORY_PROFILE || _isCleanPlatform()) && !_PR.planReportProfileOn('chatgpt'));
+/** Will this caller's finished plan get a report page? */
+const _planReportWanted = (c) => _PR.planReportOn() && !_planReportSkipped(c);
 export async function _planReportStep(result, name, c = getCtx()) {
   if (name !== 'execute_plan' || !_PR.planReportOn()) return result;
   return _PR.planReportStep(result, name, {
-    // Claude / ChatGPT directory profiles and ChatGPT-identified platforms only when DCHUB_PLAN_REPORT_LINK_PROFILES
-    // names them (owner 2026-11-23); the line carries no commerce words, so the directory scrubs leave it intact.
-    skip: !c || !!c.loopback_step
-      || (c.profile === CLAUDE_PROFILE && !_PR.planReportProfileOn('claude'))
-      || ((c.profile === DIRECTORY_PROFILE || _isCleanPlatform()) && !_PR.planReportProfileOn('chatgpt')),
+    skip: _planReportSkipped(c),
+    composed: (c && c._reportAnswer) || null,
     mint: (body) => _planReportMint(body),
     client: String((c && c.platform) || 'unknown').slice(0, 40),
     callerClass: _planCallerPaid(c) ? 'paid' : (c && c.api_key ? 'keyed' : 'keyless'),
@@ -37623,7 +37627,12 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       const _gridLead = _gridLine ? _gridLine + ' ' : '';   // after the UNDATED sentence, before the verdict guide
       // siting / power-timing / market-check first answer (item 2); same /mcp/chatgpt freeze.
       // 5.32: a colocation / colocation-price plan leads with the asked market (lib/colocation-answer.mjs).
-      const _coloAnswer = (_isCleanPlatform() || !_answerBlocksAllowed()) ? null
+      // 2026-12-05: the frozen / directory surfaces carry no intent_answer, so their report page (/r/a/<id>) had no answer
+      // on it. There the same composer runs for the page alone: held on the ctx, read by _planReportStep, never in `out`.
+      const _blocksOn = !_isCleanPlatform() && _answerBlocksAllowed();
+      const _composeOn = _blocksOn || _planReportWanted(c);
+      const _composeAnswer = () => {
+      const _coloAnswer = !_composeOn ? null
         : _buildColocationAnswer({ intent: sc.intent, intent_class: sc.intent_class,
             metro: _sig && _sig.__colo ? _sig.__colo.metro : null,
             metros: (_sig && _sig.__colo && _sig.__colo.compare && !_sig.__colo.pair ? _sig.__colo.metros_named : [])
@@ -37633,7 +37642,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             address: _sig && _sig.__colo ? _sig.__colo.address : null,
             supply: !!(_sig && _sig.__colo && _sig.__colo.supply) }, executed, fullByEntry);
       // 5.35 (gap 1): a generation-mix plan leads with the percentages (lib/plan-entities.mjs).
-      const _mixAnswer = (_isCleanPlatform() || !_answerBlocksAllowed()) ? null
+      const _mixAnswer = !_composeOn ? null
         : _buildGenerationMixAnswer({ intent: sc.intent, intent_class: sc.intent_class, grids: _mixGrids(_sig || {}, _STATE_ISO_META) }, executed, fullByEntry);
       // 5.40 (Grok round 2): the place the plan bound, computed once (the cross-domain and power answers both read it).
       let _pl540 = null;
@@ -37641,7 +37650,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         usMarketState: _planUsMarketState, stateScope: _planStateScope }) : null; } catch (_e) { _pl540 = null; }
       // 5.40: the price, gas and withdrawal answers lead with the figure asked; a one-place data-center + power plan
       // leads with both sides (lib/energy-answers.mjs, lib/cross-domain-answer.mjs).
-      const _energyAnswer = (_isCleanPlatform() || !_answerBlocksAllowed()) ? null
+      const _energyAnswer = !_composeOn ? null
         : (_buildLargeLoadAnswer({ intent: sc.intent, intent_class: sc.intent_class, iso: _sig && _sig.iso,
             // _sig is re-derived here (no planner marks), so the ask is read from the question again.
             large_load: _largeLoadAsk(String(sc.intent || '')) }, executed, fullByEntry)
@@ -37688,7 +37697,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             ? _buildCrossDomainAnswer({ intent: sc.intent, intent_class: sc.intent_class, requested_mw: _sig && _sig.mw,
               deadline_months: _sig && _sig.deadline ? _sig.deadline.months : null, place: _pl540 }, executed, fullByEntry)
             : null));
-      const _intentAnswer0 = (_isCleanPlatform() || !_answerBlocksAllowed()) ? null
+      const _intentAnswer0 = !_composeOn ? null
         : _mixAnswer || _coloAnswer || _energyAnswer || buildIntentAnswer({ intent: sc.intent, intent_class: sc.intent_class, place: _pl540,
             // DCPI hold #117162: a keyless caller's market check says a held verdict is held (lib/intent-answers.mjs).
             keyless: !(c && c.api_key),
@@ -37719,25 +37728,31 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           || _priceCoverageAnswer(sc.geography_scope);
       // 5.42 (Grok LAND L2): a land search leads with the areas find_sites named, or says none matched.
       const _landStep = (sc.recommended_sequence || []).find((x) => x && x.land_search);
-      const _landLead = _landStep && !_isCleanPlatform() && _answerBlocksAllowed()
+      const _landLead = _landStep && _composeOn
         ? _landSearchLead(executed, fullByEntry, _landStep.land_label) : null;
       const _intentAnswer1 = _landLead ? _withLandLead(_intentAnswer0, _landLead) : _intentAnswer0;
       // 5.45: a street address that could not be located is said as such, with no site figure under it.
-      const _intentAnswer2 = (_addrGeo && _addrGeo.miss && !_isCleanPlatform() && _answerBlocksAllowed())
+      const _intentAnswer2 = (_addrGeo && _addrGeo.miss && _composeOn)
         ? _addressMissAnswer(_addrGeo.query, _intentAnswer1) : _intentAnswer1;
       // 5.55 (Grok QA 2026-11-20 P2): a find_sites area far from the named metro, or an AVOID metro's areas, never
       // reach the answer without one plain line saying so (lib/siting-caveat.mjs).
       // Grok head-to-head 2026-11-25 (L2): a land answer names its search areas first, then the caveat.
-      const _intentAnswer3 = (!_isCleanPlatform() && _answerBlocksAllowed())
+      const _intentAnswer3 = _composeOn
         ? _withSitingCaveat(_intentAnswer2, _sitingCaveat(executed, fullByEntry, {
           namedMarkets: (_sig && Array.isArray(_sig.__namedMarkets) && _sig.__namedMarkets.length) ? _sig.__namedMarkets
             : (_sig && _sig.__citySlug ? [_sig.__citySlug] : []) }), { after: _landLead && _landLead.headline }) : _intentAnswer2;
       // Grok head-to-head 2026-11-25 (L2): the local-restriction read a siting plan carries (lib/plan-permit-check.mjs)
       // says what is on file for the state, or that nothing is.
-      const _intentAnswer = _withPlainHeadline((!_isCleanPlatform() && _answerBlocksAllowed()
+      return _withPlainHeadline((_composeOn
           && (sc.recommended_sequence || []).some((x) => x && x.permit_check))
         ? _withPermitLine(_intentAnswer3, _permitCheckLine(executed, fullByEntry),
           { after: _landLead && _landLead.headline, asked: _PERMIT_WORD_RE.test(String(sc.intent || '')) }) : _intentAnswer3);
+      };
+      let _intentAnswer = null;
+      if (_blocksOn) _intentAnswer = _composeAnswer();
+      else if (_composeOn) {
+        try { c._reportAnswer = { intent: sc.intent, answer: _composeAnswer() }; } catch (_e) { c._reportAnswer = null; }   // never costs the answer
+      }
       // Item 3 (owner funnel brief 2026-11-11): a one-market siting question ("Is Phoenix a good place to
       // build?") leads with that market's DCPI verdict and its citation line: the FIRST key of the answer,
       // ahead of the plan bookkeeping and of any email ask (which rides a later content block).
