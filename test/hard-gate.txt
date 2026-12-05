@@ -849,6 +849,7 @@ test/relay-one-ask.test.mjs
 test/relay-only-text-json.test.mjs
 test/relay-teaser-post.test.mjs
 test/report-page-answer-1205.test.mjs
+test/report-page-rows-held-1205.test.mjs
 test/request-interpretation.test.mjs
 test/required-args.test.mjs
 test/resolution-gap.test.mjs
@@ -1038,4 +1039,3 @@ test/why-dchub-market-count-scope.test.mjs
 test/windsurf-path-and-claim-copy.test.mjs
 test/withheld-label-1121.test.mjs
 test/write-tool-annotation-accuracy.test.mjs
-test/report-page-rows-held-1205.test.mjs
