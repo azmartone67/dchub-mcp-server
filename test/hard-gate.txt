@@ -506,6 +506,8 @@ test/kff-preview-reason-1119.test.mjs
 test/ladder-stage1.test.mjs
 test/land-site-screen-1119.test.mjs
 test/land-site-screen-e2e-1119.test.mjs
+test/lane-lead-facts-1204.test.mjs
+test/lane-queue-before-withheld-1204.test.mjs
 test/large-load-passthrough.test.mjs
 test/late-key.test.mjs
 test/lazy-auth-v1.test.mjs

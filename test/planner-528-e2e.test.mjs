@@ -9,7 +9,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { startHarness, fenceNetwork, PRO_KEY } from './helpers/claude-directory-harness.mjs';
 
 const PRO = { 'x-api-key': PRO_KEY, 'user-agent': 'dchub-qa-readonly', 'x-dc-client-ip': '203.0.113.28' };
-const SCOREBOARD_DELAY_MS = 9000;
+const SCOREBOARD_DELAY_MS = 15000;
 let H, fence;
 const geocodeHits = [];
 const sc = (r) => r.msg.result.structuredContent || JSON.parse(r.msg.result.content[0].text);
@@ -103,10 +103,13 @@ describe('execute_plan 5.28 (real server.mjs on loopback)', () => {
     const sb = o.executed.find((e) => e.tool === 'get_grid_scoreboard');
     expect(sb, steps(o)).toBeTruthy();
     expect(sb.status, steps(o)).toBe('timed_out');
-    // Bounded by the feed, not the clock (owner 2026-12-02). The cut is 5 s and the stub feed answers at
-    // 9 s, so a step that stopped before 8 s was cut by the timer, not paced by the feed. Locally it reads
-    // ~5.1 s; on a CPU-starved CI runner the server's timer fires 1.2-1.6 s late (6574 ms failed the old
-    // 6500 bound on mcp pipeline 3140730826 at 4 vCPU), which says nothing about the product.
+    // The cap itself, read from the answer: exactly 5 s, whatever the runner's clock does.
+    expect(sb.result && sb.result.timed_out_after_ms, steps(o)).toBe(5000);
+    // Bounded by the feed, not the clock (owner 2026-12-02). The stub feeds answer at 15 s. A step the 5 s timer
+    // did not cut reads `executed` (the scoreboard gives up on its feeds at ~12 s), so the status above catches it;
+    // these two bounds catch a step or plan that was cut and still waited. Locally both read ~5.1 s. On the CI
+    // runner, alone and with one worker, the step read 6.9-8.6 s on 12-04: with the feed at 9 s and the bound at
+    // 8 s that failed 5 main pushes in a day.
     expect(sb.ms, steps(o)).toBeLessThan(SCOREBOARD_DELAY_MS - 1000);
     expect(ms, steps(o)).toBeLessThan(SCOREBOARD_DELAY_MS - 1000);
   }, 120_000);
