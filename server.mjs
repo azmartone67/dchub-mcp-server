@@ -33840,6 +33840,12 @@ export function _routingHint(intentClass, bestTool) {
 const _STEP_SLIM_KEEP = ['ok', 'error', 'empty_result', 'applied_filters',
   'constraint_coverage', 'constraint_coverage_shape', 'request_interpretation',
   'identity', 'citation', 'provenance', 'as_of', 'matched', 'universe', 'quota'];
+// 2026-12-05 (scheduled pipeline #348): the come-back block rides whole, as the slim note promises
+// ("any next-step and access fields are kept whole"). It is stamped once per (session, tool), and a
+// plan's same-tool fan-out steps race for it, so cutting its arrays made truncation.rows_total differ
+// run to run by which step won. The plan keeps one copy anyway (lib/plan-provenance-once.mjs).
+// Kill switch DCHUB_STEP_SLIM_KEEP_NEXT_SESSION=0 restores the old cut (test/m12-wall-relay-url compares to origin/main).
+const _STEP_SLIM_KEEP_NS = ['next_session', '_next_session', 'digest_offer'];
 
 // Grok Note K item 6a (2026-11-15): the SCOPE of an answer is a caveat too. compare_isos says which
 // grids it compared in `isos`; the slim below cut that array to its first row like any other, so a
@@ -33952,6 +33958,9 @@ export function _slimStepResult(out, name, limit = 6000, previewChars = 1200) {
 
     const kept = {};
     for (const k of _STEP_SLIM_KEEP) if (out[k] !== undefined) kept[k] = out[k];
+    if ((process.env.DCHUB_STEP_SLIM_KEEP_NEXT_SESSION || '') !== '0') {
+      for (const k of _STEP_SLIM_KEEP_NS) if (out[k] !== undefined) kept[k] = out[k];
+    }
     for (const k of _STEP_SLIM_SCOPE) if (_isScopeList(out[k])) kept[k] = out[k];
     // Protected fields ride whole at the top level (owner guard above).
     for (const k of Object.keys(out)) if (_STEP_PROTECTED_KEY_RE.test(k)) kept[k] = out[k];

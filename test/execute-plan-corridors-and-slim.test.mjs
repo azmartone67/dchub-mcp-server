@@ -93,6 +93,24 @@ describe('structured slimming', () => {
   });
 });
 
+describe('the come-back block rides whole (pipeline #348 flake, 2026-12-05)', () => {
+  // A plan's same-tool fan-out steps race for the once-per-(session, tool) next_session stamp. Its
+  // arrays were cut and logged in truncation.rows_total, so the step's truncation changed with the winner.
+  it('next_session / _next_session / digest_offer are kept whole and never counted as cut rows', () => {
+    const list = (n, t) => Array.from({ length: n }, (_, i) => t + i);
+    const ns = { also: list(7, 'a'), come_back: { tools: list(6, 't') }, retention_tools: list(8, 'r'), learn: { top_recipes: list(6, 'p') } };
+    const out = { ok: true, rows: Array.from({ length: 50 }, (_, i) => ({ id: i, note: 'n'.repeat(120) })),
+      next_session: ns, _next_session: ns, digest_offer: { channels: list(6, 'c') } };
+    const s = _slimStepResult(out, 'get_power_availability_timeline');
+    expect(s.truncated, 'control: the step was slimmed').toBe(true);
+    expect(s.truncation.rows_total.rows, 'control: real rows are still cut and counted').toBe(50);
+    expect(s.next_session).toEqual(ns);
+    expect(s._next_session).toEqual(ns);
+    expect(s.digest_offer).toEqual(out.digest_offer);
+    expect(Object.keys(s.truncation.rows_total).filter((k) => /next_session|digest_offer/.test(k))).toEqual([]);
+  });
+});
+
 describe('named corridors bind a point', () => {
   it('Loudoun–Prince William scopes to their midpoint, covering both, in VA', () => {
     const d = _planSignals('rank data center sites in the Loudoun–Prince William corridor for 200 MW');
