@@ -49,6 +49,11 @@ describe('US-wide leasable colocation', () => {
   it('leasableRows drops an undisclosed operator or developer', () => {
     expect(leasableRows(rows).map((r) => r.provider)).toEqual(['Equinix', 'Switch', 'DataBank']);
   });
+  it('a joint provider led by a lab is its own campus, not colocation', () => {
+    const j = row('Anthropic / Fluidstack', 'Anthropic Texas AI Campus', { status: 'Planned' });
+    expect(leasableRows([j, row('Flexential', 'Flexential Dallas')]).map((r) => r.provider)).toEqual(['Flexential']);
+    expect(leasableRows([row('Digital Realty / Brookfield', 'DLR JV'), row('Flexential', 'Flexential Dallas')]).length).toBe(2);
+  });
   it('an operating site keeps its row whatever its developer field says', () => {
     const op = row('Equinix', 'Equinix DA6', { developer: 'unknown', status: 'Operational' });
     expect(leasableRows([op, row('Switch', 'Switch LV7')]).map((r) => r.name)).toEqual(['Equinix DA6', 'Switch LV7']);
