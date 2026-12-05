@@ -13,7 +13,7 @@ const names = Object.keys(WIRE_DESCRIPTIONS);
 
 describe('wire descriptions', () => {
   it('covers a real share of the catalog (control: the file is not empty)', () => {
-    expect(names.length).toBeGreaterThanOrEqual(40);
+    expect(names.length).toBeGreaterThanOrEqual(85);
   });
   it('every entry names a registered tool', () => {
     expect(names.filter((n) => !REG.has(n))).toEqual([]);

@@ -145,7 +145,8 @@ describe('G1: /mcp/grok lists a Grok-sized catalog', () => {
     const tools = r.json.result.tools;
     expect(tools.length).toBeGreaterThan(80);
     expect(tools.some((t) => t.outputSchema)).toBe(true);
-    expect(Buffer.byteLength(r.raw)).toBeGreaterThan(200000);
+    // 2026-12-05 (owner): 200 KB -> 150 KB after the wire-description trim (mcp!80); still ~4x the 40 KB Grok cap above.
+    expect(Buffer.byteLength(r.raw)).toBeGreaterThan(150000);
   });
 
   it('a session-bearing tools/list on /mcp/grok still gets the Grok list, not all 92', async () => {
