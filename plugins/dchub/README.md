@@ -14,7 +14,7 @@ Live, dated data on data centers and the power behind them, from [DC Hub](https:
 ## Install
 
 ```
-/plugin marketplace add azmartone67/dchub-mcp-server
+/plugin marketplace add https://gitlab.com/azmartone671/dchub-mcp-server.git
 /plugin install dchub@dchub
 ```
 

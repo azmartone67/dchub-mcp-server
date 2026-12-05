@@ -7,7 +7,7 @@ This plugin connects GitHub Copilot CLI to the DC Hub remote MCP server (`https:
 ## Install
 
 ```bash
-copilot plugin marketplace add azmartone67/dchub-mcp-server
+copilot plugin marketplace add https://gitlab.com/azmartone671/dchub-mcp-server
 copilot plugin install dchub@dchub
 ```
 

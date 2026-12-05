@@ -14,7 +14,7 @@ Agent Skills that teach Claude how to use the **DC Hub** MCP server
 **Install in Claude Code** (MCP server + all skills):
 
 ```
-/plugin marketplace add azmartone67/dchub-mcp-server
+/plugin marketplace add https://gitlab.com/azmartone671/dchub-mcp-server.git
 /plugin install dchub@dchub
 ```
 
