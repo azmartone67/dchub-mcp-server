@@ -212,7 +212,7 @@ claude mcp add dchub --transport http https://dchub.cloud/mcp
 Plugin (MCP server plus three workflow skills), the same two-line path as Claude Code:
 
 ```bash
-copilot plugin marketplace add azmartone67/dchub-mcp-server
+copilot plugin marketplace add https://gitlab.com/azmartone671/dchub-mcp-server
 copilot plugin install dchub@dchub
 ```
 

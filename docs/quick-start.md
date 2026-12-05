@@ -8,8 +8,8 @@ Start with `execute_plan`: one question about grid power, electricity prices or 
 |---|---|
 | Claude Code | `claude mcp add dchub --transport http https://dchub.cloud/mcp` |
 | Codex CLI | `~/.codex/config.toml` (below; no sign-in at setup), or `codex mcp add dchub --url "https://dchub.cloud/mcp"`. If a browser sign-in opens, it is optional; close it and DC Hub still answers. |
-| GitHub Copilot CLI | `copilot plugin marketplace add azmartone67/dchub-mcp-server && copilot plugin install dchub@dchub` (server + skills), or `copilot mcp add --transport http dchub "https://dchub.cloud/mcp"` |
-| Gemini CLI | `gemini mcp add --scope user --transport http dchub https://dchub.cloud/mcp`, then trust the folder when Gemini asks. Or `gemini extensions install https://github.com/azmartone67/dchub-mcp-server --ref main` (some builds refuse git extension installs with a GIT_CONFIG_SYSTEM error; use the command above). |
+| GitHub Copilot CLI | `copilot plugin marketplace add https://gitlab.com/azmartone671/dchub-mcp-server && copilot plugin install dchub@dchub` (server + skills), or `copilot mcp add --transport http dchub "https://dchub.cloud/mcp"` |
+| Gemini CLI | `gemini mcp add --scope user --transport http dchub https://dchub.cloud/mcp`, then trust the folder when Gemini asks. Or `gemini extensions install https://gitlab.com/azmartone671/dchub-mcp-server` (some builds refuse git extension installs with a GIT_CONFIG_SYSTEM error; use the command above). |
 | opencode | `opencode mcp add dchub --url "https://dchub.cloud/mcp"` |
 | VS Code | `code --add-mcp '{"name":"dchub","type":"http","url":"https://dchub.cloud/mcp"}'`, or `.vscode/mcp.json` (below) |
 | Cursor | [Add DC Hub to Cursor](https://cursor.com/install-mcp?name=dchub&config=eyJ1cmwiOiJodHRwczovL2RjaHViLmNsb3VkL21jcCJ9) |
