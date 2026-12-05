@@ -112,6 +112,23 @@ describe('the test', () => {
 });
 
 describe('the measurement client', () => {
+  it('is known by its user agent when the other replica tags the call mcp', async () => {
+    const ua = 'mcp-geo-measurement/1.0 (academic network measurement; read-only search calls)';
+    for (const over of [{ platform: 'mcp', user_agent: ua }, { platform: 'mcp', client_ua: ua }, { platform: 'mcp', user_agent: 'MCPInputContractMeasurement/1.0' },
+      { platform: 'mcp', user_agent: 'mcp-ad-measurement/1.0 (academic research)' }]) {
+      let mints = 0;
+      const { rows, post } = bus();
+      const c = caller('treatment', over);
+      const w = wall();
+      expect(await S._sessionKeyAtWallStep(w, 'search', c, { mint: async () => { mints += 1; return { api_key: KEY }; }, post })).toBe(w);
+      expect(S._sessionKeyLeadStep(w, 'search', c)).toBe(w);
+      expect([mints, rows.filter((x) => x.event === 'exposure').length]).toEqual([0, 0]);
+    }
+    let mints = 0;                                                   // CONTROL: the same tag with another user agent gets its key
+    await S._sessionKeyAtWallStep(wall(), 'search', caller('treatment', { platform: 'mcp', user_agent: 'my-mcp-geo-measurement-fan/1.0' }),
+      { mint: async () => { mints += 1; return { api_key: KEY }; }, post: bus().post });
+    expect(mints).toBe(1);
+  });
   it('gets no session key and no key line, whatever the flags say', async () => {
     let mints = 0;
     const c = caller('', { platform: 'mcp-geo-measurement', user_agent: 'mcp-geo-measurement/1.0 (academic network measurement; read-only search calls)' });
