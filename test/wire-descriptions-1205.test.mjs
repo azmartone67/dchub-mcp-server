@@ -38,6 +38,15 @@ describe('wire descriptions', () => {
       if (REG.get(n).description.trimEnd().endsWith(PLAN_SUFFIX)) expect(out.endsWith(PLAN_SUFFIX), n).toBe(true);
     }
   });
+  it('the key-tool rename on /mcp (claim_free_key -> get_api_key) still serves the copy; other edits do not', () => {
+    const keyed = names.filter((n) => /\bclaim_free_key\b/.test(stripPlanSuffix(REG.get(n).description)));
+    expect(keyed.length).toBeGreaterThan(0);                       // control: the case exists
+    for (const n of keyed) {
+      const body = stripPlanSuffix(REG.get(n).description);
+      expect(wireDescriptionFor(n, body.replace(/\bclaim_free_key\b/g, 'get_api_key')), n).toBe(WIRE_DESCRIPTIONS[n].text);
+      expect(wireDescriptionFor(n, body.replace(/\bclaim_free_key\b/g, 'get_some_key')), n).toBeNull();
+    }
+  });
   it('a registered text that changed falls back to itself, never the stale short copy', () => {
     const n = names[0];
     expect(wireDescriptionFor(n, 'some other registered text')).toBeNull();
