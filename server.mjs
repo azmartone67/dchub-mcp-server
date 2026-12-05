@@ -15192,7 +15192,7 @@ function _postKeyHandedOver(c, name, key, via, post) {
 // callers, QA and the reviewed profiles never enter. Records the exposure in BOTH arms.
 function _searchWallArm(c, name, env, post) {
   if (!_MX.expOn(_MX.SEARCH_WALL_V3, env) || !_SKW.LEAD_WALL_TOOLS.has(String(name || '')) || c.api_key || c.email) return '';
-  if (!_mxAudience(c, name) || _pcIsGrok(c.platform) || _isScriptedClient(c.platform)) return '';
+  if (!_mxAudience(c, name) || _pcIsGrok(c.platform) || _isScriptedClient(c)) return '';
   const identity = _MX.identityOf({ ...c, api_key: '' });
   if (!identity) return '';
   _MX.noteExposure(post || _mxPost, { test: _MX.SEARCH_WALL_V3, identity, tool: name, session_id: c.session_id || '', platform: c.platform || '' });
@@ -15203,7 +15203,7 @@ function _searchWallArm(c, name, env, post) {
 // exp_search_wall_v3: there it returns a promise that waits at most WALL_MINT_WAIT_MS for the key and then answers.
 export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, env = process.env, post = null, waitMs = _SKW.WALL_MINT_WAIT_MS } = {}) {
   try {
-    if (c && _isMeasurementClient(c.platform)) return result;   // no key for a scanner that never presents one
+    if (_isMeasurementClient(c)) return result;   // no key for a scanner that never presents one
     if (!_SKW.sessionKeyAtWallOn(env) || !c || c.loopback_step || _isCleanPlatform()) return result;
     if (c.profile === DIRECTORY_PROFILE || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE) return result;
     if (/chatgpt|openai/i.test(String(c.platform || '')) || isBotOrInternalCtx(c) || _isQaCaller(c)) return result;
@@ -15277,7 +15277,7 @@ export function _sessionKeyResumeStep(result, name, c = getCtx(), env = process.
 // session; no session, no line. Off with DCHUB_SESSION_KEY_AT_WALL. analyze_site keeps its own email unlock. Kill switch DCHUB_WALL_LEAD_KEY_TOOLS=0.
 export function _sessionKeyLeadStep(result, name, c = getCtx()) {
   try {
-    if (!_SKW.sessionKeyAtWallOn() || !_SKW.LEAD_WALL_TOOLS.has(String(name || '')) || _isMeasurementClient(c && c.platform) || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
+    if (!_SKW.sessionKeyAtWallOn() || !_SKW.LEAD_WALL_TOOLS.has(String(name || '')) || _isMeasurementClient(c) || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
     const sid = usableSessionId(c.session_id);
     if (!sid) return result;
     const m = sessionMeta.get(sid) || {};   // {} on the replica that did not open the session: the line, no key claim
