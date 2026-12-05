@@ -78,11 +78,11 @@
 
 import { compactRowsStep as _compactRowsStep, withoutCompactArgs as _withoutCompactArgs } from './lib/compact-rows.mjs';
 import { withHeldDcpiLinks as _withHeldDcpiLinks } from './lib/dcpi-hold-links.mjs';
-import { withKeylessHeldVerdicts as _withKeylessHeldVerdicts, keylessRankingHoldOn as _keylessRankingHoldOn, dropHeldRankRows as _dropHeldRankRows } from './lib/dcpi-hold-verdicts.mjs';
+import { withKeylessHeldVerdicts as _withKeylessHeldVerdicts, keylessRankingHoldOn as _keylessRankingHoldOn, dropHeldRankRows as _dropHeldRankRows, keylessCanvasHoldOn as _keylessCanvasHoldOn, dropHeldShortlist as _dropHeldShortlist } from './lib/dcpi-hold-verdicts.mjs';
 import { buildRankedAnswer, attachRankedRelay } from './lib/ranked-answer.mjs';
 import * as _RTL from './lib/ranked-table-lead.mjs';   // Change 1 2026-11-28, kill DCHUB_RANKED_TABLE_LEAD=0
 import { unlistedToolError } from './lib/unlisted-tool.mjs';
-import { createRouteBackRegistry, buildRouteBack, routeBackEnabled, routeBackNamesNeed, HINT_NEED_IDS, ROUTE_BACK_PATH, ROUTE_BACK_TIMEOUT_MS } from './lib/route-back.mjs';
+import { createRouteBackRegistry, buildRouteBack, routeBackEnabled, routeBackNamesNeed, HINT_NEED_IDS, parcelZoningAsk as _parcelZoningAsk, ROUTE_BACK_PATH, ROUTE_BACK_TIMEOUT_MS } from './lib/route-back.mjs';
 import { takeRerunToken as _takeRerunToken, computeRerun as _computeRerun, applyRerun as _applyRerun } from './lib/plan-rerun.mjs';
 import { planId as _planIdOf, compactReplay as _compactReplay } from './lib/plan-replay-id.mjs';
 import { facilityLeadOn as _facilityLeadOn, facilityLeadRoutingAdjust as _facilityLeadRoutingAdjust, marketArgBoostAllowed as _facilityLeadMarketArgBoostAllowed, FACILITY_LEAD_PLANNER_VERSION as _FACILITY_LEAD_PLANNER_VERSION } from './lib/plan-facility-lead.mjs';
@@ -336,6 +336,7 @@ import { gatedPreviewStep as _gatedPreviewStepImpl, gatedPreviewOn as _gatedPrev
 // Re-exported so tests and the manifest sync see one object.
 import { WALL_COPY_VERSION, SITE_WALL_COPY_VERSION, COUNT_LABEL, SHORT_LINK_RE, decodeGoToken, withUserLine, proWhat, proWallLine as _proWallUserLine, CLAIM_ALT } from './lib/wall-user-line.mjs';
 import { countryScopedPlan, US_ONLY_TOOLS as _US_ONLY_TOOLS, isNonUsMarket as _isNonUsMarket } from './lib/country-scope.mjs';
+import { withLeasableFirst as _withLeasableFirst } from './lib/self-build.mjs';
 import { parcelGpsHint as _parcelGpsHint } from './lib/parcel-gps-hint.mjs';
 import { daedalmapWildfireHint as _daedalmapWildfireHint } from './lib/daedalmap-wildfire-hint.mjs';
 import { mapledgerHint as _mapledgerHint } from './lib/mapledger-hint.mjs';
@@ -4378,6 +4379,16 @@ export function _queueByFuelFromRequest(req) {
   const loop = ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1';
   const on = loop && !!req.headers && req.headers[QUEUE_BY_FUEL_HEADER] === '1';
   if (req && req.headers) delete req.headers[QUEUE_BY_FUEL_HEADER];
+  return on;
+}
+// 5.88: a colocation plan's facility search puts the sites a buyer can lease first, before a preview keeps its first rows
+// (lib/self-build.mjs leasableFirst). Same loopback-only header, so no other caller's search is reordered.
+export const LEASABLE_FIRST_HEADER = 'x-dchub-plan-leasable-first';
+const leasableFirstCtx = new AsyncLocalStorage();
+export function _leasableFirstFromRequest(req) {
+  const ra = String((req && req.socket && req.socket.remoteAddress) || '');
+  const on = (ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1') && !!req.headers && req.headers[LEASABLE_FIRST_HEADER] === '1';
+  if (req && req.headers) delete req.headers[LEASABLE_FIRST_HEADER];
   return on;
 }
 export const VIA_FUNNEL_CHANNELS = new Set(['x', 'linkedin', 'substack', 'reddit', 'media', 'mcp-wall',
@@ -37018,6 +37029,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       try { _sig = _planSignals(String((a && a.intent) || ''), a.context); } catch (_e) {}
       // Item 6a: a queue-by-fuel plan (and only one) has its get_refined_queue step read mw_by_fuel.
       try { if (c && typeof c === 'object') c._planQueueFuel = !!(_sig && _sig.__queueFuelAsk && sc.intent_class === 'interconnection_queue'); } catch (_e) { /* optional */ }
+      // 5.88: a colocation plan's metro search lists leasable sites first; a named pair or a street address is looked up as it is.
+      try { if (c && typeof c === 'object') c._planLeasable = (sc.intent_class === 'colocation' || sc.intent_class === 'pricing_out_of_scope')
+        && !(_sig && _sig.__colo && (_sig.__colo.pair || _sig.__colo.address)); } catch (_e) { /* optional */ }
       const constraintIsoSet = _execConstraintIsoSet(a && a.intent, userCtx, _sig);
       // Inject ONLY when the intent named exactly one geography.
       const constraintIso = constraintIsoSet.length === 1 ? constraintIsoSet[0] : null;
@@ -37695,6 +37709,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             // Fiber 1124 (10a): a point or geocoded address the caller gave leads the fiber answer (lib/fiber-answer.mjs).
             point_given: !!(_sig && _sig.coords && !_sig.placeScope),
             address: _addrGeo && !_addrGeo.miss ? _addrGeo.query : null,
+            // 5.88: one parcel's zoning with no state or point to read is said to be not held, with who to ask (lib/route-back.mjs).
+            parcel_zoning: _parcelZoningAsk(sc.intent) && !(_sig && (_sig.coords || _sig.__address || _sig.state || _sig.stateFromPlace)) ? (_rb || {}) : null,
             constraint_iso: [...constraintIsoSet], resolution_gap: replay && replay.resolution_gap,
             requested_mw: _sig && _sig.mw,
             deadline_months: _sig && _sig.deadline ? _sig.deadline.months : null,
@@ -38061,9 +38077,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         }
       }
       // 2026-12-01 (Brain Dec plan task 1): one operator/owner/developer trio per row, on the merged list too.
-      const _out = _reconcileOwnership(_grp
+      let _out = _reconcileOwnership(_grp
         ? await _searchOperatorGroup(_grp, p, (pp) => callAPI('/api/v1/facilities', pp))
         : await callAPI('/api/v1/facilities', p));
+      if (leasableFirstCtx.getStore() === true) _out = _withLeasableFirst(_out);
       // Say which filters were not applied (see the normalisation in trackedTool): a silent
       // drop would read as "no facility matched".
       let _ig = null; try { _ig = getCtx()._params_not_applied; } catch (_) { _ig = null; }
@@ -40047,6 +40064,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       { const _pst = _mintPlanSessionToken(c && c.session_id); if (_pst) headers[PLAN_SESSION_HEADER] = _pst; }
       // Item 6a: only a queue-by-fuel plan's refined-queue step reads mw_by_fuel.
       if (name === 'get_refined_queue' && c && c._planQueueFuel === true) headers[QUEUE_BY_FUEL_HEADER] = '1';
+      if (name === 'search_facilities' && c && c._planLeasable === true) headers[LEASABLE_FIRST_HEADER] = '1';
       // The step's wall row waits in this plan's sink for the plan's one email ask (lib/plan-wall-sink.mjs).
       if (c && _planEmailAskOn()) {
         if (!c._planWallSinkId) c._planWallSinkId = _planWallSink.open();
@@ -41396,11 +41414,15 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       verdict: S.describe('Optional DCPI verdict filter: BUILD, CAUTION, or AVOID — or ALL to see every scored market in the geography. Defaults to BUILD,CAUTION, so a geography whose markets are all AVOID returns matched:0 plus an `empty_result` block explaining that; re-run with verdict=ALL to see those rows.'),
       limit: LIMIT.describe('Number of shortlist markets to return') },
     async (a) => {
-      const _canvasData = await callAPI('/api/v1/site-selection/canvas', {
+      // 5.88: a keyless US-wide shortlist keeps the markets whose DCPI verdict can be shown (lib/dcpi-hold-verdicts.mjs), as rank_markets.
+      let _holdCv = false;
+      try { const _hc = getCtx(); _holdCv = _keylessCanvasHoldOn(a, !_hc.api_key && !(_hc.loopback_step && process.env.DCHUB_PLAN_STEPS_CALLER_KEY === '0')); } catch (_) { _holdCv = false; }
+      let _canvasData = await callAPI('/api/v1/site-selection/canvas', {
         capacity_mw: a.capacity_mw, region: a.region, state: a.state, iso: a.iso,
         max_months: a.max_months,
-        verdict: a.verdict, limit: a.limit || 12,
+        verdict: a.verdict, limit: _holdCv ? 50 : (a.limit || 12),
       });
+      if (_holdCv) _canvasData = _dropHeldShortlist(_canvasData, a.limit || 12);
       // 2026-11-17 (owner): the locked synthesis names no plan and carries no pitch on /mcp (lib/canvas-teaser-copy.mjs).
       // The directory / Claude / core profiles keep their own scrub. Kill switch DCHUB_CANVAS_TEASER_NEUTRAL=0.
       const data = _neutralCanvasTeaser(_canvasData, { skip: !!(getCtx() || {}).profile });
@@ -43117,6 +43139,7 @@ app.use((req, _res, next) => { const lp = req.socket && req.socket.localPort; if
 app.use(express.json({ limit: '4mb' }));
 app.use((req, res, next) => viaCtx.run(_viaFromRequest(req), next));
 app.use((req, res, next) => queueByFuelCtx.run(_queueByFuelFromRequest(req), next));
+app.use((req, res, next) => leasableFirstCtx.run(_leasableFirstFromRequest(req), next));
 app.use((req, res, next) => listingSrcCtx.run(_listingSrcFromRequest(req, getVia()), next));
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin',  '*');

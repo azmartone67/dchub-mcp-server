@@ -412,6 +412,8 @@ test/grok-daily-answers-1120d.test.mjs
 test/grok-daily-answers-e2e-1120d.test.mjs
 test/grok-daily-routing-1120d-e2e.test.mjs
 test/grok-daily-routing-1120d.test.mjs
+test/grok-fixall-1205-e2e.test.mjs
+test/grok-fixall-1205.test.mjs
 test/grok-ident-log.test.mjs
 test/grok-instructions-tool-count.test.mjs
 test/grok-key-sticky.test.mjs
