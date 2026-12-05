@@ -24,11 +24,12 @@ const DO_NOT = /Do NOT use[^.(]*(?:\([^)]*\)[^.(]*)*\./g;
 
 // Tools whose "Do NOT use" sentence the slimmer drops on /mcp today (2026-11-13). May only shrink.
 // 2026-12-05: get_energy_prices, get_gas_intelligence, get_infra_projects, get_subsea_cables and
-// summarize_for_citation keep theirs again (lib/wire-descriptions.json short copies).
+// summarize_for_citation keep theirs again (lib/wire-descriptions.json short copies); search_intelligence and
+// source_capacity too (after mcp!82's key-name hash fix).
 const KNOWN_LOSING = new Set([
   'compare_isos', 'find_sites', 'get_fiber_readiness',
   'get_hosting_capacity', 'get_metro_fiber', 'get_peering_intel',
-  'get_power_availability_timeline', 'register_standing_intent', 'search_intelligence', 'source_capacity',
+  'get_power_availability_timeline', 'register_standing_intent',
 ]);
 
 let H, fence, served, registered;
