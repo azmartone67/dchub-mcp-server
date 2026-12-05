@@ -115,4 +115,29 @@ describe('report page of an answer cut to its first rows', () => {
     const p = PR.buildReportPayload(previewPlan(step));
     expect(p.headline).toContain('New Era');
   });
+  // Peer session 2026-12-05 after mcp!77: a PAID /mcp/claude answer ("Who are the colocation providers in Dallas?") keeps
+  // its first rows to fit the size budget, not by access level. Its page lost the headline and read "held back at this
+  // access level". A paid caller's page is never cut.
+  it('a paid caller: rows cut for size are not held back; headline, lead and facts stay', async () => {
+    const r = { content: [{ type: 'text', text: 'Colocation providers on record in Dallas-Fort Worth: Equinix, Digital Realty.' }],
+      structuredContent: { _entity: 'plan_execution', ok: true, intent: Q, executed: [
+        { step: 1, tool: 'search_facilities', args: { city: 'Dallas' }, status: 'executed', result: { data: [{ name: 'Equinix DA1' }], rows_shown: 1, rows_total: 10, rows_field: 'data' } }],
+        intent_answer: { headline: 'Colocation providers on record in Dallas-Fort Worth: Equinix, Digital Realty.',
+          facts: [{ text: 'Equinix DA1', tool: 'search_facilities' }] } } };
+    const paid = PR.buildReportPayload(r, { composed, callerClass: 'paid' });
+    expect(paid.headline).toBe('Colocation providers on record in Dallas-Fort Worth: Equinix, Digital Realty.');
+    expect(paid.lead).toBe('Colocation providers on record in Dallas-Fort Worth: Equinix, Digital Realty.');
+    expect(paid.held_back).toBe(false);
+    expect(JSON.stringify(paid)).not.toContain('held back at this access level');
+    for (const cls of ['keyless', 'keyed', null]) {
+      const p = PR.buildReportPayload(r, { composed, callerClass: cls });
+      expect(p.headline, String(cls)).toBeUndefined();
+      expect(JSON.stringify(p), String(cls)).toContain('the answer showed 1 of 10 rows');
+    }
+    let body = null;
+    await PR.planReportStep(r, 'execute_plan', { env: { DCHUB_PLAN_REPORT_LINK: '1' }, callerClass: 'paid',
+      mint: async (b) => { body = b; return { report_url: 'https://dchub.cloud/r/a/' + b.id }; } });
+    expect(body.payload.headline).toContain('Dallas-Fort Worth');
+    expect(body.caller_class).toBe('paid');
+  });
 });
