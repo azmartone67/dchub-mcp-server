@@ -23931,6 +23931,8 @@ export const _PLAN_CLASSES = [
       [/\bavailable\s+(?:data\s*cent(?:er|re)\s+|colo(?:cation)?\s+|wholesale\s+)?capacity\b/i, 3],
       [/\b(?:capacity|data\s*cent\w*|facilit\w*|campus\w*|projects?|supply|mw)\b[^.?!]{0,60}\bcom(?:ing|e)\s+online\b/i, 3],
       [/\bunder\s+construction\b/i, 3], [/\bbeing\s+built\b/i, 2.5], [/\bunder\s+development\b/i, 2],
+      // Grok 2026-12-05 (Frankfurt): "Frankfurt data centers: how many projects, how many MW?" matched no class.
+      [/\bhow\s+many\s+(?:data\s*cent(?:er|re)\s+)?projects?\b/i, 3],
       [/\b(?<!gas\s|power\s|generation\s|transmission\s)pipeline\b(?!\s+(?:gas|routes?|operators?))/i, 2],
       [/\bnew\s+(?:data\s*cent\w*\s+)?supply\b/i, 2],
       // GDL 2026-11-27 (cd2): "operational versus under construction" is this class, not market_comparison's "versus".
@@ -23989,7 +23991,8 @@ export const _PLAN_CLASSES = [
       if (capacityPointersEnabled()) {
         steps.push({ step: steps.length + 1, tool: 'source_capacity', depends_on: [], estimated_calls: 1, routing: 'capacity_procurement',
           why: 'Capacity listed for sale or lease (powered land, powered shells, turnkey, colocation) in the same place, matched on what each listing can deliver. Runs last.',
-          args_hint: { ...(st ? { state: st } : (sm ? { market: sm.city } : {})), ...(d.mw ? { min_mw: d.mw } : {}) } });
+          // Grok 2026-12-05 (Frankfurt): a tracked market with no state sent source_capacity {} (the whole catalogue).
+          args_hint: { ...(st ? { state: st } : (sm ? { market: sm.city } : (pm.market ? { location: String(pm.market).replace(/-[a-z]{2}$/, '').replace(/-/g, ' ') } : {}))), ...(d.mw ? { min_mw: d.mw } : {}) } });
       }
       if (st) {
         steps.push({ step: steps.length + 1, tool: 'get_power_availability_timeline', depends_on: [], estimated_calls: 1, backup: true,
@@ -37656,7 +37659,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             kw: _sig && _sig.__colo ? _sig.__colo.kw : null,
             pair: _sig && _sig.__colo ? _sig.__colo.pair : null,
             address: _sig && _sig.__colo ? _sig.__colo.address : null,
-            supply: !!(_sig && _sig.__colo && _sig.__colo.supply) }, executed, fullByEntry);
+            supply: !!(_sig && _sig.__colo && _sig.__colo.supply),
+            providers: !!(_sig && _sig.__colo && _sig.__colo.providers) }, executed, fullByEntry);
       // 5.35 (gap 1): a generation-mix plan leads with the percentages (lib/plan-entities.mjs).
       const _mixAnswer = !_composeOn ? null
         : _buildGenerationMixAnswer({ intent: sc.intent, intent_class: sc.intent_class, grids: _mixGrids(_sig || {}, _STATE_ISO_META) }, executed, fullByEntry);
