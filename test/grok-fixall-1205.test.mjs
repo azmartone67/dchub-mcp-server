@@ -98,7 +98,8 @@ describe('4 a non-US colocation supply question', () => {
     expect(t.find((x) => x[0] === 'get_market_intel')[1]).toEqual({ market });
     expect(t.find((x) => x[0] === 'search_facilities')[1]).toMatchObject(city);
   });
-  it('no capacity asked, no extra step', () => expect(tools('Which colocation providers operate in Frankfurt?').map((x) => x[0])).not.toContain('get_market_intel'));
+  // Grok 2026-12-05 reversed this: a providers ask reads the brief for its provider list, capacity asked or not.
+  it('a providers ask reads the brief once', () => expect(tools('Which colocation providers operate in Frankfurt?').map((x) => x[0]).filter((t) => t === 'get_market_intel')).toHaveLength(1));
   const FRA = { market: { name: 'Frankfurt' }, as_of: '2026-12-04' };
   it.each([[{ _facility_count_withheld: true, _mw_withheld: true }], [{ _facility_count_in_pro: true, _mw_in_pro: true }]])('withheld figures are said to be withheld', (m) => {
     const a = colo([fac('Equinix'), fac('Iron Mountain', 'Iron Mountain FRA-1'), fac('Digital Realty')], { ...FRA, ...m }, 'Frankfurt', 'Which colocation providers operate in Frankfurt and how much capacity do they have?');

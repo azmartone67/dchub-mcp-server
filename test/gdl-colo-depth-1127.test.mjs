@@ -94,9 +94,12 @@ describe('cd4 colocation supply ask', () => {
     const steps = p.recommended_sequence.map((s) => s.step);
     expect(new Set(steps).size).toBe(steps.length);
   });
-  it('a plain provider ask keeps its plan', () => {
+  // Grok 2026-12-05 reversed this: a provider ask reads the brief for its ranked provider list (lib/market-providers.mjs),
+  // but only the supply ask reads the construction pipeline.
+  it('a plain provider ask reads the brief, not the pipeline', () => {
     const tools = _planQuery('Colocation providers in Dallas', {}).recommended_sequence.map((s) => s.tool);
-    expect(tools).not.toContain('get_market_intel');
+    expect(tools).toContain('get_market_intel');
+    expect(tools).not.toContain('get_pipeline');
   });
   it('the supply line leads with the brief (comma-grouped MW) and names the projects', () => {
     const ex = [
@@ -136,7 +139,7 @@ describe('L2 areas first', () => {
   });
 });
 
-it('the live planner label moves past 5.64', () => { expect(FACILITY_LEAD_PLANNER_VERSION).toBe('5.89'); });
+it('the live planner label moves past 5.64', () => { expect(FACILITY_LEAD_PLANNER_VERSION).toBe('5.90'); });
 
 describe('cd3 specs_not_on_record names address and power (backend 2026-11-27)', () => {
   it('the colocation answer labels them', async () => {
