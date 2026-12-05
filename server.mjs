@@ -23881,7 +23881,9 @@ export const _PLAN_CLASSES = [
       // 5.82 (Grok 2026-12-04): a list ask that names one tracked US market is held to it, as dc_capacity is. "List data
       // center pipeline projects in Midland Texas" read all of Texas and led with Dallas campuses.
       const pm = _planPipelinePlace(d, _planSubmarket(d), st);
-      const mk = pm.market && (d.__pipelineMetro || _usMarketStates(pm.market).length) ? pm.market : (ask.place || null);
+      // 5.89 (Grok 2026-12-05): a market outside the US ("projects planned in Frankfurt") is held to it too; the read
+      // dropped the place and listed announced projects anywhere.
+      const mk = pm.market && (d.__pipelineMetro || _usMarketStates(pm.market).length || (!st && d.__outlook && !d.__outlook.unresolved)) ? pm.market : (ask.place || null);
       const floor = ask.min_mw != null ? ask.min_mw : null;
       return [{ step: 1, tool: 'get_pipeline', depends_on: [], estimated_calls: 1, project_list: true,
         why: 'The named projects the question asks for'
