@@ -88,7 +88,7 @@ dc.tools()                                 # tool names
 ```
 
 `DCHUB_UA_SUFFIX` (or `DCHubMCP(ua_suffix=...)`) appends a label to the User-Agent, e.g. your
-app name: `dc-sdk-python/0.3.1 (acme-siting)`.
+app name: `dc-sdk-python/0.3.2 (acme-siting)`.
 
 ## Compose DC Hub into your own MCP server (new in 0.3.0)
 
