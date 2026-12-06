@@ -480,6 +480,7 @@ test/item1-wall-neutral-line.test.mjs
 test/item6-a-queue-fuel-1128.test.mjs
 test/item6-ikl-1128.test.mjs
 test/item6-ikl-e2e-1128.test.mjs
+test/key-handover-rollout-1206.test.mjs
 test/key-never-worse-than-anon.test.mjs
 test/key-path-next-1120.test.mjs
 test/key-unlock-field-1130.test.mjs

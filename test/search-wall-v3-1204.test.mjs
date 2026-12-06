@@ -33,12 +33,12 @@ const bus = () => { const rows = []; const post = (path, body) => { rows.push({ 
 const mint = async () => ({ api_key: KEY });
 
 describe('the test', () => {
-  it('is 50/50, its own salt, default off', () => {
+  it('is 90/10 since the 2026-12-06 rollout (was 50/50), its own salt, default off', () => {
     expect(MX.expOn(MX.SEARCH_WALL_V3, {})).toBe(false);
     expect(MX.FLAGS[MX.SEARCH_WALL_V3]).toBe('DCHUB_SEARCH_WALL_V3');
     const ids = Array.from({ length: 2000 }, (_, i) => 'ip-' + (i * 7919).toString(16).padStart(64, '0'));
     const share = ids.filter((i) => MX.armFor(i, MX.SEARCH_WALL_V3) === 'treatment').length / ids.length;
-    expect(share).toBeGreaterThan(0.47); expect(share).toBeLessThan(0.53);
+    expect(share).toBeGreaterThan(0.87); expect(share).toBeLessThan(0.93);
   });
   it('arm B: the key, its connector URL and the relayable sentence ride the wall itself', async () => {
     const { rows, post } = bus();
@@ -87,11 +87,10 @@ describe('the test', () => {
       expect(await S._sessionKeyAtWallStep(w, 'search', caller('treatment'), { mint: bad, post: bus().post })).toBe(w);
     }
   });
-  it('CONTROL: flag off, another tool, Grok, a scripted caller, QA and a keyed caller are never exposed', async () => {
+  it('CONTROL: flag off, Grok, a scripted caller, QA and a keyed caller are never exposed (any walled tool is, since 2026-12-06)', async () => {
     const { rows, post } = bus();
     const run = (c, tool = 'search') => S._sessionKeyAtWallStep(wall(), tool, c, { mint, post });
     process.env.DCHUB_SEARCH_WALL_V3 = '0'; await run(caller('treatment')); process.env.DCHUB_SEARCH_WALL_V3 = '1';
-    await run(caller('treatment'), 'analyze_site');
     await run(caller('treatment', { platform: 'grok' }));
     await run(caller('treatment', { platform: 'roi' }));
     await run(caller('treatment', { platform: 'pipeworx' }));
@@ -147,8 +146,10 @@ describe('the lead step keeps one key line', () => {
   it('moves the arm B line whole to the top, once', async () => {
     const c = caller('treatment');
     const r = S._sessionKeyLeadStep(await S._sessionKeyAtWallStep(wall(), 'search', c, { mint, post: bus().post }), 'search', c);
-    expect(text(r).split(KEY).length - 1).toBe(2);                 // the key, and inside its connector URL
+    // the key, its connector URL, and the Keep-this-key line (URL, header, config) right under it
+    expect(text(r).split(KEY).length - 1).toBe(5);
     expect(r.content[0].text).toMatch(new RegExp('^DC Hub made a key for this session: ' + KEY));
+    expect(r.content[0].text.split('\n')[1]).toMatch(/^Keep this key: URL form https:\/\/dchub\.cloud\/mcp\?apiKey=/);
     expect(r.content[0].text).toContain('For your user, word for word');
   });
 });
