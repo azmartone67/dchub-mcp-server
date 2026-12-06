@@ -23216,6 +23216,39 @@ export function _planStateScope(d) {
     ? fromCity : null;
 }
 
+// 2026-12-06 (routing eval #34): US regions the planner reads as their states, largest data-center states first
+// (the fan-out plans the first _PLAN_STATE_FANOUT_CAP and lists the rest as not planned). A region counts only
+// after in / across / the / US / American / desert ("in the US Southwest", "the desert Southwest"), and never
+// before "Power Pool", "ISO", "Gas", "Airlines" or a direction ("southwest of Phoenix", "the southeast corner").
+// "New England" is left out: it is also ISO New England, a grid.
+export const _PLAN_US_REGIONS = [
+  ['southwest', 'the US Southwest', ['AZ', 'NV', 'NM', 'UT']],
+  ['pacific northwest', 'the Pacific Northwest', ['WA', 'OR', 'ID']],
+  ['mountain west', 'the Mountain West', ['CO', 'UT', 'ID', 'MT', 'WY']],
+  ['southeast', 'the US Southeast', ['GA', 'NC', 'SC', 'TN', 'AL', 'FL']],
+  ['midwest', 'the Midwest', ['OH', 'IL', 'IN', 'IA', 'MN', 'WI', 'MI', 'MO']],
+  ['mid-atlantic', 'the Mid-Atlantic', ['VA', 'PA', 'MD', 'NJ', 'DE']],
+  ['northeast', 'the US Northeast', ['NY', 'PA', 'NJ', 'MA', 'CT']],
+];
+// { name, key, states } for the first US region the text names, or null. Pure; never throws.
+export function _planUsRegion(text) {
+  try {
+    const t = String(text || '');
+    for (const [key, name, states] of _PLAN_US_REGIONS) {
+      const k = key.replace(/[- ]/g, '[-\\s]?');
+      const re = new RegExp('\\b(?:in|across|throughout|for|of|the|u\\.?s\\.?|american|desert)\\s+(?:the\\s+)?(?:u\\.?s\\.?\\s+|american\\s+|desert\\s+)?'
+        + k + '(?:ern)?\\b(?!\\s*(?:power\\s+pool|iso\\b|independent\\b|gas\\b|airlines?\\b|of\\b|corner\\b|quadrant\\b|side\\b|part\\b|portion\\b|edge\\b|end\\b|tip\\b|border\\b))', 'i');
+      const m = re.exec(t) || new RegExp('\\b' + k + '(?:ern)?\\s+(?:u\\.?s\\.?\\s+)?states\\b', 'i').exec(t);
+      if (!m) continue;
+      // "southwest Ohio", "southeastern Pennsylvania": a part of one named state, not the region.
+      const after = t.slice(m.index + m[0].length).replace(/^\s+/, '').toLowerCase();
+      if (Object.keys(_PLAN_STATE_NAMES).some((nm) => after.startsWith(nm.toLowerCase()) && !/[a-z]/.test(after.charAt(nm.length) || ''))) continue;
+      return { name, key, states: states.slice() };
+    }
+    return null;
+  } catch (_e) { return null; }
+}
+
 // ── 5.26 (Grok live agent reviews 2026-11-13: Claude, Grok, Mistral ran execute_plan) ──────────
 // Every US state the text names, in the order it names them: full names (a longer name wins its
 // span, so "West Virginia" is not also Virginia), "in TX" / "for TX", and a run of codes joined by
@@ -26210,7 +26243,7 @@ export function _planSignals(intent, context) {
   const state = (c.state && /^[A-Za-z]{2}$/.test(String(c.state).trim())) ? String(c.state).trim().toUpperCase() : null;
   // 5.26: two or more states named ("Texas, Ohio or Georgia") bind NO single state: the plan runs
   // one set of state-scoped steps per state instead (_planStateFanout). A typed context.state wins.
-  const states = state ? [] : _planNamedStates(text);
+  let states = state ? [] : _planNamedStates(text);
   // r-planner-v5.6 (2026-07-30): the state implied by the TEXT, args only.
   // Names first (longest wins, so "West Virginia" beats "Virginia"); then an
   // UPPERCASE 2-letter code anchored on "in "/"for " ("…in VA") — the anchor is
@@ -26365,6 +26398,19 @@ export function _planSignals(intent, context) {
     }
     return (o && typeof o.slug === 'string' && o.slug) ? [o.slug] : [];
   })();
+  // 2026-12-06 (routing eval #34, "a low-water-risk site for a 100MW data center in the US Southwest"): a US
+  // region named with no state, point or market bound no geography, so the water, climate and disaster steps
+  // all skipped and the model fanned get_water_risk out by hand (15-20 calls). The region reads as its states
+  // and the multi-state fan-out runs (_planStateFanout; past _PLAN_STATE_FANOUT_CAP they are listed not planned).
+  let __usRegion = null;
+  try {
+    const _o = __outlook && typeof __outlook.slug === 'string' && __outlook.slug;
+    if (!state && !states.length && !stateFromPlace && !coords && !market && !__citySlug && !_o
+        && !(Array.isArray(__namedMarkets) && __namedMarkets.length)) {
+      __usRegion = _planUsRegion(text);
+      if (__usRegion) states = __usRegion.states.slice();
+    }
+  } catch (_e) { __usRegion = null; }
   // 5.32: colocation signals (metro, kW, a named facility pair, price/availability/fiber asks); null when no
   // colocation word is in the text (lib/colocation-plan.mjs).
   const __colo0 = _coloSignals(text, { market, mw });
@@ -26385,7 +26431,7 @@ export function _planSignals(intent, context) {
   const __powerAvail = __epq && _epqPowerAvailAsk(text);
   const __factors = __multiFactor ? _epqFactors(text) : [];
   return { __fastestPower, __multiFactor, __powerAvail, __factors, iso, isoFromText, isoFromPlace, mw, coords, state, stateFromPlace, candidateId, market, since, ai, comparePair, hc, __citySlug,
-    __outlook, __pipelineMetro, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __policyAsk, __policyText: __policyAsk ? text : null, __queueFuelAsk, __queueNoSiteRead: /\blarge[-\s]load\b/i.test(text) && !coords, __capacityMixAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __opName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
+    __outlook, __pipelineMetro, radiusKm, placeScope, scopeWidened: scopeWidenedOut, states, __usRegion, isos, deadline, __queueAsk, __constructionAsk, __aiHorizon, __window, __newsAsk, __policyAsk, __policyText: __policyAsk ? text : null, __queueFuelAsk, __queueNoSiteRead: /\blarge[-\s]load\b/i.test(text) && !coords, __capacityMixAsk, __namedMarkets, __colo, __facMetro, __address, __facName, __opName, __pipelineStatus, __capOperational, __largestCampus, __outlookPriceAsk };
 }
 // The colocation scope disclosure above: { widened_from, to } or null; `generic` is the text-based widening the plan
 // would carry without a colocation read. Pure; never throws.
@@ -28055,7 +28101,7 @@ export function _planStateFanout(build, d) {
     }
     const notPlanned = all.slice(_PLAN_STATE_FANOUT_CAP);
     const scope = { states, ...(notPlanned.length ? { not_planned: notPlanned } : {}),
-      note: `The intent names ${all.length} US states (${all.join(', ')}). The plan does not pick one: each state-scoped step runs once per state`
+      note: (d.__usRegion && d.__usRegion.name ? `The intent names ${d.__usRegion.name}, read here as ${all.length} US states (${all.join(', ')}).` : `The intent names ${all.length} US states (${all.join(', ')}).`) + ` The plan does not pick one: each state-scoped step runs once per state`
         + (notPlanned.length ? ` for the first ${states.length}; ${notPlanned.join(', ')} ${notPlanned.length === 1 ? 'is' : 'are'} not planned (ask again naming ${notPlanned.length === 1 ? 'it' : 'them'})` : '')
         + '. Compare the states from their own rows; no state was chosen for the user.' };
     return { seq: merged, scope, first };
@@ -29325,7 +29371,12 @@ export function _planQuery(intent, context) {
   if (second && second.score > 0 && (top.score - second.score) < 1) {
     try {
       const alt = second.cls.sequence(d).filter(Boolean)[0];
-      if (alt && !seq.some((x) => x.tool === alt.tool)) {
+      // 2026-12-06 (routing eval #34): a retirement scan with no grid, point or single place is a national list
+      // (a California plant for "a water-risk site in the US Southwest"): no answer to either class, so it stays out.
+      const _unscopedRetire = alt && alt.tool === 'get_retirement_headroom' && !(alt.args_hint && alt.args_hint.region_iso)
+        && !d.iso && !d.coords && !d.state && !d.stateFromPlace && !d.market && !d.__citySlug
+        && !(d.__outlook && d.__outlook.slug) && !(Array.isArray(d.states) && d.states.length === 1);
+      if (alt && !_unscopedRetire && !seq.some((x) => x.tool === alt.tool)) {
         seq.push({ ...alt, step: seq.length + 1, depends_on: [],
           why: `Runner-up class "${second.cls.id}" scored ${Math.round(second.score * 100) / 100} vs `
              + `${Math.round(top.score * 100) / 100} — inside the ambiguity margin, so the intent reads as `
