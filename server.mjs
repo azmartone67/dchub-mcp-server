@@ -142,7 +142,7 @@ import { AsyncLocalStorage } from 'async_hooks';
 import { z } from 'zod';
 import { readFileSync } from 'node:fs';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { withNextSession as _withNextSessionImpl, embedClaim as _embedClaim, withQueryEcho, withProvenance as _withProvenanceImpl, personalizeNextSession as _personalizeNextSession, scForStamp as _scForStamp } from './lib/result-shaping.mjs';
+import { withNextSession as _withNextSessionImpl, embedClaim as _embedClaim, withQueryEcho, withWeakMatchNext, withProvenance as _withProvenanceImpl, personalizeNextSession as _personalizeNextSession, scForStamp as _scForStamp } from './lib/result-shaping.mjs';
 // r-error-envelope (2026-07-11): the LOCKED error_version:1 contract (Gemini
 // partnership). Shared builder so the r-failsoft handler-error path and the
 // _validateToolArgs invalid-args path emit ONE identical machine-readable shape,
@@ -39142,7 +39142,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // parallel semantic_search + search_intelligence batch can never cross the
       // label (see lib/result-shaping.mjs — the backend echo can interleave).
       const d = await callAPI('/api/v1/rag/search', params);
-      return { content: [{ type: 'text', text: JSON.stringify(withQueryEcho(d, q)) }] };
+      return { content: [{ type: 'text', text: JSON.stringify(withWeakMatchNext(withQueryEcho(d, q), 'semantic_search')) }] };
     });
 
   // 2026-07-03: search_intelligence — the agent-friendly alias over the same RAG
@@ -39174,7 +39174,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // a parallel search_intelligence + semantic_search batch can never cross the
       // label (see lib/result-shaping.mjs — the backend echo can interleave).
       const d = await callAPI('/api/v1/rag/search', params);
-      return { content: [{ type: 'text', text: JSON.stringify(withQueryEcho(d, query)) }] };
+      return { content: [{ type: 'text', text: JSON.stringify(withWeakMatchNext(withQueryEcho(d, query), 'search_intelligence')) }] };
     });
 
   // RAG v1 (2026-07-03): the token-budgeted market context pack — one call, one

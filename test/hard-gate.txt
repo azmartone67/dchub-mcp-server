@@ -866,6 +866,7 @@ test/retired-tool-names-public-docs.test.mjs
 test/retirement-headroom-mw-paid.test.mjs
 test/retirement-region-error-reaches-agent.test.mjs
 test/retrieval-envelope.test.mjs
+test/retrieval-weak-match-next-1205.test.mjs
 test/return-affordance-anon.test.mjs
 test/returning-wall-key-line.test.mjs
 test/risk-delta-resolves-facility.test.mjs
