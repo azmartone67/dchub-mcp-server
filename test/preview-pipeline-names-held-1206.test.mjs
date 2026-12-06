@@ -123,3 +123,15 @@ describe('live 2026-12-06 follow-up: the shapes the deployed chain actually carr
     expect(c.headline).not.toMatch(/Named|Undisclosed/);
   });
 });
+
+describe('live 2026-12-06 (after mcp!91): the JSON block has no preview marker yet at the seam', () => {
+  it('a held structuredContent holds the JSON block rows too, even when the block itself carries no preview marker', () => {
+    const block = asFull(ENTRY).result; block.total_count = null; block.count = null;   // no flags, no completeness
+    const sc = { ...clone(ENTRY.result), preview_is_partial: true };
+    const res = { content: [{ type: 'text', text: 'Withheld here: the detail rows of this answer.' },
+      { type: 'text', text: JSON.stringify(block) }], structuredContent: sc };
+    const out = NR.redactPreviewPipelineToolResult(res, splitLeadingJson);
+    for (const n of LEAKS) expect(out.content[1].text).not.toContain(n);
+    for (const n of LEAKS) expect(JSON.stringify(out.structuredContent)).not.toContain(n);
+  });
+});
