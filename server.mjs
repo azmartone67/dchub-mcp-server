@@ -15207,8 +15207,10 @@ function _postKeyHandedOver(c, name, key, via, post) {
 // exp_search_wall_v3 (DCHUB_SEARCH_WALL_V3, default OFF): the arm of this session's first search / search_facilities
 // wall, or '' when it is not in the test. Keyless callers only; Grok (no mint), gateways, measurement and scripted
 // callers, QA and the reviewed profiles never enter. Records the exposure in BOTH arms.
+// 2026-12-06 (owner, Dec 5: "roll wall v3 out to all identities with a 10% holdout"): every walled tool whose wall
+// mints the session key is in the test, not only search / search_facilities (that kept exposure at ~3 a day).
 function _searchWallArm(c, name, env, post) {
-  if (!_MX.expOn(_MX.SEARCH_WALL_V3, env) || !_SKW.LEAD_WALL_TOOLS.has(String(name || '')) || c.api_key || c.email) return '';
+  if (!_MX.expOn(_MX.SEARCH_WALL_V3, env) || c.api_key || c.email) return '';
   if (!_mxAudience(c, name) || _pcIsGrok(c.platform) || _isScriptedClient(c)) return '';
   const identity = _MX.identityOf({ ...c, api_key: '' });
   if (!identity) return '';
@@ -15223,6 +15225,16 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
     if (_isMeasurementClient(c)) return result;   // no key for a scanner that never presents one
     if (!_SKW.sessionKeyAtWallOn(env) || !c || c.loopback_step || _isCleanPlatform()) return result;
     if (c.profile === DIRECTORY_PROFILE || c.profile === CLAUDE_PROFILE || c.profile === CORE_PROFILE) return result;
+    // Who mints nothing here (Grok key-handover paste A7, 2026-12-06), in order: the measurement scanner (above), the
+    // flag, a plan step, a clean platform, /mcp/chatgpt + /mcp/claude + /mcp/core, any ChatGPT / OpenAI client,
+    // isBotOrInternalCtx (platform + client UA + user agent against _CLAIM_BOT_RE and _CLAIM_CRAWLER_UA_RE: our own
+    // names, monitors, scanners AND the plain HTTP libraries curl/, wget, httpie, python-requests, go-http-client,
+    // fastmcpclient, postman), QA (_isQaCaller / X-DCHub-QA), and a call with no session id or one this replica did
+    // not open. mintAutoTrial then refuses Grok (G3), 'dchub-internal', QA and a caller that presented a key.
+    // Grok's 2026-12-05 probes named wallcheck-readonly / agentcheck got no key while one named mcp did: neither name
+    // matches any rule above, so the likely cause is the request's user agent (a curl/ or python-requests UA hits
+    // _CLAIM_BOT_RE) or a call that reached the replica without the session; inferred, not traced. The library-UA rule
+    // is the only one that touches real clients: a hand-written agent on python-requests is treated as a script.
     if (/chatgpt|openai/i.test(String(c.platform || '')) || isBotOrInternalCtx(c) || _isQaCaller(c)) return result;
     const sid = usableSessionId(c.session_id);
     if (!sid || !sessionMeta.has(sid)) return result;
@@ -15247,7 +15259,12 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
     }
     if (what !== 'mint') return result;
     const arm = _searchWallArm(c, name, env, post);
-    if (arm === _MX.TREATMENT) { m.skw_v3 = true; sessionMeta.set(sid, m); }
+    // Wall v3 rollout (2026-12-06): with DCHUB_SEARCH_WALL_V3 on, every minting wall waits for its key and hands it over
+    // in the wall itself, except the 10% holdout. A caller outside the test's audience (a gateway, a scripted client:
+    // no stable identity to assign an arm to, so no exposure row) gets the rolled-out behaviour, unattributed. Flag off:
+    // today's next-answer hand-over for everyone.
+    const inWall = _MX.expOn(_MX.SEARCH_WALL_V3, env) && arm !== _MX.HOLDOUT;
+    if (inWall) { m.skw_v3 = true; sessionMeta.set(sid, m); }
     const made = Promise.resolve().then(() => mint(name, { force: true })).then((r) => {
       try {
         const mm = sessionMeta.get(sid);
@@ -15257,7 +15274,7 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
         } else if (mm) sessionMeta.set(sid, mm);
       } catch (_) { /* the next wall may try again (MAX_TRIES) */ }
     }, () => { try { const mm = sessionMeta.get(sid); if (mm) { mm.skw_minting = false; sessionMeta.set(sid, mm); } } catch (_) {} });
-    if (arm !== _MX.TREATMENT) return result;
+    if (!inWall) return result;
     let timer = null;
     return Promise.race([made, new Promise((r) => { timer = setTimeout(r, waitMs); })]).then(() => {
       clearTimeout(timer);
@@ -34255,7 +34272,17 @@ export function _identitySource(ctxLike) {
   // Absent unless a known gateway self-identified — see _connectionShape.
   const conn = _connectionShape(c.platform);
   if (conn) out.connection = conn;
-  if (src === 'none' && _CW.handoffLinked(c) && process.env.DCHUB_PLAN_HANDOFF_LINK !== '0') {
+  if (src === 'none' && c.api_key && !c.auth_refused && c.device_match !== true && c.handoff_linked !== true
+      && !_CW.handoffLinked(c)) {
+    // 2026-12-06 (Grok key-handover paste A5): no credential on the request, but the call ran on a key bound to this MCP
+    // session (the key DC Hub made at the session's first wall, or one claim_free_key / bind_email bound). It said
+    // "served ANONYMOUSLY ... credential_source none" beside tier free, which contradicted itself. The key is never named.
+    out.credential_source = 'session';
+    if (/^dch_trial_/.test(String(c.api_key))) out.key_origin = 'session_made';
+    out.means = 'No key was sent on this connection; this call ran on the key bound to this MCP session'
+      + (out.key_origin ? ' (the one DC Hub made for it)' : '') + '. Send it as DCHUB_API_KEY (the X-API-Key header) '
+      + 'to keep it in your next session.';
+  } else if (src === 'none' && _CW.handoffLinked(c) && process.env.DCHUB_PLAN_HANDOFF_LINK !== '0') {
     // No credential arrived, but the identity is linked to a DC Hub plan through an agent handoff: the call was served
     // at that linked tier, so "served ANONYMOUSLY ... claim a key" would be wrong advice.
     out.linked_access = true;
