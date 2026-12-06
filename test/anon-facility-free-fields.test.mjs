@@ -200,11 +200,22 @@ async function keyedFreeRowKeys() {
   return _freeKeys;
 }
 
-async function expectFreeAllowlist(out, label) {
+// namesHeld (owner 2026-12-06, lib/facility-preview-names.mjs): a keyless search_facilities preview that shows fewer
+// rows than it holds names no facility: the row keeps its place, and name, operator and slug are withheld.
+async function expectFreeAllowlist(out, label, { namesHeld = false } = {}) {
   const row = rowOf(out.lead);
-  expect(row.name, `${label}: no facility row came back — the absences below would be vacuous`).toMatch(/^Anonmask DC /);
-  expect(row.provider, `${label}: a free field went missing`).toBe('Anonmask Provider');
-  expect(row.slug, `${label}: a free field went missing`).toMatch(/^anonmask-dc-/);
+  if (namesHeld) {
+    expect(row.city, `${label}: no facility row came back — the absences below would be vacuous`).toBe('Ashburn');
+    expect(row.name, `${label}: a held preview named a facility`).toBeUndefined();
+    expect(row.provider, `${label}: a held preview named an operator`).toBeUndefined();
+    expect(row.slug, `${label}: a held preview carried a slug`).toBeUndefined();
+    expect(out.text, `${label}: a facility name reached the text`).not.toContain('Anonmask DC');
+    expect(String(out.lead.names_withheld || ''), `${label}: the withheld marker went missing`).toContain('facility names and operators are withheld');
+  } else {
+    expect(row.name, `${label}: no facility row came back — the absences below would be vacuous`).toMatch(/^Anonmask DC /);
+    expect(row.provider, `${label}: a free field went missing`).toBe('Anonmask Provider');
+    expect(row.slug, `${label}: a free field went missing`).toMatch(/^anonmask-dc-/);
+  }
   for (const needle of PAID_NEEDLES) {
     expect(leaks(out.text, needle), `${label}: paid field "${needle}" reached the text`).toBe(false);
     expect(leaks(JSON.stringify(out.sc || {}), needle), `${label}: paid field "${needle}" reached structuredContent`).toBe(false);
@@ -222,7 +233,7 @@ describe('r-anon-facility-allowlist — facility rows served without a key follo
     expect(up.next_tool, 'the claim-first CTA went missing').toBe('get_api_key');
     expect(out.lead.data.length, 'the preview row trim went missing').toBeLessThan(ROWS);
     expect(out.lead._data_total_available, 'the honest full-length sibling went missing').toBe(ROWS);
-    await expectFreeAllowlist(out, 'anonymous preview');
+    await expectFreeAllowlist(out, 'anonymous preview', { namesHeld: true });
   });
 
   it('anonymous capped limit (search_facilities limit above the free max) — paid fields gone', async () => {
@@ -235,14 +246,14 @@ describe('r-anon-facility-allowlist — facility rows served without a key follo
     expect(out.lead._upgrade_notice, 'the hand-rolled capped envelope is back').toBeUndefined();
     expect((out.lead._upgrade || {}).next_tool, 'not the keyless trim').toBe('get_api_key');
     expect(out.lead._data_total_available, 'the preview row trim went missing').toBe(ROWS);
-    await expectFreeAllowlist(out, 'capped anonymous');
+    await expectFreeAllowlist(out, 'capped anonymous', { namesHeld: true });
   });
 
   it('anonymous over the daily cap (search_facilities) — paid fields gone', async () => {
     const out = await (await openSession({ 'x-forwarded-for': OVER_CAP_IP })).call('search_facilities', { state: 'VA' });
     expect((out.lead._upgrade || {}).tier, 'not the over-cap branch').toBe('anon_daily_cap');
     expect(out.lead._data_total_available, 'the preview row trim went missing').toBe(ROWS);
-    await expectFreeAllowlist(out, 'over-cap anonymous');
+    await expectFreeAllowlist(out, 'over-cap anonymous', { namesHeld: true });
   });
 
   it('depleted pack on a keyless session (get_facility) — the re-up teaser carries no paid field', async () => {
