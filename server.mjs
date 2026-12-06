@@ -342,7 +342,7 @@ import { daedalmapWildfireHint as _daedalmapWildfireHint } from './lib/daedalmap
 import { mapledgerHint as _mapledgerHint } from './lib/mapledger-hint.mjs';
 import { gridReadingOf as _gridReadingOf } from './lib/plan-step-facts.mjs';
 import { stageRetryArgs as _stageRetryArgs } from './lib/pipeline-stage.mjs';
-import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlySteps, namedRowsLeadOn as _namedRowsLeadOn, buildProjectListAnswer as _buildProjectListAnswer } from './lib/named-rows-lead.mjs';
+import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlySteps, namedRowsLeadOn as _namedRowsLeadOn, buildProjectListAnswer as _buildProjectListAnswer, redactPreviewPipelineSteps as _redactPreviewPipelineSteps, redactPreviewPipelineToolResult as _redactPreviewPipelineToolResult } from './lib/named-rows-lead.mjs';
 import { factsFromStep as _factsFromStepNR } from './lib/plan-step-facts.mjs';
 import { GENERATION_MIX_RE as _GENERATION_MIX_RE, generationMixAsk as _generationMixAsk, generationMixSequence as _generationMixSequence,
   mixGrids as _mixGrids, buildGenerationMixAnswer as _buildGenerationMixAnswer, marketSlugGuard as _marketSlugGuardFor, marketSlugProblem as _marketSlugProblem,
@@ -20069,6 +20069,9 @@ function _stampEntityCb(toolName, fn) {
     // r-relay-names-missed: the numerics gate stripped more than the relay line,
     // composed inside fn, knew about; name the final set.
     if (r !== _pre) r = _refreshRelayLine(r);
+    // Grok 2026-12-05 (owner follow-up): a direct keyless get_pipeline preview whose total is withheld carried each
+    // row's project, company, source and article headline ("... 486-MW ..."). It keeps stage, place and dates.
+    if (toolName === 'get_pipeline') { try { r = _redactPreviewPipelineToolResult(r, _splitLeadingJson); } catch (_e) { /* unchanged */ } }
     try {
       if (r && Array.isArray(r.content)) {
         const sc = (r.structuredContent && typeof r.structuredContent === 'object'
@@ -37615,6 +37618,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // differently, and that difference is real information). Each collapsed
       // step gets a pointer so nothing silently disappears.
       const _upsellDedupe = _execDedupeUpsell(executed);
+      // Grok 2026-12-05 items 1+3: a names-held preview get_pipeline body loses its names, sources and article headlines
+      // (the composers read fullByEntry, so the answer below holds them back itself; lib/named-rows-lead.mjs).
+      try { _redactPreviewPipelineSteps(executed); } catch (_e) { /* bodies stay as they were */ }
       // 5.18: the dated US grid ranking, and the date it gives the scoreboard step (lib/grid-ranking.mjs).
       const _gridRank = buildGridRanking({ intent: sc.intent, intent_class: sc.intent_class,
         geography_scope: sc.geography_scope || null, deep_read_iso: gridDeepIso }, executed, fullByEntry);
