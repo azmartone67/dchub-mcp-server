@@ -1,9 +1,8 @@
 # Smithery manifest for DC Hub MCP server.
-# Submission: https://smithery.ai/new — point at azmartone67/dchub-mcp-server.
-# (Historical: the current URL-publish flow does not read this file; see the
-# 2026-10-19 shutdown note above `runtime`.)
+# Historical: Smithery self-serve publish shut down 2026-10-31, and its
+# URL-publish flow never read this file (see the shutdown note above `runtime`).
 #
-# Last refreshed 2026-07-10 (71-tool / v2.4.4 canonical sync). Matches the
+# Refreshed 2026-12-05 (v2.12.69, 99 tools). Matches the
 # canonical MCP_SERVER_INFO served by the dchub Cloudflare Worker:
 #   - Manifest:    https://dchub.cloud/.well-known/mcp.json
 #   - Server card: https://dchub.cloud/.well-known/mcp/server-card.json

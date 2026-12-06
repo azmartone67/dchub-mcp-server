@@ -47,10 +47,10 @@ defs = dchub_tool_definitions(via="acme-energy")   # same options: tools=, api_k
 ## Beside other servers, without code
 
 If your client already connects several MCP servers and you only want DC Hub next to
-them, you do not need this SDK: add the remote endpoint `https://dchub.cloud/mcp/core`.
-It lists ten read-only tools (start with `plan_and_answer`), the smallest DC Hub tool list,
-on the same key and tier as `/mcp`. It has no key, email, save or alert tools; connect
-`https://dchub.cloud/mcp` when your user needs those. See `docs/core-profile.md`.
+them, you do not need this SDK: add the remote endpoint `https://dchub.cloud/mcp`.
+A smaller list of ten read-only tools (start with `plan_and_answer`) is available on
+the same key and tier, without the key, email, save and alert tools; see
+`docs/core-profile.md`.
 
 ## Rules that come with the data
 

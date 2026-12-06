@@ -10,7 +10,8 @@ pip install -r requirements.txt          # llama-index-core, requests
 # optional, for the agent example: pip install llama-index-llms-openai
 ```
 
-## Get a key (optional — free tier works without one)
+## Get a key (optional)
+`DCHUB_API_KEY` is optional: every tool answers without it. A key keeps saved sites, alerts and tracked changes across sessions.
 ```bash
 curl -X POST https://dchub.cloud/api/v1/keys/claim -d '{"client_name":"llamaindex"}'
 export DCHUB_API_KEY=dch_live_...

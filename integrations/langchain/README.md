@@ -10,7 +10,8 @@ pip install -r requirements.txt          # langchain-core, pydantic, requests
 # optional, for the agent example: pip install langchain-openai langgraph
 ```
 
-## Get a key (optional — free tier works without one)
+## Get a key (optional)
+`DCHUB_API_KEY` is optional: every tool answers without it. A key keeps saved sites, alerts and tracked changes across sessions.
 ```bash
 curl -X POST https://dchub.cloud/api/v1/keys/claim -d '{"client_name":"langchain"}'
 export DCHUB_API_KEY=dch_live_...
