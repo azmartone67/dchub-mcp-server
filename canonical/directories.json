@@ -1,7 +1,7 @@
 {
   "_comment": "Source of truth for https://dchub.cloud/mcp/directories (lib/directories-page.mjs) and for the 'Where to find DC Hub' tracker on https://dchub.cloud/mcp-standing (dchub-backend routes/mcp_standing_scan.py, which re-reads this file from GitLab main every 6 hours). Only status 'live' renders on /mcp/directories; 'pending' and 'unverified' stay hidden there and show as Pending on /mcp-standing. Status 'offline' (2026-11-14) is a directory that listed us and took the listing down: hidden on /mcp/directories, shown as Offline on /mcp-standing. Status 'stale' (2026-11-15) is a list that still names us but is no longer maintained: hidden on /mcp/directories, shown as Stale on /mcp-standing, never counted as listed. Optional status_text (short, public) is shown beside a non-live row on /mcp-standing; note stays internal. Grok's hourly presence routine edits this file when a listing goes live or drifts: set status, listing_url (https only), optional badge_url (an image the directory serves), and verified_at. Optional tracker fields: tracking_url (the open PR or issue that will list us, for a pending row), update_request_url (an open issue or PR asking the directory to refresh our entry; the tracker shows Updating while it is open), match (strings the listing page must contain; default dc hub / dchub / dc-hub), scan ('manual' only, for a store page rendered in the browser so a server read cannot see our name: the tracker shows Live on verified_at for 30 days, then Checking, and a 404/410 still reads Not found; re-check it by hand and bump verified_at). No prices or facility counts anywhere in this file. added_at (YYYY-MM-DD) is the day a row entered this file (backfilled 2026-10-24 from git history; the file began 2026-10-09, so it is when DC Hub's listing was first TRACKED, not when the directory first listed it). Set it when adding a row; /mcp/directories and /mcp-standing show the list's growth from it.",
   "schema_version": 1,
-  "updated_at": "2026-12-02T18:30:00Z",
+  "updated_at": "2026-12-06T00:59:00Z",
   "directories": [
     {
       "id": "official-registry",
@@ -37,7 +37,7 @@
       "logo_url": null,
       "verified_at": "2026-10-09",
       "added_at": "2026-10-09",
-      "note": "badge https://smithery.ai/badge/azmartone67/dchub answered 500 on 2026-10-09; add badge_url once it renders"
+      "note": "Smithery is run by Arcade; self-serve publish and the MCP proxy shut down 2026-10-31. Card read 2026-12-05 still titled 'DC Hub Intelligence' with the older 'live data layer ... 300+ markets' description and cached tool texts with free-tier and paid-plan wording; connect URL https://dchub.cloud/mcp is correct. Refresh request email drafted 2026-12-01 (unsent). Badge https://smithery.ai/badge/azmartone67/dchub answered 500 on 2026-10-09; add badge_url once it renders."
     },
     {
       "id": "glama",
@@ -49,7 +49,7 @@
       "logo_url": null,
       "verified_at": "2026-10-09",
       "added_at": "2026-10-09",
-      "note": "Server page + claimed connector page https://glama.ai/mcp/connectors/cloud.dchub/mcp-server (edit in Glama Admin). Connector page still shows 94 tools and 'paid plans'."
+      "note": "Server page https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server (version chip 2.12.67 on 2026-12-05; reads the GitHub mirror; Sync Server in Glama Admin after the mirror push, never Build and Release). Claimed connector page https://glama.ai/mcp/connectors/cloud.dchub/mcp-server read 2026-12-05: 99 tools, orchestration copy, 'DCHUB_API_KEY is optional'; the earlier '94 tools and paid plans' reading is out of date."
     },
     {
       "id": "lobehub",
@@ -60,7 +60,8 @@
       "badge_alt": "LobeHub listing badge for DC Hub",
       "logo_url": null,
       "verified_at": "2026-10-09",
-      "added_at": "2026-10-09"
+      "added_at": "2026-10-09",
+      "note": "Claimed 2026-12-04 (Jonathan Martone). Read 2026-12-05: v2.12.68, name DC Hub, orchestration copy, 99 tools. Next bump to 2.12.69 via the market CLI (lhm login, then plugin update); manifest prepared at /workspace/lobehub-publish-2.12.69 on the box. The README block still says 'premium one-page site brief' (repo README line 137)."
     },
     {
       "id": "mcp-hive",
@@ -83,7 +84,7 @@
       "logo_url": null,
       "verified_at": "2026-10-09",
       "added_at": "2026-10-09",
-      "note": "description is older copy; /server/dchub 404s"
+      "note": "Read 2026-12-05: page copy current (orchestration, execute_plan, DCPI, 'DCHUB_API_KEY is optional', no prices). Gaps: og/meta description still carries the old facility and country counts; endpoint https://dchub.cloud/mcp not shown; repo link is the GitHub mirror. /server/dchub 404s; use /server/dc-hub. Signed-in editor save returned 503 on 2026-12-04."
     },
     {
       "id": "mcp-marketplace",
@@ -107,7 +108,7 @@
       "logo_url": null,
       "verified_at": "2026-10-09",
       "added_at": "2026-10-09",
-      "note": "Gallery card azmartone67dchub-mcp-server; no per-extension detail page. Card still shows 2.12.29 / 92 tools (lastUpdated 2026-10-07) on 2026-11-18; geminicli.com/extensions.json Last-Modified 2026-10-16, so their daily crawl is frozen. Repo gemini-extension.json is 2.12.59. Refresh request: google-gemini/gemini-cli#30294 (ours, open); comment there, do not file a second issue."
+      "note": "Gallery card @azmartone67/dchub (feed https://geminicli.com/extensions.json). Read 2026-12-05: extensionVersion 2.12.67, lastUpdated 2026-12-03, current orchestration description; the crawl is moving again (it was frozen at 2.12.29 / 92 tools in the 2026-11-18 and 2026-12-04 reads). Reads gemini-extension.json from the GitHub mirror, which is at 2.12.67, so the mirror push is the remaining step. Refresh request google-gemini/gemini-cli#30294 is ours and open; no further comment needed."
     },
     {
       "id": "tensorblock",
@@ -454,7 +455,7 @@
       "logo_url": null,
       "verified_at": "2026-10-16",
       "added_at": "2026-10-16",
-      "note": "listed per chatmcp/mcpso#816 (closed 2026-10-16 09:50 PT by idoubi as listed); page HTTP 200 titled 'Dc Hub — Data Center Intelligence MCP Server' with dchub.cloud links confirmed 2026-10-16 16:19 PT. Page description is older copy; refresh needs the listing updated on mcp.so",
+      "note": "listed per chatmcp/mcpso#816 (closed 2026-10-16 as listed). Read 2026-12-05: version 2.12.69, meta description '99 tools', but the page title is still 'DC Hub Intelligence MCP Server: Tools, Setup & Config'. Update request: chatmcp/mcpso#5777 (open, 4 comments from us, no maintainer reply).",
       "update_request_url": "https://github.com/chatmcp/mcpso/issues/5777"
     },
     {
@@ -707,7 +708,7 @@
       "logo_url": null,
       "verified_at": "2026-10-20",
       "added_at": "2026-10-20",
-      "note": "weekly launch board; launched Week 43, 2026 (19 to 25 October); rank read every 6 hours on /mcp-standing"
+      "note": "weekly launch board; launched Week 43, 2026 (19 to 25 October). Read 2026-12-05: 'DC Hub 2.12.65', tested 2026-11-28, 99 tools, orchestration copy. Re-test (signed in with GitHub, once every 7 days) is available since 2026-12-05 8:01 AM MST."
     },
     {
       "id": "kartoza-awesome-geodata",
@@ -1134,7 +1135,7 @@
       "logo_url": null,
       "verified_at": "2026-11-02",
       "added_at": "2026-11-02",
-      "note": "Listed as \"DC Hub Intelligence\", points at https://dchub.cloud/mcp"
+      "note": "Listed as 'DC Hub Intelligence', points at https://dchub.cloud/mcp. Read 2026-12-05: header '99 tools, Verified Dec 5', but the body still carries '94 MCP tools', 'Free tier needs no key; paid plans: dchub.cloud/pricing' and a canon-prices sentence. Needs a Submit/contact request to drop the pricing sentence and rename to 'DC Hub'."
     },
     {
       "id": "chat2anyllm-awesome-claude-plugins",
@@ -1322,15 +1323,15 @@
     {
       "id": "mcp-agents-market",
       "name": "MCP Agents Market",
-      "status": "pending",
-      "listing_url": null,
+      "status": "live",
+      "listing_url": "https://mcpagentsmarket.com/mcp/dc-hub",
       "badge_url": null,
       "badge_alt": null,
       "logo_url": null,
-      "verified_at": null,
+      "verified_at": "2026-12-05",
       "tracking_url": null,
       "added_at": "2026-11-12",
-      "note": "Not submitted. Paid listing fee; owner decides. https://mcpagentsmarket.com/submit."
+      "note": "Listed at https://mcpagentsmarket.com/mcp/dc-hub (HTTP 200, orchestration copy, read 2026-12-05). /servers/dc-hub and /server/dc-hub 404."
     },
     {
       "id": "mcp-directory",
@@ -1689,16 +1690,15 @@
     {
       "id": "osama-ata-awesome-aeco",
       "name": "Awesome AECO (osama-ata)",
-      "status": "pending",
-      "status_text": "PR open, awaiting maintainer",
-      "listing_url": null,
+      "status": "live",
+      "listing_url": "https://github.com/osama-ata/Awesome-AECO",
       "badge_url": null,
       "badge_alt": null,
       "logo_url": null,
-      "verified_at": null,
+      "verified_at": "2026-11-24",
       "tracking_url": "https://github.com/osama-ata/Awesome-AECO/pull/35",
       "added_at": "2026-11-18",
-      "note": "PR #35 opened 2026-11-18 6:40 AM MST (13:40Z), entry under '## AI & Automation for AECO' in readme.md. Once merged: live when readme.md lists azmartone67/dchub-mcp-server under that heading; listing_url https://github.com/osama-ata/Awesome-AECO, verified_at the merge date."
+      "note": "PR #35 merged 2026-11-24 23:44Z; readme.md lists azmartone67/dchub-mcp-server under '## AI & Automation for AECO' (re-read 2026-12-05)."
     },
     {
       "id": "ever-works",
@@ -1803,15 +1803,15 @@
     {
       "id": "claude-code-templates",
       "name": "davila7 claude-code-templates",
-      "status": "pending",
+      "status": "live",
       "listing_url": "https://github.com/davila7/claude-code-templates",
       "badge_url": null,
       "badge_alt": null,
       "logo_url": null,
-      "verified_at": null,
+      "verified_at": "2026-11-30",
       "added_at": "2026-11-22",
       "tracking_url": "https://github.com/davila7/claude-code-templates/pull/1660",
-      "note": "PR #1660 (mcps, research) opened 2026-11-22; triage bot says nothing to change, awaiting maintainer merge."
+      "note": "PR #1660 merged 2026-11-30 17:53Z; cli-tool/components/mcps/research/dchub.json is on main (HTTP 200, re-read 2026-12-05)."
     },
     {
       "id": "noahfraiture-awesome-codex-plugins",
