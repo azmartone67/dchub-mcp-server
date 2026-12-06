@@ -3801,7 +3801,7 @@ const _GO_PLAN_BY_LINK = {
   if (mp && !_GO_PLAN_BY_LINK[mp[1]]) _GO_PLAN_BY_LINK[mp[1]] = 'pro';
 }
 // Packs part B (DCHUB_PACKS_B): the $5 = 500-credit link checks out on /go/c plan 'pack_500'. Read per call, not at
-// import, so the link id (lib/packs-b.mjs PACK500_LINK_ID; empty until the owner makes the link) is never stale.
+// import, so a test's stand-in link id (lib/packs-b.mjs _setPack500LinkIdForTest) is honoured.
 function _goPlanForLink(id) {
   if (_GO_PLAN_BY_LINK[id]) return _GO_PLAN_BY_LINK[id];
   const p5 = _PKB.pack500LinkId();

@@ -70,8 +70,10 @@ describe('lib/packs-b', () => {
     for (const v of ['', '0', 'false', 'off']) expect(PKB.packsBOn({ DCHUB_PACKS_B: v })).toBe(false);
     for (const v of ['1', 'true', 'YES', 'on']) expect(PKB.packsBOn({ DCHUB_PACKS_B: v })).toBe(true);
   });
-  it('the $5 link is empty until set; a malformed id is refused', () => {
-    expect(PKB.PACK500_LINK_ID).toBe('');
+  it('the $5 link is the owner-made 00w14o... link; an empty or malformed id leaves the $5 pack out', () => {
+    expect(PKB.PACK500_LINK_ID).toBe('00w14ocVk7ZzbSR0PEaZi0s');
+    expect(PKB.pack500Url()).toBe('https://buy.stripe.com/00w14ocVk7ZzbSR0PEaZi0s');
+    PKB._setPack500LinkIdForTest('');
     expect(PKB.pack500Url()).toBe('');
     PKB._setPack500LinkIdForTest('bad id!');
     expect(PKB.pack500Url()).toBe('');
@@ -97,8 +99,9 @@ describe('server _packsBStep', () => {
       expect(p.got).toHaveLength(0);
     }
   });
-  it('flag on, $5 link not set: keyless wall gets the $10 pack only', async () => {
+  it('flag on, $5 link id emptied: keyless wall gets the $10 pack only', async () => {
     process.env.DCHUB_PACKS_B = '1';
+    PKB._setPack500LinkIdForTest('');
     const out = await S._packsBStep(capWall(), OPEN_TOOL, ctx(), { post: () => {} });
     expect(out.structuredContent.pack_offers.map((o) => o.pack)).toEqual(['pack_10']);
     expect(decode(out.structuredContent.pack_offers[0].url).plan).toBe('metered');
@@ -140,10 +143,11 @@ describe('server _packsBStep', () => {
     const r = capWall();
     expect(await S._packsBStep(r, OPEN_TOOL, c, { post: () => {} })).toBe(r);
   });
-  it('flag on: a search_facilities wall (power MW withheld) gets the packs', async () => {
+  it('flag on: a search_facilities wall (power MW withheld) gets both packs on the real links', async () => {
     process.env.DCHUB_PACKS_B = '1';
     const out = await S._packsBStep(capWall(), 'search_facilities', ctx(), { post: () => {} });
-    expect(out.structuredContent.pack_offers.map((o) => o.pack)).toEqual(['pack_10']);
+    expect(out.structuredContent.pack_offers.map((o) => o.pack)).toEqual(['pack_500', 'pack_10']);
+    expect(decode(out.structuredContent.pack_offers[0].url).plan).toBe('pack_500');
   });
   it('flag on: never a Pro-only or Land & Power tool, a paid tier, or an answer that is not walled', async () => {
     process.env.DCHUB_PACKS_B = '1';
@@ -201,10 +205,12 @@ describe('commercial wall unlocksWith', () => {
 });
 
 describe('_goUrl maps the $5 link only when its id is set', () => {
-  it('unset: the link passes through direct; set: plan pack_500', () => {
-    const u = 'https://buy.stripe.com/' + P5_ID + '?client_reference_id=pk-' + 'b'.repeat(64);
-    expect(S._goUrl(u)).toBe(u);
+  it('the live $5 link maps to pack_500; an id that is not the $5 link passes through direct', () => {
+    const live = 'https://buy.stripe.com/00w14ocVk7ZzbSR0PEaZi0s?client_reference_id=pk-' + 'b'.repeat(64);
+    expect(decode(S._goUrl(live)).plan).toBe('pack_500');
+    const other = 'https://buy.stripe.com/' + P5_ID + '?client_reference_id=pk-' + 'b'.repeat(64);
+    expect(S._goUrl(other)).toBe(other);
     PKB._setPack500LinkIdForTest(P5_ID);
-    expect(decode(S._goUrl(u)).plan).toBe('pack_500');
+    expect(decode(S._goUrl(other)).plan).toBe('pack_500');
   });
 });
