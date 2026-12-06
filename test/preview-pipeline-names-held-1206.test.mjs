@@ -6,6 +6,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as NR from '../lib/named-rows-lead.mjs';
+import { buildPipelineStatusAnswer, coloSupplyLine, buildCapacitySidesAnswer } from '../lib/pipeline-status.mjs';
+import { splitLeadingJson } from '../lib/facility-location.mjs';
 
 const ENTRY = JSON.parse(readFileSync(new URL('./fixtures/preview-pipeline-step-1205.json', import.meta.url), 'utf8'));
 const LEAKS = ['New Era', 'Vistra', 'datacenterdynamics', 'powermag', '250MW', '250 MW', '486'];
@@ -60,5 +62,41 @@ describe('item 3: the /mcp/claude step body carries no names, sources or headlin
     const other = { ...clone(ENTRY), tool: 'search_facilities' };
     expect(NR.redactPreviewPipelineSteps([full, other])).toBe(0);
     expect(JSON.stringify(full.result)).toContain('New Era');
+  });
+});
+
+describe('owner follow-up: the direct get_pipeline tool and the other pipeline answers hold names too', () => {
+  const step = () => clone(ENTRY);
+  const noLeak = (o) => { const t = JSON.stringify(o); for (const n of LEAKS) expect(t).not.toContain(n); };
+  it('a direct keyless get_pipeline preview: the JSON block and structuredContent lose names, sources and headlines', () => {
+    const p = { ...clone(ENTRY.result), preview_is_partial: true };
+    const res = { content: [{ type: 'text', text: 'Withheld here: the detail rows of this answer.' },
+      { type: 'text', text: JSON.stringify(p) }], structuredContent: clone(p) };
+    const out = NR.redactPreviewPipelineToolResult(res, splitLeadingJson);
+    noLeak(out);
+    expect(out.content[0].text).toBe('Withheld here: the detail rows of this answer.');
+    expect(JSON.parse(out.content[1].text).names_withheld).toContain('withheld at this access level');
+    expect(out.structuredContent.data[0].status).toBeTruthy();
+    noLeak(NR.redactPreviewPipelineToolResult(res, splitLeadingJson).structuredContent);
+  });
+  it('a full get_pipeline result is returned as it was', () => {
+    const p = clone(ENTRY.result); delete p.preview_is_partial; delete p.trial_preview; p.total_count = p.data.length;
+    const res = { content: [{ type: 'text', text: JSON.stringify(p) }], structuredContent: p };
+    expect(NR.redactPreviewPipelineToolResult(res, splitLeadingJson)).toBe(res);
+  });
+  it('the dc_capacity answer over the live preview step names no project', () => {
+    const a = buildCapacitySidesAnswer({ intent_class: 'dc_capacity' }, [step()], new Map());
+    expect(a).toBeTruthy(); noLeak(a);
+    expect(a.headline).toContain(NR.PREVIEW_NAMES_HELD);
+  });
+  it('a status answer ("under construction in ...") over the preview gives the count only', () => {
+    const a = buildPipelineStatusAnswer({ intent_class: 'facility_search', status: 'announced' }, [step()], new Map());
+    expect(a).toBeTruthy(); noLeak(a);
+    expect(a.headline).toContain(NR.PREVIEW_NAMES_HELD);
+  });
+  it('the colo supply line over the preview gives the count only', () => {
+    const l = coloSupplyLine([step()], new Map());
+    expect(l).toBeTruthy(); noLeak(l);
+    expect(l.text).toContain(NR.PREVIEW_NAMES_HELD);
   });
 });

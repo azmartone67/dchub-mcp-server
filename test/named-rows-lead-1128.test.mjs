@@ -115,10 +115,19 @@ describe('pipeline rows: named, with MW or why not, source_url and as_of or "not
     expect(a.named_rows).toBeUndefined();
   });
   it('a dc_capacity answer with no market brief leads with the named build side, not "no market brief"', () => {
+    const FULL = { ...OH_PREVIEW, preview_is_partial: false, count: 3, total_count: 3 };
+    const ex = [{ step: 1, tool: 'get_pipeline', status: 'executed', args: { state: 'OH', country: 'US' }, result: FULL }];
+    const a = buildCapacitySidesAnswer({ intent_class: 'dc_capacity', state: 'OH' }, ex, null);
+    expect(a.headline).toMatch(/^Named OH data-center projects \(3 on record\): Ohio AI Cluster/);
+    expect(a.headline).toContain('Operational: no market brief');
+  });
+  it('the same dc_capacity preview with its total withheld: the count, then names held (Grok 2026-12-05)', () => {
     const ex = [{ step: 1, tool: 'get_pipeline', status: 'executed', args: { state: 'OH', country: 'US' }, result: OH_PREVIEW }];
     const a = buildCapacitySidesAnswer({ intent_class: 'dc_capacity', state: 'OH' }, ex, null);
-    expect(a.headline).toMatch(/^Named OH data-center projects: Ohio AI Cluster/);
+    expect(a.headline).toMatch(/^OH data-center pipeline: /);
+    expect(a.headline).toContain(PREVIEW_NAMES_HELD);
     expect(a.headline).toContain('Operational: no market brief');
+    for (const n of ['Ohio AI Cluster', 'Stargate Ohio', 'Meta', 'Amazon', 'news.example.com']) expect(JSON.stringify(a)).not.toContain(n);
   });
   it('a keyed row says its MW and basis; stated and article-reported MW are split, never summed, none estimated', () => {
     const rows = pipelineRows(KEYED);

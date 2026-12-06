@@ -342,7 +342,7 @@ import { daedalmapWildfireHint as _daedalmapWildfireHint } from './lib/daedalmap
 import { mapledgerHint as _mapledgerHint } from './lib/mapledger-hint.mjs';
 import { gridReadingOf as _gridReadingOf } from './lib/plan-step-facts.mjs';
 import { stageRetryArgs as _stageRetryArgs } from './lib/pipeline-stage.mjs';
-import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlySteps, namedRowsLeadOn as _namedRowsLeadOn, buildProjectListAnswer as _buildProjectListAnswer, redactPreviewPipelineSteps as _redactPreviewPipelineSteps } from './lib/named-rows-lead.mjs';
+import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlySteps, namedRowsLeadOn as _namedRowsLeadOn, buildProjectListAnswer as _buildProjectListAnswer, redactPreviewPipelineSteps as _redactPreviewPipelineSteps, redactPreviewPipelineToolResult as _redactPreviewPipelineToolResult } from './lib/named-rows-lead.mjs';
 import { factsFromStep as _factsFromStepNR } from './lib/plan-step-facts.mjs';
 import { GENERATION_MIX_RE as _GENERATION_MIX_RE, generationMixAsk as _generationMixAsk, generationMixSequence as _generationMixSequence,
   mixGrids as _mixGrids, buildGenerationMixAnswer as _buildGenerationMixAnswer, marketSlugGuard as _marketSlugGuardFor, marketSlugProblem as _marketSlugProblem,
@@ -20069,6 +20069,9 @@ function _stampEntityCb(toolName, fn) {
     // r-relay-names-missed: the numerics gate stripped more than the relay line,
     // composed inside fn, knew about; name the final set.
     if (r !== _pre) r = _refreshRelayLine(r);
+    // Grok 2026-12-05 (owner follow-up): a direct keyless get_pipeline preview whose total is withheld carried each
+    // row's project, company, source and article headline ("... 486-MW ..."). It keeps stage, place and dates.
+    if (toolName === 'get_pipeline') { try { r = _redactPreviewPipelineToolResult(r, _splitLeadingJson); } catch (_e) { /* unchanged */ } }
     try {
       if (r && Array.isArray(r.content)) {
         const sc = (r.structuredContent && typeof r.structuredContent === 'object'
