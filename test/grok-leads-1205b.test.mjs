@@ -93,11 +93,23 @@ describe('3 Frankfurt', () => {
     expect(a.headline).not.toContain('Under construction');
     expect(a.headline).not.toContain('no market brief was read');
   });
-  it('a providers ask with a withheld list says so once and keeps the rows', () => {
+  it('a providers ask with a withheld list says so once and names no provider (5.91)', () => {
     const a = buildColocationAnswer({ intent: 'Colocation providers in Frankfurt and their capacity', intent_class: 'colocation', metro: null, providers: true, supply: true },
       [ex(1, 'get_market_intel', { market: 'frankfurt' }, FRA_HELD), ex(2, 'search_facilities', { country: 'DE', city: 'Frankfurt', limit: 25 }, { data: [{ name: 'Telehouse', provider: 'Telehouse', as_of: '2026-12-05' }] })], new Map());
-    expect(a.headline).toBe('Frankfurt: the provider list, facility count and MW are withheld at this access level (DC Hub market brief, as of 2026-12-04). Facilities on record: Telehouse.');
+    expect(a.headline).toBe('Frankfurt: the ranked provider list, facility count and MW are withheld at this access level (DC Hub market brief, as of 2026-12-04).');
   });
+  for (const q of ['Colocation providers in Frankfurt and their capacity', 'colocation providers in Frankfurt']) {
+    it(`a withheld ranked list names no provider in the lead or evidence: "${q}" (Grok 2026-12-06)`, () => {
+      const rows = ['Equinix', 'Cogent Communications'].map((n) => ({ name: `${n} FRA`, provider: n, as_of: '2026-12-05' }));
+      const supply = /capacity/.test(q);
+      const a = buildColocationAnswer({ intent: q, intent_class: 'colocation', metro: null, providers: true, supply },
+        [ex(1, 'get_market_intel', { market: 'frankfurt' }, FRA_HELD), ex(2, 'search_facilities', { country: 'DE', city: 'Frankfurt', limit: 25 }, { data: rows })], new Map());
+      expect(a.headline).toMatch(/^Frankfurt: the ranked provider list/);
+      expect(a.headline.match(/withheld at this access level/g) || []).toHaveLength(1);
+      const all = JSON.stringify({ h: a.headline, e: a.evidence });
+      expect(all).not.toMatch(/Equinix|Cogent/);
+    });
+  }
   it('briefProviders: nothing served and nothing withheld is null', () => {
     expect(briefProviders({ market: { name: 'X' } })).toBeNull();
     expect(marketProvidersLine([])).toBeNull();
