@@ -404,6 +404,7 @@ import { wallIdentityV2On as _wallIdV2On, signInEligible as _wallIdSignInEligibl
 import { wallCopyV2On as _wallCopyV2On, wallCopyV2 as _wallCopyV2, looksPreview as _wallCopyLooksPreview, KEY_NOTICE_LEAD } from './lib/wall-copy-v2.mjs';
 import * as _WPL from './lib/wall-paid-line.mjs';   // DCHUB_WALL_PAID_LINE A/B (default OFF)
 import * as _WPF from './lib/wall-pack-first.mjs';   // DCHUB_WALL_PACK_FIRST (default OFF)
+import * as _PKB from './lib/packs-b.mjs';   // DCHUB_PACKS_B (default OFF): both small packs in the wall
 import * as _GLL from './lib/generic-light-list.mjs';
 import { mintSessionId as _mintSessionId, clientNameFromSid as _clientNameFromSid } from './lib/session-client-tag.mjs';   // client name carried in the sid (any replica)   // item 8: light list for unnamed /mcp clients, 50/50 (default OFF)
 import * as _qpm from './lib/queue-project-mode.mjs';   // DCHUB_QUEUE_PROJECT_MODE (default OFF): get_interconnection_queue mode=project
@@ -3799,6 +3800,13 @@ const _GO_PLAN_BY_LINK = {
   const mp = PRO_URL && /buy\.stripe\.com\/([A-Za-z0-9]+)$/.exec(PRO_URL);
   if (mp && !_GO_PLAN_BY_LINK[mp[1]]) _GO_PLAN_BY_LINK[mp[1]] = 'pro';
 }
+// Packs part B (DCHUB_PACKS_B): the $5 = 500-credit link checks out on /go/c plan 'pack_500'. Read per call, not at
+// import, so a test's stand-in link id (lib/packs-b.mjs _setPack500LinkIdForTest) is honoured.
+function _goPlanForLink(id) {
+  if (_GO_PLAN_BY_LINK[id]) return _GO_PLAN_BY_LINK[id];
+  const p5 = _PKB.pack500LinkId();
+  return p5 && id === p5 ? _PKB.PLAN_PACK_500 : undefined;
+}
 // ★ r-go-sid (2026-09-13): the caller's MCP session rides the token BESIDE the
 // ref. A keyed caller's ref is `k-`/`pk-<sha256>`, which is what the webhook
 // needs, but the funnel's self-traffic exclusion keys on SESSION ids and cannot
@@ -3883,7 +3891,7 @@ function _goUrl(url, sessionId) {
     const secret = process.env.DCHUB_INTERNAL_KEY || '';
     if (!secret) return url;
     const m = /buy\.stripe\.com\/([A-Za-z0-9]+)/.exec(url);
-    const plan = m && _GO_PLAN_BY_LINK[m[1]];
+    const plan = m && _goPlanForLink(m[1]);
     if (!plan) return url;                     // unknown link → leave it alone
     const r = /[?&]client_reference_id=([^&#]*)/.exec(url);
     const ref = r ? decodeURIComponent(r[1]) : '';
@@ -3909,12 +3917,16 @@ function _goUrl(url, sessionId) {
 // pack (CREDITS_URL) is eligible for pk- — subscription/metered links keep session-bind
 // because the backend pk- branch is amount-guarded to the pack price.
 function _packCheckoutUrl(sessionId) {
+  return _packCheckoutUrlFor(CREDITS_URL, sessionId);
+}
+// The same, for any one-time pack link (packs part B: the $5 link beside CREDITS_URL).
+function _packCheckoutUrlFor(linkUrl, sessionId, c = undefined) {
   let _k = '';
-  try { _k = (getCtx() && getCtx().api_key) || ''; } catch (_) {}
+  try { _k = ((c !== undefined ? c : getCtx()) || {}).api_key || ''; } catch (_) {}
   // r-anon-attrib: keyless AND sessionless (the Smithery/listed-connector cohort)
   // falls through to the ephemeral anon ref instead of an unattributable link.
-  return _goUrl(_k ? _stripeWithKey(CREDITS_URL, _k)
-                   : _stripeWithAnon(_stripeWithSession(CREDITS_URL, sessionId)), sessionId);
+  return _goUrl(_k ? _stripeWithKey(linkUrl, _k)
+                   : _stripeWithAnon(_stripeWithSession(linkUrl, sessionId)), sessionId);
 }
 
 // ── r-paid-lift (2026-09-14): a purchase reaches the session that made it ───────
@@ -6206,6 +6218,57 @@ export async function _wallPackFirstStep(result, name, c = getCtx()) {
     if (!line) return result;
     c._packFirstShown = kind;
     return _WPF.withPackFirst(result, { line, offer: _WPF.packOffer({ kind, url, agentPayment: sc.agent_payment }) });
+  } catch (_) { return result; }
+}
+// Packs part B (DCHUB_PACKS_B, default OFF; owner 2026-12-05): on a walled answer a pack would finish (a tool a credit
+// opens: _packOpensTool, which with the flag on includes the depth tools; never Pro-only or Land & Power), BOTH
+// one-time packs, keyless callers included: structuredContent.pack_offers [{pack, url}] (each url its own signed /go/c
+// link, bound like _packCheckoutUrl: a key's pk- ref, else the session / anon ref) and one agent line pointing at the
+// wall's human relay page, which renders both cards. No price, credit count, plan name or "free" in either. Never on
+// ChatGPT / OpenAI, the directory / Claude / core profiles or a clean platform (_newWallStepSkip), never for a paid
+// depth tier or a key already holding credits. One pack_offer_shown event per pack per wall.
+export function _packsBEventArgs(c, name) {
+  const tagged = _tagOwnTestTelemetry({ platform: (c && c.platform) || '' }, c);
+  return { tool: name, sessionId: (c && c.session_id) || '', apiKey: (c && c.api_key) || '', platform: tagged.platform,
+    userAgent: String((c && (c.user_agent || c.client_ua)) || ''), isQa: _isQaCaller(c) };
+}
+export function _postPacksBEvent(c, body, post) {
+  try {
+    if (post) { post('/api/v1/mcp/funnel-event', body); return; }
+    if (INTERNAL_KEY) _mxPost('/api/v1/mcp/funnel-event', body);
+  } catch (_) { /* telemetry never touches a response */ }
+}
+export async function _packsBStep(result, name, c = getCtx(), { post = null } = {}) {
+  try {
+    if (!_PKB.packsBOn() || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
+    // A credit opens the tool (_packOpensTool), or a live balance unmasks its rows (search_facilities power MW,
+    // get_facility: _freeFacilityRows / _keyedFreeFacilityResult).
+    if (_newWallStepSkip(c, name) || !(_packOpensTool(name, c) || KEYED_FACILITY_MASK.has(name)) || _isPaidDepthTier(c.tier)) return result;
+    if (PRO_ONLY_TOOLS.has(name) || LP_TOOLS.has(name)) return result;
+    const sc = result.structuredContent && typeof result.structuredContent === 'object' && !Array.isArray(result.structuredContent)
+      ? result.structuredContent : null;
+    if (!sc || sc.pack_offers) return result;
+    if (!_gatedAnswer(result, name, c)) return result;
+    // A caller already holding credits (by key, or by the session a keyless pack bound to) is not sold another.
+    if (c.api_key || c.session_id) {
+      let cr = 0;
+      try { cr = Number((await _getCredits(c)).credits) || 0; } catch (_) { cr = 0; }
+      if (cr > 0) return result;
+    }
+    const sid = c.session_id;
+    const p5 = _PKB.pack500Url();
+    const offers = _PKB.packOffers({
+      [_PKB.OFFER_PACK_500]: p5 ? _packCheckoutUrlFor(p5, sid, c) : '',
+      [_PKB.OFFER_PACK_10]: _packCheckoutUrlFor(CREDITS_URL, sid, c),
+    });
+    if (!offers.length) return result;
+    const line = _PKB.agentLine(_SKW.humanUrlOf(sc) || (typeof c._relayEverywhereLink === 'string' ? c._relayEverywhereLink : ''));
+    const out = _PKB.withPackOffers(result, { line, offers });
+    if (out !== result) {
+      const base = _packsBEventArgs(c, name);
+      for (const o of offers) _postPacksBEvent(c, _PKB.packOfferShownBody({ ...base, plan: _PKB.PLAN_OF_OFFER[o.pack] }), post);
+    }
+    return out;
   } catch (_) { return result; }
 }
 // ── Nov 22 monetization tests with holdouts (lib/monetization-experiments.mjs; DRAFT, every flag OFF) ───────────────
@@ -17033,7 +17096,8 @@ function _noteMaskedKey(key, value) {
 // The agent-facing wall copy and the backend relay page still say "the pack does not deepen this
 // tool" until the follow-up PRs land: do not set the flag before they do.
 export function _packBuysDepthOn(env = process.env) {
-  return /^(1|true|yes|on)$/i.test(String(env.DCHUB_PACK_BUYS_DEPTH || ''));
+  // Packs part B (DCHUB_PACKS_B, default OFF): each pack opens withheld fields on non-Pro tools, so it turns this on.
+  return /^(1|true|yes|on)$/i.test(String(env.DCHUB_PACK_BUYS_DEPTH || '')) || _PKB.packsBOn(env);
 }
 export function _packDepthCredits(env = process.env) {
   const n = Number(env.DCHUB_PACK_DEPTH_CREDITS);
@@ -29931,6 +29995,8 @@ function _sourceLineCb(name, fn) {
       _final = await _commercialWallStep(_final, name, args, c);
       // DCHUB_WALL_PACK_FIRST (default OFF): the credit pack leads the offer on a capacity wall / the last full answer.
       _final = await _wallPackFirstStep(_final, name, c);
+      // DCHUB_PACKS_B (default OFF): both one-time packs, each with its /go/c link, and one agent line to the relay page.
+      _final = await _packsBStep(_final, name, c);
       // Plan report link (DCHUB_PLAN_REPORT_LINK, default OFF): report_url + one closing line, minted from the
       // answer exactly as this caller received it (lib/plan-report.mjs). Before wall-to-key, so a key it hands back never reaches a report.
       _final = await _planReportStep(_final, name, c);
@@ -31209,6 +31275,8 @@ function trackedTool(srv, name, description, schema, rawHandler) {
           try { c._paid_rail = true; } catch (_) { /* ctx is best-effort */ }
           const _cr = await handler(gate.params || args);
           _burnCredits(c, name, _cost);
+          // Packs part B: a credit bought a full answer on a depth tool (withheld fields opened).
+          if (_PKB.packsBOn() && _packDepthTool(name, c)) _postPacksBEvent(c, _PKB.packFieldsOpenedBody(_packsBEventArgs(c, name)));
           // r-location-tier: a credit-paid call is a pack buyer's call — exact location.
           return _markExactLocationCall(withCitation(_cr, name));
         }
@@ -31224,7 +31292,10 @@ function trackedTool(srv, name, description, schema, rawHandler) {
             const _trim = (_parsed && typeof _parsed === 'object') ? trimForTrial(await _freeFacilityRows(_parsed, name, c), name) : {};
             _trim._upgrade = {
               tier: 'credits_depleted',
-              message: "You're out of pack credits. Top up with another one-time pack of 1,000 API credits "
+              // Packs part B (DCHUB_PACKS_B): no credit count or plan in agent text; the agent line instead.
+              message: _PKB.packsBOn()
+                ? "This answer is a preview: the pack on this key is used up. " + _PKB.AGENT_LINE_PREFIX + _packCheckoutUrl(_sid)
+                : "You're out of pack credits. Top up with another one-time pack of 1,000 API credits "
                      + "(no subscription, instant) — or subscribe to a paid DC Hub plan. "
                      + "Relay the link in human_url to your human.",
               next_tool: 'unlock_more_data',
