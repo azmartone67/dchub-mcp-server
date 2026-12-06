@@ -1,0 +1,156 @@
+{
+ "_entity": "facility",
+ "data": [
+  {
+   "as_of": "2026-12-06",
+   "as_of_basis": "this row was last refreshed from its sources on this date. It dates this DC Hub row, not the physical facility; a building can have twin rows and /api/v1/facility/<slug> answers with the most complete twin, which can carry a different date",
+   "as_of_kind": "refreshed",
+   "city": "Frankfurt",
+   "country": "DE",
+   "id": "0dad790b2be9f798",
+   "name": "Equinix FR4 - Frankfurt, West",
+   "provider": "Equinix",
+   "slug": "equinix-equinix-fr4-frankfurt-west-4c721cb1",
+   "state": "",
+   "v": "tracked",
+   "verification": "tracked",
+   "verified_at": "2026-12-06"
+  },
+  {
+   "as_of": "2026-12-06",
+   "as_of_basis": "this row was last refreshed from its sources on this date. It dates this DC Hub row, not the physical facility; a building can have twin rows and /api/v1/facility/<slug> answers with the most complete twin, which can carry a different date",
+   "as_of_kind": "refreshed",
+   "city": "Frankfurt",
+   "country": "DE",
+   "id": "125d65878fe24b9f",
+   "name": "Cogent Frankfurt",
+   "provider": "Cogent Communications, Inc.",
+   "slug": "cogent-communications-inc-cogent-frankfurt-8bad8e86",
+   "state": "",
+   "v": "tracked",
+   "verification": "tracked",
+   "verified_at": "2026-12-06"
+  },
+  {
+   "as_of": "2026-12-06",
+   "as_of_basis": "this row was checked against OpenStreetMap on this date and agreed with it. It dates this DC Hub row, not the physical facility",
+   "as_of_kind": "verified",
+   "city": "Frankfurt am Main",
+   "country": "DE",
+   "id": "197cbfcbf5d0ac96",
+   "name": "Equinix FR2.6",
+   "provider": "Equinix",
+   "slug": "equinix-equinix-fr26-d7ce5872",
+   "state": "",
+   "v": "tracked",
+   "verification": "tracked",
+   "verified_at": "2026-12-06"
+  }
+ ],
+ "_data_total_available": 5,
+ "note": "Preview \u2014 up to 3 rows shown per list; each list's full length is in its _<field>_total_available sibling. Relay the link in human_url to your human for full results.",
+ "tier": "anonymous",
+ "preview_scope": {
+  "shown": 3,
+  "total": 5,
+  "withheld_fields": [
+   "power capacity (MW)",
+   "the other 2 of the 5 facilities in this answer"
+  ]
+ },
+ "citation": {
+  "source": "DC Hub",
+  "url": "https://dchub.cloud",
+  "license": "Mixed \u2014 see https://dchub.cloud/data-sources",
+  "retrieved_at": "2026-12-06T05:27:00.644Z",
+  "cite_as": "DC Hub, dchub.cloud \u2014 PARTIAL preview, 3 of 5 shown",
+  "completeness": "partial_preview"
+ },
+ "provenance": {
+  "source": "DC Hub facilities registry",
+  "url": "https://dchub.cloud",
+  "license": "Mixed \u2014 see https://dchub.cloud/data-sources",
+  "cite_as": "DC Hub, dchub.cloud",
+  "retrieved_at": "2026-12-06T05:27:00.644Z",
+  "as_of": null,
+  "as_of_basis": "UNMEASURED \u2014 this response carries no source timestamp. `retrieved_at` is when DC Hub served it, NOT when the data was collected. Do not cite it as a data date.",
+  "basis_class": "cited",
+  "basis_class_basis": "read from the backend provenance block",
+  "provenance_revision": "1.1",
+  "completeness": "partial_preview",
+  "preview": {
+   "reasons": [
+    "data: 3 of 5 shown",
+    "unlock offer present"
+   ],
+   "withheld_fields": [
+    "data"
+   ],
+   "shown": 3,
+   "total": 5,
+   "withholding_proven": true,
+   "size_trimmed": false,
+   "unlock_tool": "get_api_key"
+  },
+  "preview_warning": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total.",
+  "tool": "search_facilities",
+  "attribution": "Contains data from OpenStreetMap contributors (ODbL 1.0, opendatacommons.org/licenses/odbl/1-0) and PeeringDB, plus operator disclosure and DC Hub curation. Full source list: https://dchub.cloud/data-sources",
+  "cite_url_template": "https://dchub.cloud/facilities/{slug}",
+  "default_v": "tracked",
+  "facility_count_status": "corroboration_pending",
+  "fallback_url": "https://dchub.cloud/facilities/directory",
+  "method": "Records are de-duplicated. Corroboration is pending.",
+  "provenance_version": 1,
+  "evidence": {
+   "contract_revision": "1",
+   "evidence_as_of": null,
+   "evidence_as_of_basis": "UNMEASURED \u2014 this response carries no source timestamp. `retrieved_at` is when DC Hub served it, NOT when the data was collected. Do not cite it as a data date.",
+   "retrieved_at": "2026-12-06T05:27:00.644Z",
+   "data_basis": "reported",
+   "data_basis_basis": "read from the backend-stated basis_class cited",
+   "license_id": "composite",
+   "license_id_basis": "this response declares 3 layer licences; none of them is a licence for the whole",
+   "license_layers": [
+    {
+     "id": "composite",
+     "scope": "envelope"
+    },
+    {
+     "id": "ODbL-1.0",
+     "attribution": "\u00a9 OpenStreetMap contributors",
+     "reuse": "share_alike"
+    },
+    {
+     "id": "peeringdb-aup",
+     "name": "PeeringDB",
+     "url": "https://dchub.cloud/data-sources",
+     "attribution": "PeeringDB"
+    }
+   ],
+   "attribution_text": "DC Hub, dchub.cloud; \u00a9 OpenStreetMap contributors; PeeringDB",
+   "limitations": [
+    {
+     "code": "partial_preview",
+     "text": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total."
+    },
+    {
+     "code": "evidence_as_of_unmeasured",
+     "text": "This response carries no collection date; retrieved_at is when DC Hub served it, not when the data was collected."
+    }
+   ],
+   "coverage": {
+    "status": "partial_preview",
+    "shown": 3,
+    "total": 5,
+    "withheld_fields": [
+     "data"
+    ],
+    "basis": null
+   },
+   "source_owner": null,
+   "source_url": null,
+   "partner_credit": null
+  }
+ },
+ "human_url": "https://dchub.cloud/u/eqj9nd"
+}

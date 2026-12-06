@@ -19,7 +19,9 @@ describe('colocation answer: preview rows are not a facility count', () => {
     ], null);
     expect(ia.headline).toBe('Data Center Power Index (DCPI) for Northern Virginia: AVOID, composite 20/100.');
     expect(JSON.stringify(ia)).not.toMatch(/\b3 facilities\b/);
-    expect(ia.evidence.join(' ')).toMatch(/"Northern Virginia" facility search returned preview rows, e\.g\. Level 3 Ashburn/);
+    // Owner 2026-12-06: these preview rows (3 of 5) hold their names (lib/facility-preview-names.mjs); the evidence counts them.
+    expect(ia.evidence.join(' ')).toMatch(/"Northern Virginia" facility search returned preview rows: 3 of 5 facilities shown in this preview; facility names and operators are withheld/);
+    expect(JSON.stringify(ia)).not.toMatch(/Level 3 Ashburn|NTT Ashburn|Vantage Ashburn/);
     expect(ia.not_established.join(' ')).toMatch(/number of matching facilities is not in this answer/);
   });
   it('a search that returned a total still leads with it', () => {

@@ -78,12 +78,13 @@ describe('planner 5.63 facility lead end to end (real server.mjs on loopback)', 
       it(`P4 ${JSON.stringify(extra)}: facility_search, the facilities lead, N of M, Ashburn I kept, Sterling cut`, async () => {
         const o = await plan(H, P4, extra);
         expect(o.intent_class, o.replay && o.replay.decisions && o.replay.decisions[0].rationale).toBe('facility_search');
-        expect(o.replay.planner_version).toBe('5.92');
+        expect(o.replay.planner_version).toBe('5.93');
         expect(o.executed[0].tool).toBe('search_facilities');
         expect(seen[0]).toMatchObject({ city: 'Ashburn', state: 'VA' });
         expect(o.executed.some((e) => e.tool === 'site_selection_canvas')).toBe(false);
         const lead = o.intent_answer && o.intent_answer.headline;
-        expect(lead, JSON.stringify(o.intent_answer)).toMatch(/^3 of 5 matching rows shown \(preview\), in Ashburn, e\.g\. /);
+        // Owner 2026-12-06: the keyless preview names no facility (lib/facility-preview-names.mjs).
+        expect(lead, JSON.stringify(o.intent_answer)).toMatch(/^3 of 5 matching rows shown \(preview\), in Ashburn; facility names and operators are withheld at this access level/);
         // The registry row whose city field is "Ashburn I" is counted inside Ashburn (3 kept, not 2). Its name equals its
         // city field, so it is counted, not listed, until the backend city normalisation runs.
         expect(sf_kept(o)).toBe(3);

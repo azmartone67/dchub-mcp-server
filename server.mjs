@@ -343,6 +343,7 @@ import { mapledgerHint as _mapledgerHint } from './lib/mapledger-hint.mjs';
 import { gridReadingOf as _gridReadingOf } from './lib/plan-step-facts.mjs';
 import { stageRetryArgs as _stageRetryArgs } from './lib/pipeline-stage.mjs';
 import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlySteps, namedRowsLeadOn as _namedRowsLeadOn, buildProjectListAnswer as _buildProjectListAnswer, redactPreviewPipelineSteps as _redactPreviewPipelineSteps, redactPreviewPipelineToolResult as _redactPreviewPipelineToolResult } from './lib/named-rows-lead.mjs';
+import { redactPreviewFacilitySteps as _redactPreviewFacilitySteps, redactPreviewFacilityToolResult as _redactPreviewFacilityToolResult } from './lib/facility-preview-names.mjs';
 import { factsFromStep as _factsFromStepNR } from './lib/plan-step-facts.mjs';
 import { GENERATION_MIX_RE as _GENERATION_MIX_RE, generationMixAsk as _generationMixAsk, generationMixSequence as _generationMixSequence,
   mixGrids as _mixGrids, buildGenerationMixAnswer as _buildGenerationMixAnswer, marketSlugGuard as _marketSlugGuardFor, marketSlugProblem as _marketSlugProblem,
@@ -20071,7 +20072,18 @@ function _stampEntityCb(toolName, fn) {
     if (r !== _pre) r = _refreshRelayLine(r);
     // Grok 2026-12-05 (owner follow-up): a direct keyless get_pipeline preview whose total is withheld carried each
     // row's project, company, source and article headline ("... 486-MW ..."). It keeps stage, place and dates.
-    if (toolName === 'get_pipeline') { try { r = _redactPreviewPipelineToolResult(r, _splitLeadingJson); } catch (_e) { /* unchanged */ } }
+    // Owner 2026-12-06: a keyless search_facilities preview whose total is withheld names no facility (lib/facility-preview-names.mjs).
+    // A live pack balance is a paying caller (the rule _freeFacilityRows reads): its rows keep their names, on both tools.
+    if (toolName === 'get_pipeline' || toolName === 'search_facilities') {
+      try {
+        let _paid = false;
+        try { _paid = (Number((await _getCredits(getCtx() || {})).credits) || 0) > 0; } catch (_e) { _paid = false; }
+        if (!_paid) {
+          r = toolName === 'get_pipeline' ? _redactPreviewPipelineToolResult(r, _splitLeadingJson)
+            : _redactPreviewFacilityToolResult(r, _splitLeadingJson);
+        }
+      } catch (_e) { /* unchanged */ }
+    }
     try {
       if (r && Array.isArray(r.content)) {
         const sc = (r.structuredContent && typeof r.structuredContent === 'object'
@@ -37621,6 +37633,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // Grok 2026-12-05 items 1+3: a names-held preview get_pipeline body loses its names, sources and article headlines
       // (the composers read fullByEntry, so the answer below holds them back itself; lib/named-rows-lead.mjs).
       try { _redactPreviewPipelineSteps(executed); } catch (_e) { /* bodies stay as they were */ }
+      try { _redactPreviewFacilitySteps(executed); } catch (_e) { /* bodies stay as they were */ }
       // 5.18: the dated US grid ranking, and the date it gives the scoreboard step (lib/grid-ranking.mjs).
       const _gridRank = buildGridRanking({ intent: sc.intent, intent_class: sc.intent_class,
         geography_scope: sc.geography_scope || null, deep_read_iso: gridDeepIso }, executed, fullByEntry);
