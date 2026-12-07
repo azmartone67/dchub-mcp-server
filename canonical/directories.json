@@ -1,7 +1,7 @@
 {
   "_comment": "Source of truth for https://dchub.cloud/mcp/directories (lib/directories-page.mjs) and for the 'Where to find DC Hub' tracker on https://dchub.cloud/mcp-standing (dchub-backend routes/mcp_standing_scan.py, which re-reads this file from GitHub every 6 hours). Only status 'live' renders on /mcp/directories; 'pending' and 'unverified' stay hidden there and show as Pending on /mcp-standing. Status 'offline' (2026-11-14) is a directory that listed us and took the listing down: hidden on /mcp/directories, shown as Offline on /mcp-standing. Status 'stale' (2026-11-15) is a list that still names us but is no longer maintained: hidden on /mcp/directories, shown as Stale on /mcp-standing, never counted as listed. Optional status_text (short, public) is shown beside a non-live row on /mcp-standing; note stays internal. Grok's hourly presence routine edits this file when a listing goes live or drifts: set status, listing_url (https only), optional badge_url (an image the directory serves), and verified_at. Optional tracker fields: tracking_url (the open PR or issue that will list us, for a pending row), update_request_url (an open issue or PR asking the directory to refresh our entry; the tracker shows Updating while it is open), match (strings the listing page must contain; default dc hub / dchub / dc-hub), scan ('manual' only, for a store page rendered in the browser so a server read cannot see our name: the tracker shows Live on verified_at for 30 days, then Checking, and a 404/410 still reads Not found; re-check it by hand and bump verified_at). No prices or facility counts anywhere in this file. added_at (YYYY-MM-DD) is the day a row entered this file (backfilled 2026-10-24 from git history; the file began 2026-10-09, so it is when DC Hub's listing was first TRACKED, not when the directory first listed it). Set it when adding a row; /mcp/directories and /mcp-standing show the list's growth from it.",
   "schema_version": 1,
-  "updated_at": "2026-12-02T23:30:00Z",
+  "updated_at": "2026-12-07T23:30:00Z",
   "directories": [
     {
       "id": "official-registry",
@@ -773,13 +773,13 @@
       "id": "5ire-mcpsvr",
       "name": "5ire mcpsvr registry",
       "status": "live",
-      "listing_url": "https://github.com/nanbingxyz/mcpsvr/blob/main/public/servers.json",
+      "listing_url": "https://github.com/nanbingxyz/mcpsvr/blob/main/servers/dchub.json",
       "badge_url": null,
       "badge_alt": null,
       "logo_url": null,
-      "verified_at": "2026-10-24",
+      "verified_at": "2026-12-07",
       "added_at": "2026-10-24",
-      "note": "nanbingxyz/mcpsvr#77 merged 2026-10-22; DC Hub remote server entry in public/servers.json"
+      "note": "nanbingxyz/mcpsvr#77 merged 2026-10-22. The registry moved its catalog from public/servers.json (404 since 2026-12-02, generated catalog now gitignored) to per-server files; servers/dchub.json on main names DC Hub (HTTP 200), read 2026-12-07. Status stays live."
     },
     {
       "id": "bytewax-real-time-datasets",
@@ -1927,6 +1927,58 @@
       "verified_at": "2026-11-27",
       "added_at": "2026-11-27",
       "note": "Skill listing 'DC Hub: Data Center and Energy Intelligence'; description opens with the execute_plan orchestration line. HTTP 200 on 2026-11-27."
+    },
+    {
+      "id": "bgizdov-awesome-mcp-servers",
+      "name": "bgizdov awesome-mcp-servers",
+      "status": "live",
+      "listing_url": "https://github.com/bgizdov/awesome-mcp-servers/blob/main/categories/other-2.md",
+      "badge_url": null,
+      "badge_alt": null,
+      "logo_url": null,
+      "verified_at": "2026-12-07",
+      "tracking_url": "https://github.com/bgizdov/awesome-mcp-servers/pull/30",
+      "added_at": "2026-12-07",
+      "note": "PR #30 merged 2026-12-04 (contributions/dchub-mcp-server.json); generated list categories/other-2.md (Other) lists DC Hub, read 2026-12-07."
+    },
+    {
+      "id": "green-software-foundation-awesome-green-software",
+      "name": "Green Software Foundation awesome-green-software",
+      "status": "live",
+      "listing_url": "https://github.com/Green-Software-Foundation/awesome-green-software/blob/main/readme.md",
+      "badge_url": null,
+      "badge_alt": null,
+      "logo_url": null,
+      "verified_at": "2026-12-07",
+      "tracking_url": "https://github.com/Green-Software-Foundation/awesome-green-software/pull/241",
+      "added_at": "2026-12-07",
+      "note": "PR #241 merged 2026-12-02; DC Hub entry under AI - Energy in readme.md on main, read 2026-12-07."
+    },
+    {
+      "id": "mehmetkahya0-ai-catalog",
+      "name": "mehmetkahya0 AI-Catalog",
+      "status": "live",
+      "listing_url": "https://github.com/mehmetkahya0/AI-Catalog/blob/main/README.md",
+      "badge_url": null,
+      "badge_alt": null,
+      "logo_url": null,
+      "verified_at": "2026-12-07",
+      "tracking_url": "https://github.com/mehmetkahya0/AI-Catalog/pull/121",
+      "added_at": "2026-12-07",
+      "note": "PR #121 merged 2026-11-29; DC Hub entry in Data Analysis & BI in README.md on main, read 2026-12-07."
+    },
+    {
+      "id": "slavakurilyak-awesome-ai-agents",
+      "name": "slavakurilyak awesome-ai-agents",
+      "status": "live",
+      "listing_url": "https://github.com/slavakurilyak/awesome-ai-agents/blob/main/catalog/categories/mcp-servers.md",
+      "badge_url": null,
+      "badge_alt": null,
+      "logo_url": null,
+      "verified_at": "2026-12-07",
+      "tracking_url": "https://github.com/slavakurilyak/awesome-ai-agents/pull/813",
+      "added_at": "2026-12-07",
+      "note": "PR #813 merged 2026-11-29; DC Hub listed in catalog/categories/mcp-servers.md (and awesome-agents.json) on main, read 2026-12-07. Root README no longer lists it after the 2026-12-03 catalog reshuffle."
     }
   ]
 }
