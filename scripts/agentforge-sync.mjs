@@ -71,7 +71,7 @@ export const PRICING_FIELDS = ['pricing_model', 'free_tier_calls', 'price_monthl
 
 // ── pure helpers (exported for test/agentforge-sync.test.mjs) ──────────────
 
-/** The shared long copy with the key named, for AgentForge only: the shared copy keeps "A key is optional." */
+/** The shared long copy with the key named. Since 2026-12-06 the shared copy already names it, so this is a no-op kept for older copy. */
 export const agentforgeLong = (long) => String(long).replace('A key is optional.', 'DCHUB_API_KEY is optional.');
 
 /** The listing we want AgentForge to hold, from the copy file, live tools and live version. */

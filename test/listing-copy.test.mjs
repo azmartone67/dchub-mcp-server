@@ -30,7 +30,7 @@ import { readFileSync } from 'node:fs';
 import {
   LISTING_COPY_PATH, FIELDS, TEXT_FIELDS, GLAMA_MAX, TIGHT_MAX, MCP_URL, endpointsLine,
   copyRuleViolations, loadListingCopy, copyFingerprints, showsCurrentCopy,
-  TAGLINE, TAGLINE_SUPERLATIVE, FINGERPRINT_CHARS,
+  TAGLINE, TAGLINE_SUPERLATIVE, FINGERPRINT_CHARS, publicCopyViolations,
 } from '../scripts/listing-copy.mjs';
 import { execFileSync } from 'node:child_process';
 
@@ -114,15 +114,17 @@ describe('copy rules', () => {
   });
 
   // 2026-11-15 (owner, MCP Ecosystem PR review 2026-11-14): listing copy names no plan, no free tier
-  // and no pricing page. The price_line field is retired. Owner 2026-11-26 capabilities messaging: long
-  // says "A key is optional." (no env-var name); the Glama setup field keeps "DCHUB_API_KEY is optional."
+  // and no pricing page. The price_line field is retired. Owner 2026-11-26 had long say
+  // "A key is optional."; owner 2026-12-06 ("Yes, change it") names the variable in long too:
+  // "DCHUB_API_KEY is optional.", the same as the Glama setup field and the README (2026-12-05).
   it('names no plan, no free tier and no pricing page; price_line is retired', () => {
     expect(COPY).not.toHaveProperty('price_line');
     expect(FIELDS).not.toContain('price_line');
     const PLAN = /\bfree[- ]tiers?\b|\bpaid (?:plans?|tiers?|keys?)\b|\/pricing\b|\bpricing page\b/i;
     for (const k of TEXT_FIELDS) expect(COPY[k], k).not.toMatch(PLAN);
     expect(SMITHERY_DESC).not.toMatch(PLAN);
-    expect(COPY.long).toContain('A key is optional.');
+    expect(COPY.long).toContain('DCHUB_API_KEY is optional.');
+    expect(COPY.long).not.toContain('A key is optional.');
     expect(COPY.glama_setup_restrictions).toBe('DCHUB_API_KEY is optional.');
   });
 
@@ -239,7 +241,7 @@ describe('the Smithery description cannot drift from it', () => {
     expect(COPY.long).toContain(' Cite: Source: DC Hub (dchub.cloud), as of. ');
     // owner 2026-11-28 (t312u): no competitor or client firm is named anywhere in the long copy.
     expect(COPY.long).not.toMatch(/datacenterHawk|Baxtel|\bCBRE\b|\bJLL\b|\bDCD\b|\bDCF\b|built to work alongside/);
-    expect(COPY.long.endsWith(' A key is optional. More detail: https://dchub.cloud/connect.')).toBe(true);
+    expect(COPY.long.endsWith(' DCHUB_API_KEY is optional. More detail: https://dchub.cloud/connect.')).toBe(true);
   });
 });
 
@@ -406,5 +408,38 @@ describe('read-back fingerprints', () => {
   it('a page carrying older copy does not', () => {
     expect(showsCurrentCopy('DC Hub: 92 tools, 24,500+ facilities. Pro $99/mo.', fps)).toBe(false);
     expect(showsCurrentCopy('anything', [])).toBe(false);
+  });
+});
+
+// Grok listing-sync note (owner "Yes, change it", 2026-12-06): public listing rules on every field.
+describe('public listing rules', () => {
+  it.each(TEXT_FIELDS)('%s breaks no public listing rule', (k) => {
+    expect(publicCopyViolations(COPY[k])).toEqual([]);
+  });
+
+  it('every field that names the product says DC Hub, except the tagline-only fields and setup lines', () => {
+    for (const k of ['long', 'glama_400', 'tight', 'capacity_blurb', 'mcpmarket_live']) expect(COPY[k], k).toMatch(/DC Hub/);
+  });
+
+  it('execute_plan is in the first 200 characters of long and glama_400', () => {
+    for (const k of ['long', 'glama_400']) expect(COPY[k].slice(0, 200), k).toContain('execute_plan');
+  });
+
+  it.each([
+    ['free tier', 'DC Hub has a free tier.', 'free_word'],
+    ['a price', 'Packs from $5.', 'dollar_sign'],
+    ['a tool count', 'DC Hub serves 99 tools.', 'tool_count'],
+    ['a retired endpoint', 'Connect at https://dchub.cloud/mcp/registry today.', 'endpoint_path'],
+    ['a via link', 'Connect at https://dchub.cloud/mcp?via=glama now.', 'endpoint_path'],
+    ['a plan name', 'Upgrade to the Pro plan.', 'plan_word'],
+    ['a version', 'Now on 2.12.69.', 'version_string'],
+    ['a facility count', 'Covers 20,000 facilities.', 'facility_count'],
+    ['bare DCPI', 'Scores markets with DCPI.', 'dcpi_spelled_out'],
+  ])('rejects %s', (_label, text, rule) => {
+    expect(publicCopyViolations(`DC Hub. ${text}`).map((v) => v.rule)).toContain(rule);
+  });
+
+  it('accepts the bare connector URL followed by punctuation', () => {
+    expect(publicCopyViolations('Connect: https://dchub.cloud/mcp. More: https://dchub.cloud/mcp · x')).toEqual([]);
   });
 });
