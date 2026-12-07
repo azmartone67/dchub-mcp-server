@@ -64,8 +64,8 @@
     "text": "Use this when the user wants data center facilities similar to one they like (\"what else looks like this?\"). Pass the target facility_id or name, optionally capacity_mw, radius_km and limit; returns ranked alternatives with similarity_score, match_reasons and key differences. Do NOT use to score one site (use score_facility or analyze_site) or to compare a known short-list head-to-head (use compare_sites); this DISCOVERS candidates from a single seed facility."
   },
   "find_sites": {
-    "of": "34d878d0dda2",
-    "text": "Use this when the user has no data center site yet and wants candidate search areas (site selection by substation voltage, gas and fiber distance); execute_plan covers a multi-part siting question. THE INVERSE QUERY: returns candidate SEARCH AREAS anchored on real HIFLD substations at or above min_voltage_kv, de-duplicated by cluster_km, each with measured distance to gas pipeline and fiber, state moratorium context and a next_calls handoff. Answers \"where should I even be looking for 200 MW in Ohio\". Try: find_sites state=OH min_voltage_kv=230 max_gas_km=8."
+    "of": "57fdc0832731",
+    "text": "Use this when the user has no data center site yet and wants candidate search areas (site selection by substation voltage, gas and fiber distance); execute_plan covers a multi-part siting question. THE INVERSE QUERY: returns candidate SEARCH AREAS anchored on real HIFLD substations at or above min_voltage_kv, de-duplicated by cluster_km, each with measured distance to gas pipeline and fiber, any enacted moratorium covering it, and a next_calls handoff. Answers \"where should I even be looking for 200 MW in Ohio\". Try: find_sites state=OH min_voltage_kv=230 max_gas_km=8."
   },
   "generate_site_analysis": {
     "of": "523563b69cd2",
