@@ -156,6 +156,30 @@ describe('get_market_dcpi_rank(dallas) through the tool wrapper', () => {
   });
 });
 
+// Grok -> Brain 2026-12-06 item 3: live keyless get_market_dcpi_rank dallas (21:50Z) said "The verdict and composite
+// score are in this answer" (access_basis) while both were null and dcpi_hold said they are held. The backend gates
+// the body (_gated, _locked_fields), so the top-20 path stamps its partial basis; the hold step must correct it.
+describe('a held top-20 answer does not claim its verdict is in it', () => {
+  it('keyless, backend-gated Dallas: access_basis says held; flag off keeps the old stamp (non-vacuous); keyed unchanged', async () => {
+    const gate = { _gated: true, _locked_fields: ['excess_power_score', 'constraint_score', 'time_to_power_months'] };
+    Object.assign(FIXTURE, gate);
+    try {
+      delete process.env[KILL];
+      const off = (await call(KEYLESS, 'get_market_dcpi_rank', { market_slug: 'dallas' })).structuredContent;
+      process.env[KILL] = '1';
+      const on = await call(KEYLESS, 'get_market_dcpi_rank', { market_slug: 'dallas' });
+      const keyed = (await call(KEYED, 'get_market_dcpi_rank', { market_slug: 'dallas' })).structuredContent;
+      expect(off.access_basis).toMatch(/verdict and composite score are in this answer/);
+      expect(on.structuredContent.dcpi_hold).toBeTruthy();
+      expect(on.structuredContent.access_basis).toBe(V.HELD_TOP_METRO_BASIS);
+      expect(JSON.stringify(on)).not.toMatch(/verdict and composite score are in this answer/);
+      expect(keyed.access_basis || '').not.toBe(V.HELD_TOP_METRO_BASIS);
+    } finally {
+      for (const k of Object.keys(gate)) delete FIXTURE[k];
+    }
+  });
+});
+
 // 2026-11-30: the keyless Dallas answer said "Dallas was not DCPI-checked in this run" once the hold took the
 // verdict out of the plan's own get_market_dcpi_rank step. It was checked; the verdict is held.
 describe('intent_answer says a held verdict is held, not "not DCPI-checked"', async () => {
