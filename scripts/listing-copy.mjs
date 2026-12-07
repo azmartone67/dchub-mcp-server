@@ -129,6 +129,32 @@ export const COPY_RULES = [
   ...INTERNAL_DIRECTIVE_RULES,
 ];
 
+// Public listing rules (Grok listing-sync note, owner "Yes, change it" 2026-12-06). Held on every
+// text field of canonical/listing-copy.json by test/listing-copy.test.mjs, with negative fixtures.
+// Separate from COPY_RULES so surfaces that share copyRuleViolations are not changed by it.
+export const PUBLIC_COPY_RULES = [
+  ['dollar_sign', /\$/g, 'no price ($)'],
+  ['free_word', /\bfree\b/gi, 'no "free" (no free tier, no free key)'],
+  ['plan_word', /\b(?:Starter|Developer|Pro|Enterprise|Team|Business)\s+(?:plans?|tiers?|keys?|subscriptions?)\b|\b(?:plans?|tiers?)\s+(?:Starter|Developer|Pro|Enterprise|Team|Business)\b/gi, 'no plan names'],
+  ['tool_count', /\b\d[\d,]*\+?\s*(?:MCP\s+)?tools?\b/gi, 'no tool count'],
+  ['facility_count', /\b\d[\d,]*\+?\s+(?:data[- ]?center\s+)?(?:facilities|data[- ]?centers|sites|assets)\b/gi, 'no facility count'],
+  ['version_string', /\bv?\d+\.\d+\.\d+\b/g, 'no version string'],
+  // Only the bare connector URL: no /mcp/registry, /mcp/claude, /mcp/grok, /mcp/oauth, /mcp/core, no ?via=.
+  ['endpoint_path', /https:\/\/dchub\.cloud\/mcp(?:\/[A-Za-z0-9_-]+|\?[^\s]*)/g, 'endpoint is only https://dchub.cloud/mcp'],
+  ['via_param', /[?&]via=/g, 'no ?via= tracking parameter'],
+];
+
+/** Public-listing breaches in one text: [{ rule, match, why }]. DCPI must be spelled out wherever it appears. */
+export function publicCopyViolations(text) {
+  const s = String(text ?? '');
+  const out = [];
+  for (const [rule, rx, why] of PUBLIC_COPY_RULES) for (const m of s.matchAll(rx)) out.push({ rule, match: m[0], why });
+  if (/\bDCPI\b/.test(s) && !s.includes('Data Center Power Index (DCPI)')) {
+    out.push({ rule: 'dcpi_spelled_out', match: 'DCPI', why: 'DCPI appears without "Data Center Power Index (DCPI)"' });
+  }
+  return out;
+}
+
 /** Only the internal-directive breaches in a text: [{ rule, match, why }]. */
 export function internalDirectiveViolations(text) {
   const s = String(text ?? '');

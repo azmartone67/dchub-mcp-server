@@ -46,7 +46,8 @@ describe('buildListing', () => {
     const long = buildListing(copy, TOOLS, '2.12.69').long_description;
     expect(long).toContain(' DCHUB_API_KEY is optional. ');
     expect(long).not.toContain('A key is optional');
-    expect(long.replace('DCHUB_API_KEY is optional.', 'A key is optional.')).toBe(copy.long);
+    // Since 2026-12-06 the shared long copy names the variable too, so AgentForge gets it unchanged.
+    expect(long).toBe(copy.long);
     expect(copyRuleViolations(long)).toEqual([]);
   });
 

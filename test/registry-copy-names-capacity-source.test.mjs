@@ -58,8 +58,8 @@ describe('the Smithery listing body', () => {
     expect(SMITHERY).toContain('https://dchub.cloud/connect');
     expect(SMITHERY).not.toMatch(/\b\d+ MCP tools\b/);
     // 2026-11-15 (owner, MCP Ecosystem PR review 2026-11-14): no plan, free tier or pricing page either.
-    // Owner 2026-11-26: "A key is optional." replaces "DCHUB_API_KEY is optional."
-    expect(SMITHERY).toContain('A key is optional.');
+    // Owner 2026-12-06 ("Yes, change it"): "DCHUB_API_KEY is optional." again (11-26 had "A key is optional.").
+    expect(SMITHERY).toContain('DCHUB_API_KEY is optional.');
     expect(SMITHERY).not.toMatch(/free[- ]tier|paid plans|dchub\.cloud\/pricing/i);
     expect(SMITHERY).not.toMatch(/\$\d/);
     expect(SMITHERY).not.toMatch(/REST API at https:\/\/dchub\.cloud\/mcp/);
