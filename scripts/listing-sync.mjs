@@ -24,7 +24,9 @@
 //               frozen mirror. Key CONTEXT7_API_KEY.
 //   agentforge  node scripts/agentforge-sync.mjs (GitLab source_url, no pricing).
 //               Never with AGENTFORGE_RECREATE: a recreate makes a second
-//               listing. Key AGENTFORGE_API_KEY.
+//               listing. Key AGENTFORGE_API_KEY, and AGENTFORGE_SERVER_ID must
+//               pin the listing: without it the run is refused (it once POSTed a
+//               duplicate when the lookup missed ours).
 //   list-prs    dry run only: list rows in canonical/directories.json marked
 //               carries_version whose entry would need a version edit. Zero rows
 //               carry one today. Opening PRs is not built (it needs GitHub).
@@ -63,6 +65,10 @@ export function gate(target, env) {
   if (target === 'agentforge') {
     if (!String(env.AGENTFORGE_API_KEY ?? '').trim()) return 'AGENTFORGE_API_KEY is not set; not refreshed';
     if (String(env.AGENTFORGE_RECREATE ?? '') === '1') return 'AGENTFORGE_RECREATE=1 is refused in CI (a recreate makes a second listing)';
+    // 2026-12-06: with no pinned id the lookup missed listing 905fc1bd and POSTed a
+    // duplicate public listing (deleted the same hour). CI only ever updates the
+    // pinned listing; creating one is a person's call.
+    if (!String(env.AGENTFORGE_SERVER_ID ?? '').trim()) return 'AGENTFORGE_SERVER_ID is not set; refusing to look up or create a listing from CI; not refreshed';
   }
   return null;
 }

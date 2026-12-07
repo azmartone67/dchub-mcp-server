@@ -20,7 +20,12 @@ describe('listing-sync gate', () => {
     expect(gate('list-prs', { LISTING_SYNC_LIST_PRS: '1' })).toBeNull();
   });
   it('refuses an AgentForge recreate in CI (a second listing)', () => {
-    expect(gate('agentforge', { LISTING_SYNC_AGENTFORGE: '1', AGENTFORGE_API_KEY: 'k', AGENTFORGE_RECREATE: '1' })).toMatch(/refused/);
+    expect(gate('agentforge', { LISTING_SYNC_AGENTFORGE: '1', AGENTFORGE_API_KEY: 'k', AGENTFORGE_SERVER_ID: 'id', AGENTFORGE_RECREATE: '1' })).toMatch(/refused/);
+  });
+  it('never creates an AgentForge listing: no pinned id, no run (12-06 duplicate)', () => {
+    expect(gate('agentforge', { LISTING_SYNC_AGENTFORGE: '1', AGENTFORGE_API_KEY: 'k' })).toMatch(/AGENTFORGE_SERVER_ID is not set/);
+    expect(gate('agentforge', { LISTING_SYNC_AGENTFORGE: '1', AGENTFORGE_API_KEY: 'k', AGENTFORGE_SERVER_ID: ' ' })).toMatch(/AGENTFORGE_SERVER_ID is not set/);
+    expect(gate('agentforge', { LISTING_SYNC_AGENTFORGE: '1', AGENTFORGE_API_KEY: 'k', AGENTFORGE_SERVER_ID: '905fc1bd' })).toBeNull();
   });
   it('switch names', () => {
     expect(switchName('list-prs')).toBe('LISTING_SYNC_LIST_PRS');

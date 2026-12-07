@@ -151,6 +151,11 @@ describe('planWrite', () => {
     expect(planWrite({ remote: null, drift: ['not listed'], hasKey: true }).action).toBe('post');
     expect(planWrite({ remote: remoteOf(), drift: ['x'], hasKey: true }).action).toBe('put');
   });
+  it('never POSTs a listing it could not find unless a person allows it (12-06 duplicate)', () => {
+    expect(planWrite({ remote: null, drift: ['not listed'], hasKey: true, allowPost: false }).action).toBe('refused');
+    expect(planWrite({ remote: remoteOf(), drift: ['x'], hasKey: true, allowPost: false }).action).toBe('put');
+    expect(planWrite({ remote: null, drift: ['not listed'], hasKey: false, allowPost: false }).action).toBe('dry-run');
+  });
   // 2026-11-15: AgentForge takes tools only on POST, so every run since the live server went
   // 94 -> 96 tools PUT, read back 94 and failed. Tool drift alone is no reason to PUT.
   it('tool drift alone is not a PUT; mixed drift PUTs the writable part; a missing listing still POSTs', () => {
