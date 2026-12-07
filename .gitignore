@@ -29,3 +29,6 @@ served-manifest-report.md
 
 # engine-bench.mjs default output (raw payloads + scores); baselines live in engine/baselines/
 engine-run-*/
+
+# listing-verify CI artifact (scripts/listing-verify.mjs)
+listing-verify/
