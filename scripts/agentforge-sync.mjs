@@ -156,8 +156,14 @@ export function pickOurs(servers) {
 }
 
 /** POST, PUT, recreate (DELETE then POST) or nothing. The key is required for any write. */
-export function planWrite({ remote, drift, hasKey, recreate = false }) {
+export function planWrite({ remote, drift, hasKey, recreate = false, allowPost = true }) {
   if (!drift.length) return { action: 'none', why: 'AgentForge listing matches the live server and listing-copy.json' };
+  // 2026-12-06: a run whose lookup missed our listing POSTed a duplicate public
+  // listing. A POST now needs AGENTFORGE_ALLOW_POST=1, set by a person who has
+  // checked that no listing exists.
+  if (!remote?.id && hasKey && !allowPost) {
+    return { action: 'refused', why: 'our listing was not found, and a POST needs AGENTFORGE_ALLOW_POST=1 (it would make a second listing if the read just failed)' };
+  }
   if (recreate && remote?.id && hasKey && drift.some(isToolDrift)) {
     return { action: 'recreate', why: `delete ${remote.id} and POST it again: ${drift.join('; ')}` };
   }
@@ -271,7 +277,8 @@ async function main() {
   const want = buildListing(copy, live.tools, live.version);
   const { remote, via } = await findOurs(key);
   const drift = listingDrift(remote, want);
-  const plan = planWrite({ remote, drift, hasKey: !!key, recreate: process.env.AGENTFORGE_RECREATE === '1' });
+  const plan = planWrite({ remote, drift, hasKey: !!key, recreate: process.env.AGENTFORGE_RECREATE === '1',
+    allowPost: process.env.AGENTFORGE_ALLOW_POST === '1' });
   const out = ['## AgentForge listing', '',
     `- live: ${want.version}, ${want.tools.length} tools at ${want.endpoint_url}`,
     `- listing: ${remote ? `${remote.slug || remote.id} (found via ${via})` : 'none'}`,
@@ -292,6 +299,7 @@ async function main() {
     if (process.env.GITHUB_ACTIONS) console.log(`::warning title=agentforge tools::${msg}`);
   };
 
+  if (plan.action === 'refused') { summary(out); process.exitCode = 1; return; }
   if (plan.action === 'dry-run' || plan.action === 'none') {
     warnUnwritable(remote);
     if (plan.action === 'dry-run' && process.env.AGENTFORGE_PRINT_BODY === '1') {
