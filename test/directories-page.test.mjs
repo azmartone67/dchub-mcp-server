@@ -50,6 +50,15 @@ describe('canonical/directories.json', () => {
     expect(html).not.toContain('mcpsvr/blob/main/public/servers.json');
   });
 
+  // 2026-12-06 (Muse #119413): our claude-code-templates entry is its own file
+  // (cli-tool/components/mcps/research/dchub.json, merged in PR #1660). The repo README
+  // never names us, so a bare repo link made the scan read the README and say Not found.
+  it('claude-code-templates links to our own dchub.json, not the bare repo', () => {
+    const html = renderDirectoriesPage(DATA);
+    expect(html).toContain('https://github.com/davila7/claude-code-templates/blob/main/cli-tool/components/mcps/research/dchub.json');
+    expect(html).not.toContain('href="https://github.com/davila7/claude-code-templates"');
+  });
+
   it('F3 rows: Cursor Marketplace reads as deferred, MCP World (Baidu) is offline', () => {
     const by = Object.fromEntries(DATA.directories.map((d) => [d.id, d]));
     expect(by['cursor-marketplace'].status_text).toBe('Submitted; Cursor deferred 2026-10-28');
