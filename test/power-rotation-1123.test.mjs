@@ -101,7 +101,7 @@ describe('p3: a generation-supply ask reads generators, not data centers', () =>
   it('leads with GA new generation (MW, count, under construction, EIA-860M, dated) and says firm supply is withheld', () => {
     const a = buildPowerSupplyAnswer({ intent_class: 'power_supply', state: 'GA' },
       [ex(1, 'get_power_pipeline', { state: 'GA', limit: 500 }, PP), ex(2, 'get_power_availability_timeline', { state: 'GA' }, { state: 'GA', timeline: [] })]);
-    expect(a.headline).toMatch(/^GA new generation: 28 planned or under-construction generators, 6,872 MW nameplate \(EIA-860M, as of 2026-11-23\); 8 under construction\./);
+    expect(a.headline).toMatch(/^GA new generation: 28 planned or under-construction generators, 6,872 MW nameplate \(EIA-860M, file loaded 2026-11-23\); 8 under construction\./);
     expect(a.headline).toMatch(/firm generating capacity in MW is withheld at this access level/);
     expect(a.headline).not.toMatch(/no project on record/);
     expect(a.evidence.join(' ')).toMatch(/Pepper Hammock/);
