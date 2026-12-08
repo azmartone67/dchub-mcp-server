@@ -1,7 +1,7 @@
 {
   "_comment": "Source of truth for https://dchub.cloud/mcp/directories (lib/directories-page.mjs) and for the 'Where to find DC Hub' tracker on https://dchub.cloud/mcp-standing (dchub-backend routes/mcp_standing_scan.py, which re-reads this file from GitHub every 6 hours). Only status 'live' renders on /mcp/directories; 'pending' and 'unverified' stay hidden there and show as Pending on /mcp-standing. Status 'offline' (2026-11-14) is a directory that listed us and took the listing down: hidden on /mcp/directories, shown as Offline on /mcp-standing. Status 'stale' (2026-11-15) is a list that still names us but is no longer maintained: hidden on /mcp/directories, shown as Stale on /mcp-standing, never counted as listed. Optional status_text (short, public) is shown beside a non-live row on /mcp-standing; note stays internal. Grok's hourly presence routine edits this file when a listing goes live or drifts: set status, listing_url (https only), optional badge_url (an image the directory serves), and verified_at. Optional tracker fields: tracking_url (the open PR or issue that will list us, for a pending row), update_request_url (an open issue or PR asking the directory to refresh our entry; the tracker shows Updating while it is open), match (strings the listing page must contain; default dc hub / dchub / dc-hub), scan ('manual' only, for a store page rendered in the browser so a server read cannot see our name: the tracker shows Live on verified_at for 30 days, then Checking, and a 404/410 still reads Not found; re-check it by hand and bump verified_at). No prices or facility counts anywhere in this file. added_at (YYYY-MM-DD) is the day a row entered this file (backfilled 2026-10-24 from git history; the file began 2026-10-09, so it is when DC Hub's listing was first TRACKED, not when the directory first listed it). Set it when adding a row; /mcp/directories and /mcp-standing show the list's growth from it.",
   "schema_version": 1,
-  "updated_at": "2026-12-07T23:30:00Z",
+  "updated_at": "2026-12-08T17:30:00Z",
   "directories": [
     {
       "id": "official-registry",
@@ -26,6 +26,18 @@
       "verified_at": "2026-10-09",
       "added_at": "2026-10-09",
       "note": "keyed by registry name; the owner/repo path 404s"
+    },
+    {
+      "id": "microsoft-teams-store",
+      "name": "Microsoft Teams Store",
+      "status": "live",
+      "listing_url": "https://marketplace.microsoft.com/en-us/product/WA200013682",
+      "badge_url": null,
+      "badge_alt": null,
+      "logo_url": null,
+      "verified_at": "2026-12-07",
+      "added_at": "2026-12-07",
+      "note": "Public on Microsoft Marketplace and AppSource as WA200013682, app package 1.0.6, updated 2026-12-07. Platforms: Microsoft 365 Copilot, Office (Windows and web), Outlook (web, Mac, Windows), and Teams. Display name DC Hub, publisher DCHUB. No Microsoft 365 App Compliance or publisher-attestation badge yet. Alternate URL: https://appsource.microsoft.com/en-us/product/office/WA200013682. Do not claim certification. Confirmed on the public page 2026-12-07 (America/Phoenix)."
     },
     {
       "id": "smithery",
@@ -88,14 +100,14 @@
     {
       "id": "mcp-marketplace",
       "name": "mcp-marketplace.io",
-      "status": "offline",
+      "status": "live",
       "listing_url": "https://mcp-marketplace.io/server/cloud-dchub-mcp-server",
       "badge_url": null,
       "badge_alt": null,
       "logo_url": null,
-      "verified_at": "2026-10-09",
+      "verified_at": "2026-12-08",
       "added_at": "2026-10-09",
-      "note": "Listing URL returns 404 since the 2026-11-22 12:05Z scan (re-confirmed 2026-11-22; slugs dchub-mcp-server, cloud-dchub, dc-hub, azmartone67-dchub-mcp-server also 404; site search shows no DC Hub). Was live 2.12.60 on 2026-11-21 08:13Z. Cause unknown (removal or re-slug). Second confirming read 404 at ~17Z 2026-11-22; status set offline (owner 2026-11-22)."
+      "note": "Back live 2026-12-07 (HTTP 200, shows 2.12.69). MCP Marketplace said an older scanner rule had hidden the listing from 2026-11-22; rule fixed, rescanned, nothing to resubmit. Re-confirmed 2026-12-08 ~10:30 AM MST: listing URL HTTP 200, page title names DC Hub MCP Server."
     },
     {
       "id": "gemini-cli",
@@ -1244,14 +1256,14 @@
       "id": "agentforge",
       "name": "AgentForge",
       "status": "live",
-      "listing_url": "https://agentforge.community/en/server/dc-hub",
+      "listing_url": "https://agentforge.community/en/server/dc-hub-data-center-energy-power-grid-intelligence",
       "badge_url": null,
       "badge_alt": null,
       "logo_url": null,
-      "verified_at": "2026-11-12",
+      "verified_at": "2026-12-08",
       "tracking_url": null,
       "added_at": "2026-11-12",
-      "note": "Found listed by Grok 2026-11-12 (slug dc-hub, 95 tools); page 200 with DC Hub named. Its copy says 'paid plans'."
+      "note": "Listing recreated 2026-12-04 (new slug; the old /server/dc-hub address shows a generic page); page 200 with DC Hub named. Re-confirmed 2026-12-08 ~10:30 AM MST: new slug HTTP 200 and names DC Hub; old /server/dc-hub HTTP 200 but does not name DC Hub."
     },
     {
       "id": "mcp-world",
@@ -1322,15 +1334,15 @@
     {
       "id": "mcp-agents-market",
       "name": "MCP Agents Market",
-      "status": "pending",
-      "listing_url": null,
+      "status": "live",
+      "listing_url": "https://mcpagentsmarket.com/mcp/dc-hub",
       "badge_url": null,
       "badge_alt": null,
       "logo_url": null,
-      "verified_at": null,
+      "verified_at": "2026-12-08",
       "tracking_url": null,
       "added_at": "2026-11-12",
-      "note": "Not submitted. Paid listing fee; owner decides. https://mcpagentsmarket.com/submit."
+      "note": "Listed at https://mcpagentsmarket.com/mcp/dc-hub (HTTP 200, orchestration copy, read 2026-12-05). /servers/dc-hub and /server/dc-hub 404. Re-confirmed 2026-12-08 ~10:30 AM MST: HTTP 200, page title names DC Hub."
     },
     {
       "id": "mcp-directory",
@@ -1979,6 +1991,32 @@
       "tracking_url": "https://github.com/slavakurilyak/awesome-ai-agents/pull/813",
       "added_at": "2026-12-07",
       "note": "PR #813 merged 2026-11-29; DC Hub listed in catalog/categories/mcp-servers.md (and awesome-agents.json) on main, read 2026-12-07. Root README no longer lists it after the 2026-12-03 catalog reshuffle."
+    },
+    {
+      "id": "kuberwastaken-awesome-codex-mcp-servers",
+      "name": "Kuberwastaken awesome-codex-mcp-servers",
+      "status": "live",
+      "listing_url": "https://github.com/Kuberwastaken/awesome-codex-mcp-servers",
+      "badge_url": null,
+      "badge_alt": null,
+      "logo_url": null,
+      "verified_at": "2026-12-08",
+      "tracking_url": "https://github.com/Kuberwastaken/awesome-codex-mcp-servers/pull/13",
+      "added_at": "2026-12-08",
+      "note": "PR #13 merged 2026-12-08 01:14 AM MST; README.md on main lists DC Hub under Cloud, infrastructure and devops; GitHub page HTTP 200 shows the DC Hub entry, read 2026-12-08 ~10:30 AM MST."
+    },
+    {
+      "id": "kuberwastaken-awesome-claude-mcp-servers",
+      "name": "Kuberwastaken awesome-claude-mcp-servers",
+      "status": "live",
+      "listing_url": "https://github.com/Kuberwastaken/awesome-claude-mcp-servers",
+      "badge_url": null,
+      "badge_alt": null,
+      "logo_url": null,
+      "verified_at": "2026-12-08",
+      "tracking_url": "https://github.com/Kuberwastaken/awesome-claude-mcp-servers/pull/14",
+      "added_at": "2026-12-08",
+      "note": "PR #14 merged 2026-12-08 01:14 AM MST; README.md on main lists DC Hub under Cloud, infrastructure and devops; GitHub page HTTP 200 shows the DC Hub entry, read 2026-12-08 ~10:30 AM MST."
     }
   ]
 }
