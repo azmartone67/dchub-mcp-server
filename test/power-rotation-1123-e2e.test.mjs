@@ -73,7 +73,7 @@ describe('execute_plan 5.63 POWER rotation (real server.mjs, stub backend)', () 
     const o = sc(await H.call('/mcp', 'execute_plan', { intent: 'How much firm generating capacity does Georgia have in MW, and how much new generation is planned or under construction?' }, PRO));
     expect(o.intent_class).toBe('power_supply');
     expect(o.executed.map((e) => e.tool)).not.toContain('get_pipeline');
-    expect(o.intent_answer.headline).toMatch(/^GA new generation: 2 planned or under-construction generators, 1,683 MW nameplate \(EIA-860M, as of 2026-11-23\); 1 under construction\./);
+    expect(o.intent_answer.headline).toMatch(/^GA new generation: 2 planned or under-construction generators, 1,683 MW nameplate \(EIA-860M, file loaded 2026-11-23\); 1 under construction\./);
     expect(o.intent_answer.headline).not.toMatch(/no project on record/);
   }, 120_000);
 
