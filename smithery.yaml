@@ -2,7 +2,7 @@
 # Historical: Smithery self-serve publish shut down 2026-10-31, and its
 # URL-publish flow never read this file (see the shutdown note above `runtime`).
 #
-# Refreshed 2026-12-05 (v2.12.69, 99 tools). Matches the
+# Refreshed 2026-12-05 (v2.12.70, 99 tools). Matches the
 # canonical MCP_SERVER_INFO served by the dchub Cloudflare Worker:
 #   - Manifest:    https://dchub.cloud/.well-known/mcp.json
 #   - Server card: https://dchub.cloud/.well-known/mcp/server-card.json
