@@ -576,6 +576,7 @@ test/mcp-dominance-2-planner-e2e-1117.test.mjs
 test/mcp-dominance-3-routing-1117.test.mjs
 test/mcp-dominance-3-routing-e2e-1117.test.mjs
 test/mcp-get-stream-and-clients.test.mjs
+test/mcp-health-1208.test.mjs
 test/mcp-oauth-own-resource.test.mjs
 test/mcp-oauth-path.test.mjs
 test/mcp-packs.test.mjs
