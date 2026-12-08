@@ -34081,6 +34081,11 @@ function _gateCutArray(obj, k) {
 // Rows are the recoverable part: keep the first `rows` of every array (and any
 // later row carrying a protected field), cut long plain strings, recurse into
 // objects. Protected keys and protected strings are returned as they are.
+// Grok QA 2026-12-08 (/mcp/chatgpt execute_plan "western Pennsylvania 300 MW 36 months"): three step previews
+// carried agent_instruction "Do…". The slim cut the one-sentence instruction at the 100-character pass, then the
+// ChatGPT scrub dropped its first sentence, leaving the stub. A string agent_instruction is one line the agent is
+// told to follow, so it rides whole, like the access fields (arrays and objects under that name still shrink).
+const _STEP_WHOLE_STRING_KEY_RE = /^agent_instruction$/;
 function _shrinkStructured(v, rows, totals, path, depth = 0, strCap = 400) {
   if (Array.isArray(v)) {
     if (v.length > rows) totals[path || '(root)'] = v.length;
@@ -34092,7 +34097,7 @@ function _shrinkStructured(v, rows, totals, path, depth = 0, strCap = 400) {
     const o = {};
     for (const k of Object.keys(v)) {
       const p = path ? path + '.' + k : k;
-      o[k] = _STEP_PROTECTED_KEY_RE.test(k) ? v[k]
+      o[k] = _STEP_PROTECTED_KEY_RE.test(k) || (_STEP_WHOLE_STRING_KEY_RE.test(k) && typeof v[k] === 'string') ? v[k]
         : _gateCutArray(v, k)
           ? v[k].map((x, i) => _shrinkStructured(x, rows, totals, p + '[' + i + ']', depth + 2, strCap))
           : _shrinkStructured(v[k], rows, totals, p, depth + 1, strCap);
