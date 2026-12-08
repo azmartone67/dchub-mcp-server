@@ -81,6 +81,18 @@ describe('the test', () => {
     expect(next.structuredContent.session_key.connect_url).toContain('/mcp?apiKey=');
     expect(rows.filter((x) => x.event === 'session_key_handed_over')).toMatchObject([{ via: 'next_answer' }]);
   });
+  it('a mint that lands at 1.5 s (production p75 1.37 s, p95 1.94 s) rides the wall with the default wait (was 800 ms, 2026-12-08)', async () => {
+    const { rows, post } = bus();
+    const c = caller('treatment');
+    const at15 = () => new Promise((r) => setTimeout(() => r({ api_key: KEY }), 1500));
+    const t0 = Date.now();
+    const r = await S._sessionKeyAtWallStep(wall(), 'search', c, { mint: at15, post });
+    const took = Date.now() - t0;
+    expect(text(r)).toContain(KEY);
+    expect(took).toBeLessThan(2400);   // the wait ends when the mint lands, not at the cap
+    expect(K.WALL_MINT_WAIT_MS).toBeGreaterThanOrEqual(2000);
+    expect(K.WALL_MINT_WAIT_MS).toBeLessThanOrEqual(3000);
+  }, 10000);
   it('a failed or refused mint leaves the wall as it was', async () => {
     for (const bad of [async () => { throw new Error('x'); }, async () => null]) {
       const w = wall();

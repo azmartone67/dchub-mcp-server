@@ -30067,7 +30067,7 @@ function _sourceLineCb(name, fn) {
       _final = _wallToKeyStep(_final, name, c);
       // Growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF): one key per MCP session, minted in the background at
       // its first wall, bound to the session, handed over once on the next answer (lib/session-key-at-wall.mjs).
-      // Arm B of DCHUB_SEARCH_WALL_V3 (default OFF) waits up to 800 ms for the key so it rides this wall.
+      // Arm B of DCHUB_SEARCH_WALL_V3 (default OFF) waits up to WALL_MINT_WAIT_MS (2.5 s) for the key so it rides this wall.
       _final = await _sessionKeyAtWallStep(_final, name, c);
       // Checkout-attribution spec 2026-11-22 section 1 (DCHUB_CHECKOUT_ATTRIB_V1, default OFF): every relay, /licence
       // and /go/* link in the answer carries the signed attribution ref. LAST, so it sees every link the agent gets.
