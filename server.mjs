@@ -421,6 +421,7 @@ const _linkedAny = (c) => !!(c && !c.api_key && c.handoff_linked === true);
 const _linkedPastIpWall = (c) => _CW.handoffLinked(c) || (_linkedAny(c) && process.env.DCHUB_PLAN_HANDOFF_LINK !== '0');
 import * as _SKP from './lib/save-key-prompt.mjs';           // Test B, DCHUB_EXP_SAVE_KEY_PROMPT (default OFF)
 import * as _WOD from './lib/wall-one-door.mjs';   // DCHUB_WALL_ONE_DOOR A/B (default OFF)
+import { wallOneCtaOn as _wallOneCtaOn, withOneCta as _withOneCta } from './lib/wall-one-cta.mjs';   // DCHUB_WALL_ONE_CTA (default OFF)
 import * as _W2K from './lib/wall-to-key.mjs';      // DCHUB_WALL_TO_KEY_V1 + DCHUB_W2K_* sub-flags (all default OFF)
 import * as _RE from './lib/wall-relay-everywhere.mjs';   // DCHUB_WALL_RELAY_EVERYWHERE (default OFF)
 import * as _VF from './lib/wall-value-first.mjs';        // DCHUB_WALL_VALUE_FIRST (default OFF)
@@ -6660,6 +6661,16 @@ export function _wallOneDoorStep(result, name, c = getCtx()) {
     if (!arm) return result;
     c._wallOneDoorArm = arm;
     return arm === _WOD.ARM_ONE_DOOR ? _WOD.withOneDoor(result, link) : result;
+  } catch (_) { return result; }
+}
+// Grok QA 2026-12-04 P3 (DCHUB_WALL_ONE_CTA, default OFF; lib/wall-one-cta.mjs): a keyless gated answer that names its /u/
+// link loses the sign-in line, the get_api_key email-ask sentence and the identity footer from its prose, so the person is
+// sent to one place. Copy only. Same surfaces as the other wall steps (_newWallStepSkip); a keyed caller is untouched.
+export function _wallOneCtaStep(result, name, c = getCtx()) {
+  try {
+    if (!_wallOneCtaOn() || !c || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
+    if (c.api_key || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
+    return _withOneCta(result);
   } catch (_) { return result; }
 }
 // Wall to key (Brain spec 2026-11-22; lib/wall-to-key.mjs). Master DCHUB_WALL_TO_KEY_V1 plus one sub-flag per piece,
@@ -30114,6 +30125,8 @@ function _sourceLineCb(name, fn) {
       // no DCPI score or verdict for a held market. Runs on plan steps too (a keyless plan's steps are keyless calls),
       // so the plan composes without them. A keyed caller's steps sent keyless (DCHUB_PLAN_STEPS_CALLER_KEY=0) keep
       // them: the plan's own call decides. Flag DCHUB_DCPI_HOLD_KEYLESS=1 (default OFF).
+      // DCHUB_WALL_ONE_CTA (default OFF): one call to action on a keyless wall, after every step that writes a wall line.
+      _final = _wallOneCtaStep(_final, name, c);
       _final = _withKeylessHeldVerdicts(_final, { keyless: !(c && c.api_key)
         && !(c && c.loopback_step && process.env.DCHUB_PLAN_STEPS_CALLER_KEY === '0') });
       _final = _withHeldDcpiLinks(_final);
