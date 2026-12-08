@@ -47,7 +47,7 @@ describe('the test', () => {
     expect(text(r)).toContain(KEY);
     expect(r.structuredContent.session_key).toMatchObject({ api_key: KEY, connect_url: 'https://dchub.cloud/mcp?apiKey=' + KEY });
     expect(text(r)).toContain(`use https://dchub.cloud/mcp?apiKey=${KEY} as the DC Hub connector URL`);
-    expect(text(r)).toContain(`saved sites, alerts and tracked changes: ${HUMAN}"`);
+    expect(text(r)).toContain(`set your DC Hub connector URL to https://dchub.cloud/mcp?apiKey=${KEY} (DCHUB_API_KEY is optional), or sign in to DC Hub once at ${HUMAN}"`);
     expect(r.content[r.content.length - 1].text).toMatch(/^Source: DC Hub/);
     expect(rows.filter((x) => x.event === 'exposure')).toHaveLength(1);
     expect(rows.filter((x) => x.event === 'session_key_handed_over')).toMatchObject([{ via: 'wall', tool: 'search', api_key: KEY }]);
@@ -146,8 +146,8 @@ describe('the lead step keeps one key line', () => {
   it('moves the arm B line whole to the top, once', async () => {
     const c = caller('treatment');
     const r = S._sessionKeyLeadStep(await S._sessionKeyAtWallStep(wall(), 'search', c, { mint, post: bus().post }), 'search', c);
-    // the key, its connector URL, and the Keep-this-key line (URL, header, config) right under it
-    expect(text(r).split(KEY).length - 1).toBe(5);
+    // the key, its connector URL for the agent and for the person, and the Keep-this-key line (URL, header, config)
+    expect(text(r).split(KEY).length - 1).toBe(6);
     expect(r.content[0].text).toMatch(new RegExp('^DC Hub made a key for this session: ' + KEY));
     expect(r.content[0].text.split('\n')[1]).toMatch(/^Keep this key: URL form https:\/\/dchub\.cloud\/mcp\?apiKey=/);
     expect(r.content[0].text).toContain('For your user, word for word');
@@ -196,6 +196,30 @@ describe('copy rules', () => {
       expect(/DC\s?Hub/.test(l)).toBe(true);
     }
     expect(K.keyLineV3('k', 'u')).toContain('DCHUB_API_KEY is optional');
-    expect(K.keyLineV3('k', 'u')).not.toContain('For your user');   // no link, nothing to relay
+  });
+});
+
+describe('the sentence for the person (Grok -> Brain 12-07 item 2, 2026-12-08)', () => {
+  const CU = 'https://dchub.cloud/mcp?apiKey=dch_x_KEY';
+  it('is always there and carries the connector URL, with no sign-in link too', () => {
+    const l = K.keyLineV3('dch_x_KEY', CU);
+    expect(l).toContain('For your user, word for word: "');
+    expect(l.slice(l.indexOf('For your user'))).toContain(CU);
+    expect(l.slice(l.indexOf('For your user'))).toContain('DCHUB_API_KEY is optional');
+  });
+  it('offers the sign-in link as the other way when the wall has one', () => {
+    const l = K.keyLineV3('dch_x_KEY', CU, HUMAN);
+    const forUser = l.slice(l.indexOf('For your user'));
+    expect(forUser).toContain(CU);
+    expect(forUser).toContain(HUMAN);
+    expect(forUser.endsWith('"')).toBe(true);
+  });
+  it('never puts a period straight after a URL, so a copied URL stays clean', () => {
+    for (const l of [K.keyLineV3('dch_x_KEY', CU), K.keyLineV3('dch_x_KEY', CU, HUMAN)]) {
+      expect(l, l).not.toMatch(/https:\/\/\S*[^\s]\.(\s|"|$)/);
+    }
+  });
+  it('is one line, so withKeyLead moves it whole', () => {
+    expect(K.keyLineV3('dch_x_KEY', CU, HUMAN)).not.toContain('\n');
   });
 });
