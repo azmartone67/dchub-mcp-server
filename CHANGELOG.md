@@ -10,6 +10,15 @@ detail. The hosted server changes when `main` deploys. The npm launcher changes 
 when a new version is published, so a version is cut only when tools, tool behaviour
 or the launcher change (see "How releases are cut" at the end).
 
+## 2.12.70 (2026-12-08)
+
+- The official MCP Registry description spells out the Data Center Power Index (DCPI): "Data center and energy orchestration layer. execute_plan, Data Center Power Index (DCPI), grid, gas."
+- `execute_plan`: an enacted county moratorium that the steps find is reported as a timeline risk, and a US region is read as its states.
+- Keyless previews hold back facility, project and provider names wherever the totals are withheld, in `execute_plan`, `search_facilities` and `get_pipeline`.
+- Preview limits: one call to action and a key you can keep, with the connector URL in the line meant for the person.
+- Shorter model-facing descriptions for more of the `/mcp` tools. `search_intelligence` and `semantic_search` say they return the same records.
+- Planner 5.93.
+
 ## 2.12.69 (2026-12-04)
 
 - The source repository in the registry entry, npm package and listing files is https://gitlab.com/azmartone671/dchub-mcp-server.

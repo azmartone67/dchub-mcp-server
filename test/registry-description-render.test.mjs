@@ -91,8 +91,8 @@ describe('check mode fails when a file differs from the render (must-fail contro
     });
   });
   it('server.json description edited', () => {
-    // owner 2026-11-28 (t312u): server.json reads "Orchestration layer ... execute_plan, DCPI, power grid, gas."
-    mutate('server.json', (s) => s.replace('execute_plan, DCPI, power grid, gas.', 'execute_plan, DCPI, power grid, gas!'), () => {
+    // owner 2026-12-08: server.json reads "Data center and energy orchestration layer. execute_plan, Data Center Power Index (DCPI), grid, gas."
+    mutate('server.json', (s) => s.replace('(DCPI), grid, gas.', '(DCPI), grid, gas!'), () => {
       const { ok, out } = run();
       expect(ok).toBe(false);
       expect(out).toMatch(/server\.json description differs from the render/);
