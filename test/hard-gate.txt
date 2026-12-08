@@ -776,6 +776,7 @@ test/power-step-evidence.test.mjs
 test/power-timeline-class.test.mjs
 test/preview-count-returned.test.mjs
 test/preview-facility-names-held-1206.test.mjs
+test/preview-names-shown-1208.test.mjs
 test/preview-pipeline-names-held-1206.test.mjs
 test/preview-scope-m21.test.mjs
 test/pricing-canon-and-go-links.test.mjs

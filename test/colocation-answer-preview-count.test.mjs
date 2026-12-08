@@ -3,6 +3,9 @@
 // named-facility comparison whose searches were "Equinix CH1" / "Digital Realty ORD10", not a metro search.
 import { describe, it, expect } from 'vitest';
 import { buildColocationAnswer } from '../lib/colocation-answer.mjs';
+// The names hold is off by default since owner 2026-12-08 ("Show names, keep DCPI"); this file pins the hold itself,
+// which DCHUB_PREVIEW_NAMES_HOLD=1 still restores (lib/facility-preview-names.mjs previewNamesHoldOn).
+process.env.DCHUB_PREVIEW_NAMES_HOLD = '1';
 
 const NOVA = { label: 'Northern Virginia', dcpi_slug: 'northern-virginia', query: 'Northern Virginia' };
 const CHI = { label: 'Chicago', dcpi_slug: 'chicago', query: 'Chicago' };

@@ -2,6 +2,9 @@
 // No static import of server.mjs: the harness sets the backend base before importing it.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { startHarness, fenceNetwork, PRO_KEY } from './helpers/claude-directory-harness.mjs';
+// The names hold is off by default since owner 2026-12-08 ("Show names, keep DCPI"); this file pins the hold itself,
+// which DCHUB_PREVIEW_NAMES_HOLD=1 still restores (lib/facility-preview-names.mjs previewNamesHoldOn).
+process.env.DCHUB_PREVIEW_NAMES_HOLD = '1';
 
 const LEASABLE_FIRST_HEADER = 'x-dchub-plan-leasable-first';
 const fac = (provider, name = `${provider} Phoenix`) => ({ provider, name, slug: name.toLowerCase().replace(/\W+/g, '-'), as_of: '2026-03-30' });
@@ -14,7 +17,7 @@ describe('end to end, keyless', () => {
   const answer = async (intent) => (await H.call('/mcp', 'execute_plan', { intent }, { 'user-agent': 'test-client' })).msg.result.structuredContent;
   beforeAll(async () => {
     fence = fenceNetwork();
-    H = await startHarness({ env: { DCHUB_DCPI_HOLD_KEYLESS: '1', DCHUB_PLAN_FACILITY_LEAD_V1: '1' }, extraRoutes: (p, _rq, _b, u) => {
+    H = await startHarness({ env: { DCHUB_DCPI_HOLD_KEYLESS: '1', DCHUB_PLAN_FACILITY_LEAD_V1: '1', DCHUB_PREVIEW_NAMES_HOLD: '1' }, extraRoutes: (p, _rq, _b, u) => {
       if (p === '/api/v1/facilities') return { data: [fac('Microsoft'), fac('Google'), fac('Amazon Web Services'), fac('Vantage Data Centers'), fac('QTS'), fac('Flexential')] };
       if (p === '/api/v1/markets/phoenix') return INTEL;
       if (p === '/api/v1/site-selection/canvas') {
