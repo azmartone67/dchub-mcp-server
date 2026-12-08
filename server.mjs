@@ -483,6 +483,7 @@ import { powerRotationRoute as _powerRotationRoute, powerSupplySequence as _powe
   buildPowerSupplyAnswer as _buildPowerSupplyAnswer, buildGridConstraintsAnswer as _buildGridConstraintsAnswer,
   namedHub as _namedHub, largeLoadAsk as _largeLoadAsk } from './lib/power-rotation-1123.mjs';
 import { buildHazardAnswer as _buildHazardAnswer } from './lib/hazard-answer.mjs';
+import { siteScopeGuide as _siteScopeGuide } from './lib/site-scope-guide.mjs';
 import { buildQueueFuelAnswer as _buildQueueFuelAnswer } from './lib/queue-fuel-answer.mjs';
 import { buildPolicyChangesAnswer as _buildPolicyChangesAnswer } from './lib/policy-changes-answer.mjs';
 import { buildPriceNowAnswer as _buildPriceNowAnswer, buildGasPriceAnswer as _buildGasPriceAnswer,
@@ -37899,7 +37900,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             state: _sig ? (_sig.state || _sig.stateFromPlace || null) : null }, executed, fullByEntry)
           || _buildGasPriceAnswer({ intent: sc.intent, intent_class: sc.intent_class }, executed, fullByEntry)
           // Item 6l (Grok stay-ahead 2026-11-28): a flood / water / climate plan leads with one figure per hazard step.
-          || _buildHazardAnswer({ intent_class: sc.intent_class }, executed, fullByEntry)
+          // Grok buildability h2h 2026-12-08 item 10: a geocoded street address is named in the headline (matched label).
+          || _buildHazardAnswer({ intent_class: sc.intent_class,
+            place: Array.isArray(_geocoded) ? (_geocoded.find((g) => g && g.basis === 'address' && g.resolved !== false && g.label) || null) : null },
+          executed, fullByEntry)
           // Item 6i: a policy / tariff changes ask leads with the newest dated policy items that name the place.
           || (() => { let _cp = null; try { _cp = _sig ? _planChangesPlace(_sig) : null; } catch (_e) { _cp = null; }
             let _cst = _sig ? (_sig.state || _sig.stateFromPlace || null) : null;
@@ -38134,6 +38138,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       };
       // December plan: a facility-first colocation answer leads with its rows, the verdict second (lib/colocation-answer.mjs).
       if (typeof out.answer_guide === 'string') out.answer_guide = _facilityFirstGuide(_intentAnswer, out.answer_guide);
+      // Grok buildability h2h 2026-12-08 item 9: a site-level verdict that differs from the market DCPI verdict names both scopes.
+      if (typeof out.answer_guide === 'string') out.answer_guide = _siteScopeGuide(_intentAnswer, out.answer_guide);
       // Daily habit (owner 2026-11-17, lib/daily-habit.mjs): point at the daily check-in for the market(s) this
       // plan read, after any report_finding entry. Same surfaces as that entry (not the frozen / core profiles).
       try {
