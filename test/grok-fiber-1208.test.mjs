@@ -149,3 +149,17 @@ describe('NEW 1a: a preview row list never names one building twice', () => {
     expect(f.text).toMatch(/DA6/);
   });
 });
+
+import { buildFiberAnswer } from '../lib/fiber-answer.mjs';
+
+describe('NEW 4: fb-e says why its IX names come from the curated baseline', () => {
+  const ex = (tool, args, result, step = 1) => ({ step, tool, args, status: 'executed', ms: 10, result });
+  const metro = ex('get_metro_fiber', { market: 'Northern Virginia' }, { market: 'Northern Virginia', baseline: { as_of: '2026-03-17' },
+    summary: { total_carriers: 6, key_ix_points: ['Equinix Ashburn IX', 'DE-CIX New York (Ashburn PoP)'], key_carrier_hotels: ['Equinix DC1-DC21'] } }, 1);
+  const peer = ex('get_peering_intel', { lat: 39.04, lon: -77.49 }, { connectivity: { facilities_nearby: 50,
+    top_facilities: [{ name: 'Equinix DC1-DC15,DC21-DC22 - Ashburn', ix_count: 9, net_count: 530 }] } }, 2);
+  it('with a live peering read beside it, the curated IX list names its reason in one clause', () => {
+    const a = buildFiberAnswer({ intent: 'Which internet exchanges serve Northern Virginia?', intent_class: 'fiber' }, [metro, peer], new Map());
+    expect(a.headline).toMatch(/curated metro baseline as of 2026-03-17; listed from the curated baseline because the live PeeringDB read gives IX counts per facility, not IX names\)/);
+  });
+});
