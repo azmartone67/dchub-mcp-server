@@ -179,6 +179,7 @@ test/client-paths.test.mjs
 test/cm4-substation-pro-only.test.mjs
 test/colo-built-first-1204.test.mjs
 test/colo-facility-first-1201.test.mjs
+test/colo-rows-city-slug-1208.test.mjs
 test/colocation-answer-preview-count.test.mjs
 test/colocation-city-fit-1117.test.mjs
 test/colocation-h2h-round2-1117.test.mjs
