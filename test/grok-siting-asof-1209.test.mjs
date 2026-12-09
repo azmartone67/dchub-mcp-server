@@ -13,11 +13,15 @@ import { planLeadText } from '../lib/plan-lead-text.mjs';
 import { _planQuery } from '../server.mjs';
 
 const INTENT = 'Evaluate a 200 MW data center site in Virginia (PJM)';
+const PAIR_INTENT = 'power availability for 200 MW in Virginia';
 const CTX = { state: 'VA', iso: 'PJM', capacity_mw: 200, market: 'northern-virginia' };
 
 describe('item 1c (1): a pinned market reads its DCPI card before the market brief', () => {
+  // Planner on main since mcp!120 (12-09) plans 'Evaluate a 200 MW data center site ...' as capacity_search,
+  // which reads get_market_dcpi_rank in its base plan and adds no brief. Grok's own item 1 wording still takes
+  // the grid_headroom path this change orders, so the tests use it.
   it('market=northern-virginia: get_market_dcpi_rank runs before get_market_intel', () => {
-    const sc = _planQuery(INTENT, CTX);
+    const sc = _planQuery(PAIR_INTENT, CTX);
     const tools = sc.recommended_sequence.map((s) => s.tool);
     expect(tools).toContain('get_market_dcpi_rank');
     expect(tools).toContain('get_market_intel');
@@ -31,7 +35,7 @@ describe('item 1c (1): a pinned market reads its DCPI card before the market bri
   });
 
   it('a market bound from the text alone is unchanged: one pairing step, no DCPI card added', () => {
-    const sc = _planQuery('Evaluate a 200 MW data center site in Northern Virginia (PJM)', { capacity_mw: 200 });
+    const sc = _planQuery('power availability for 200 MW in Northern Virginia', { capacity_mw: 200 });
     const paired = sc.recommended_sequence.filter((s) => s.pair_side);
     expect(paired.map((s) => s.tool)).toEqual(['get_market_intel']);
   });
