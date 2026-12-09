@@ -46,7 +46,7 @@ describe('fixtures: the line and preview_scope', () => {
   });
   it('the nouns Grok listed', () => {
     expect(FIELD_NOUNS).toMatchObject({ capacity_mw: 'capacity', lat: 'location', lng: 'location', representative_point: 'location',
-      estimated_ttp_months: 'time to power', excess_power_score: 'DCPI sub-scores', constraint_score: 'DCPI sub-scores', deal_value: 'deal value' });
+      estimated_ttp_months: 'time to power in months', excess_power_score: 'DCPI sub-scores', constraint_score: 'DCPI sub-scores', deal_value: 'deal value' });
   });
   it('a full answer: no scope, no line', () => {
     for (const full of [{ iso: 'PJM', total_projects: 5469, projects: [{ name: 'Q0', capacity_mw: 100 }] },
