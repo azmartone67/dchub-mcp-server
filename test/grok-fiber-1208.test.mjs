@@ -130,3 +130,22 @@ describe('item 8: one date for the 312 VA requests', () => {
     expect(f[1].text).toContain('as of 2026-12-07');
   });
 });
+
+import { distinctBuildings } from '../lib/facility-names.mjs';
+
+describe('NEW 1a: a preview row list never names one building twice', () => {
+  const rows = [{ name: 'Equinix DA11 Dallas', provider: 'Equinix', city: 'Dallas', slug: 'eq-da11', as_of: '2026-12-08' },
+    { name: 'Equinix DA11 - Dallas', provider: 'Equinix', city: 'Dallas', slug: 'eq-da11-dallas', as_of: '2026-12-08' },
+    { name: 'Equinix DA4 - Dallas', provider: 'Equinix', city: 'Dallas', slug: 'eq-da4', as_of: '2026-12-08' },
+    { name: 'Equinix DA6', provider: 'Equinix', city: 'Dallas', slug: 'eq-da6', as_of: '2026-12-08' }];
+  it('twin names collapse; a twin keeper slug collapses too', () => {
+    expect(distinctBuildings(rows).map((r) => r.slug)).toEqual(['eq-da11', 'eq-da4', 'eq-da6']);
+    expect(distinctBuildings([rows[2], { name: 'Other', slug: 'x', canonical_slug: 'eq-da4' }]).map((r) => r.slug)).toEqual(['eq-da4']);
+  });
+  it('the search fact lists three distinct buildings', () => {
+    const [f] = searchFacilitiesFacts({ data: rows, total_matching: 4 }, { query: 'Equinix DA11' });
+    expect(f.text).toMatch(/DA11 Dallas/);
+    expect(f.text).not.toMatch(/DA11 - Dallas/);
+    expect(f.text).toMatch(/DA6/);
+  });
+});
