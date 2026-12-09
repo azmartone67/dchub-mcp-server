@@ -930,6 +930,7 @@ test/site-owner-handoff-handler.test.mjs
 test/site-owner-handoff.test.mjs
 test/site-point-depth-1120.test.mjs
 test/site-proximity-1208.test.mjs
+test/site-teaser-echo-1209.test.mjs
 test/site-verdict-label.test.mjs
 test/siting-caveat-1120.test.mjs
 test/siting-email-seat.test.mjs
