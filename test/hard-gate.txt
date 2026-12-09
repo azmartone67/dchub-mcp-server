@@ -250,6 +250,7 @@ test/demand-freshness-1126.test.mjs
 test/depth-gate.test.mjs
 test/depth-wall-digest-ask.test.mjs
 test/depth-wall-trial.test.mjs
+test/description-no-routing-jargon-1209.test.mjs
 test/deterministic-install.test.mjs
 test/directories-growth.test.mjs
 test/directories-page.test.mjs
@@ -317,6 +318,7 @@ test/facility-row-as-of.test.mjs
 test/facts-eu-zone-autoheal-1023.test.mjs
 test/fetch-as-of.test.mjs
 test/fetch-unverified-listing.test.mjs
+test/fiber-answer-date-1209.test.mjs
 test/fiber-bucket-contract.test.mjs
 test/fiber-carriers-unknown-1208.test.mjs
 test/fiber-email-ask.test.mjs
