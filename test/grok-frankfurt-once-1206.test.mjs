@@ -25,7 +25,8 @@ describe('1 evidence names no row under a withheld list', () => {
           [ex(1, 'get_market_intel', { market: 'frankfurt' }, FRA_HELD), ex(2, 'search_facilities', { country: 'DE', city: 'Frankfurt', limit: 25 }, { data: ROWS })], new Map());
         expect(JSON.stringify([a.headline, a.evidence])).not.toMatch(/Equinix|Cogent/);
         const fact = a.evidence.find((e) => /^3 facilities in Frankfurt/.test(e));
-        expect(fact).toMatch(/\(DC Hub, row as_of 2026-12-06\)\.$/);
+        // Grok 2026-12-08 FIBER item 6: rows of different dates are stamped as a range (oldest first).
+        expect(fact).toMatch(/\(DC Hub, rows as of 2026-11-20 to 2026-12-06\)\.$/);
       } finally { if (prev === undefined) delete process.env.DCHUB_PLAN_FACILITY_LEAD_V1; else process.env.DCHUB_PLAN_FACILITY_LEAD_V1 = prev; }
     });
   }

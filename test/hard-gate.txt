@@ -179,6 +179,7 @@ test/client-paths.test.mjs
 test/cm4-substation-pro-only.test.mjs
 test/colo-built-first-1204.test.mjs
 test/colo-facility-first-1201.test.mjs
+test/colo-rows-city-slug-1208.test.mjs
 test/colocation-answer-preview-count.test.mjs
 test/colocation-city-fit-1117.test.mjs
 test/colocation-h2h-round2-1117.test.mjs
@@ -315,6 +316,7 @@ test/facts-eu-zone-autoheal-1023.test.mjs
 test/fetch-as-of.test.mjs
 test/fetch-unverified-listing.test.mjs
 test/fiber-bucket-contract.test.mjs
+test/fiber-carriers-unknown-1208.test.mjs
 test/fiber-email-ask.test.mjs
 test/fiber-ownership-checked-1127.test.mjs
 test/fiber-routing-1124.test.mjs
@@ -415,9 +417,11 @@ test/grok-daily-answers-1120d.test.mjs
 test/grok-daily-answers-e2e-1120d.test.mjs
 test/grok-daily-routing-1120d-e2e.test.mjs
 test/grok-daily-routing-1120d.test.mjs
+test/grok-fiber-1208.test.mjs
 test/grok-fixall-1205-e2e.test.mjs
 test/grok-fixall-1205.test.mjs
 test/grok-frankfurt-once-1206.test.mjs
+test/grok-h2h-1208.test.mjs
 test/grok-ident-log.test.mjs
 test/grok-instructions-tool-count.test.mjs
 test/grok-key-sticky.test.mjs
@@ -576,6 +580,7 @@ test/mcp-dominance-2-planner-e2e-1117.test.mjs
 test/mcp-dominance-3-routing-1117.test.mjs
 test/mcp-dominance-3-routing-e2e-1117.test.mjs
 test/mcp-get-stream-and-clients.test.mjs
+test/mcp-health-1208.test.mjs
 test/mcp-oauth-own-resource.test.mjs
 test/mcp-oauth-path.test.mjs
 test/mcp-packs.test.mjs
@@ -920,6 +925,7 @@ test/site-market-verdict.test.mjs
 test/site-owner-handoff-handler.test.mjs
 test/site-owner-handoff.test.mjs
 test/site-point-depth-1120.test.mjs
+test/site-proximity-1208.test.mjs
 test/site-verdict-label.test.mjs
 test/siting-caveat-1120.test.mjs
 test/siting-email-seat.test.mjs
@@ -948,6 +954,7 @@ test/standing-intent-capacity.test.mjs
 test/starter-pack.test.mjs
 test/starter-prompts-1124.test.mjs
 test/static-docs-no-free-1121.test.mjs
+test/step-agent-instruction-whole-1208.test.mjs
 test/step-slim-keeps-honesty.test.mjs
 test/structured-content-mirrors-payload.test.mjs
 test/substations-heal-from-canon.test.mjs

@@ -471,7 +471,7 @@ import { pairStepFor as _pairStepFor, pairHeldBack as _pairHeldBack, pairHeldNot
 import { capacityGridAsk as _capacityGridAsk, powerMarketsAsk as _powerMarketsAsk, capacityGridSequence as _capacityGridSequence,
   energyPriceStep as _energyPriceStep, wholesaleAsked as _wholesaleAsked, WHOLESALE_SCOPE_NOTE as _WHOLESALE_SCOPE_NOTE,
   priceNotUsed as _priceNotUsed,
-  buildCrossDomainAnswer as _buildCrossDomainAnswer, buildNamedPipelineAnswer as _buildNamedPipelineAnswer, dedupeShortlistByMetro as _dedupeShortlistByMetro } from './lib/cross-domain-answer.mjs';
+  buildCrossDomainAnswer as _buildCrossDomainAnswer, buildNamedPipelineAnswer as _buildNamedPipelineAnswer, dedupeShortlistByMetro as _dedupeShortlistByMetro, shortlistMetroKey as _shortlistMetroKey } from './lib/cross-domain-answer.mjs';
 import { dcPowerPlaceAsk as _dcPowerPlaceAsk, dcPowerPlaceSequence as _dcPowerPlaceSequence, hostingPoint as _dcHostingPoint,
   dcPowerPlaceTakes as _dcPowerPlaceTakes, DC_POWER_PLACE_MAX_STEPS as _DC_POWER_PLACE_MAX_STEPS,
   priceNowAsk as _priceNowAsk, priceNowSequence as _priceNowSequence, queueWithdrawalsAsk as _queueWithdrawalsAsk,
@@ -483,6 +483,7 @@ import { powerRotationRoute as _powerRotationRoute, powerSupplySequence as _powe
   buildPowerSupplyAnswer as _buildPowerSupplyAnswer, buildGridConstraintsAnswer as _buildGridConstraintsAnswer,
   namedHub as _namedHub, largeLoadAsk as _largeLoadAsk } from './lib/power-rotation-1123.mjs';
 import { buildHazardAnswer as _buildHazardAnswer } from './lib/hazard-answer.mjs';
+import { siteScopeGuide as _siteScopeGuide } from './lib/site-scope-guide.mjs';
 import { buildQueueFuelAnswer as _buildQueueFuelAnswer } from './lib/queue-fuel-answer.mjs';
 import { buildPolicyChangesAnswer as _buildPolicyChangesAnswer } from './lib/policy-changes-answer.mjs';
 import { buildPriceNowAnswer as _buildPriceNowAnswer, buildGasPriceAnswer as _buildGasPriceAnswer,
@@ -25092,6 +25093,16 @@ export const _CLASS_WHY_LIVE = {
 // live batteries; pure functions + constant tables, behaviour unchanged) ──
 export const _EXEC_SLUG_KEYS = ['metro_slug', 'market_slug', 'slug'];
 export const _EXEC_MINT_KINDS = { candidate_id: 'candidate_id', iso: 'iso', region_iso: 'iso' };
+// Grok 2026-12-08 FIBER NEW 5: of the slugs a canvas minted, drop one that names a shortlisted row's metro under another
+// slug ("kansas-city" beside the shortlisted North Kansas City): no per-finalist read for a market the shortlist dropped.
+export function _canvasSlugsOnShortlist(body, slugs) {
+  const sl = body && typeof body === 'object' && Array.isArray(body.shortlist) ? body.shortlist : [];
+  const kept = new Set(sl.map((r) => r && (r.slug || r.market_slug)).filter(Boolean));
+  const keys = new Set(sl.map((r) => _shortlistMetroKey(r)).filter(Boolean));
+  // Rows with no slug give nothing to keep by: the mints stand (a finalist's own slug is never dropped on a name match).
+  if (!kept.size) return Array.isArray(slugs) ? slugs : [];
+  return (Array.isArray(slugs) ? slugs : []).filter((v) => kept.has(v) || !keys.has(_shortlistMetroKey({ slug: v })));
+}
 export function _execHarvest(node, minted, capPerKind, depth = 0) {
   if (!node || typeof node !== 'object' || depth > 3) return;
   if (Array.isArray(node)) {
@@ -34088,6 +34099,13 @@ function _gateCutArray(obj, k) {
 // Rows are the recoverable part: keep the first `rows` of every array (and any
 // later row carrying a protected field), cut long plain strings, recurse into
 // objects. Protected keys and protected strings are returned as they are.
+// Grok QA 2026-12-08 (/mcp/chatgpt execute_plan "western Pennsylvania 300 MW 36 months"): three step previews
+// carried agent_instruction "Do…". The slim cut the one-sentence instruction at the 100-character pass, then the
+// ChatGPT scrub dropped its first sentence, leaving the stub. A string agent_instruction is one line the agent is
+// told to follow, so it rides whole, like the access fields (arrays and objects under that name still shrink).
+const _STEP_WHOLE_STRING_KEY_RE = /^agent_instruction$/;
+// Kill switch DCHUB_STEP_AGENT_INSTRUCTION_WHOLE=0 (read per call): the old cut, for byte-for-byte comparisons with main.
+const _stepWholeString = (k, x) => process.env.DCHUB_STEP_AGENT_INSTRUCTION_WHOLE !== '0' && _STEP_WHOLE_STRING_KEY_RE.test(k) && typeof x === 'string';
 function _shrinkStructured(v, rows, totals, path, depth = 0, strCap = 400) {
   if (Array.isArray(v)) {
     if (v.length > rows) totals[path || '(root)'] = v.length;
@@ -34099,7 +34117,7 @@ function _shrinkStructured(v, rows, totals, path, depth = 0, strCap = 400) {
     const o = {};
     for (const k of Object.keys(v)) {
       const p = path ? path + '.' + k : k;
-      o[k] = _STEP_PROTECTED_KEY_RE.test(k) ? v[k]
+      o[k] = _STEP_PROTECTED_KEY_RE.test(k) || _stepWholeString(k, v[k]) ? v[k]
         : _gateCutArray(v, k)
           ? v[k].map((x, i) => _shrinkStructured(x, rows, totals, p + '[' + i + ']', depth + 2, strCap))
           : _shrinkStructured(v[k], rows, totals, p, depth + 1, strCap);
@@ -37421,7 +37439,19 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             if (entry.limit_hit) delete entry.depth;
             if (out.ok || out.gated) {
               const fresh = {};
+              // Grok 2026-12-07 (POWER daily, NEW 4): one metro is one finalist (North Kansas City and Kansas City were
+              // two of three picks); every per-finalist read below and the answer see the deduped shortlist.
+              // Grok 2026-12-08 FIBER NEW 5: deduped BEFORE the harvest, which mints the per-finalist market slugs; after it,
+              // the dropped Kansas City still got its own get_pipeline step beside North Kansas City.
+              if (s.tool === 'site_selection_canvas') {
+                for (const body of [out.full, out.result]) {
+                  if (body && typeof body === 'object' && Array.isArray(body.shortlist)) body.shortlist = _dedupeShortlistByMetro(body.shortlist);
+                }
+              }
               _execHarvest(out.full || out.result, fresh, Math.max(maxFan, 3));
+              // FIBER NEW 5: a slug minted from another canvas list (not the shortlist) that names a shortlisted row's metro
+              // under another slug is dropped too: no pipeline read for a market the shortlist does not carry.
+              if (s.tool === 'site_selection_canvas' && Array.isArray(fresh.slug)) fresh.slug = _canvasSlugsOnShortlist(out.full || out.result, fresh.slug);
               // 5.32: facility slugs from a facility search, kept apart from the market-slug pool.
               if (s.tool === 'search_facilities') {
                 const fs = _facilitySlugsFromSearch(out.full || out.result, Math.max(maxFan, 3), args && args.query, s.named_facility || null,
@@ -37431,13 +37461,6 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                   byStep[s.step] = fs;
                   const arr = (minted.facility_slug = minted.facility_slug || []);
                   for (const v of fs) if (!arr.includes(v) && arr.length < Math.max(maxFan, 3)) arr.push(v);
-                }
-              }
-              // Grok 2026-12-07 (POWER daily, NEW 4): one metro is one finalist (North Kansas City and Kansas City were
-              // two of three picks); every per-finalist read below and the answer see the deduped shortlist.
-              if (s.tool === 'site_selection_canvas') {
-                for (const body of [out.full, out.result]) {
-                  if (body && typeof body === 'object' && Array.isArray(body.shortlist)) body.shortlist = _dedupeShortlistByMetro(body.shortlist);
                 }
               }
               const tm = _EXEC_TOOL_MINTS[s.tool];
@@ -37907,7 +37930,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             state: _sig ? (_sig.state || _sig.stateFromPlace || null) : null }, executed, fullByEntry)
           || _buildGasPriceAnswer({ intent: sc.intent, intent_class: sc.intent_class }, executed, fullByEntry)
           // Item 6l (Grok stay-ahead 2026-11-28): a flood / water / climate plan leads with one figure per hazard step.
-          || _buildHazardAnswer({ intent_class: sc.intent_class }, executed, fullByEntry)
+          // Grok buildability h2h 2026-12-08 item 10: a geocoded street address is named in the headline (matched label).
+          || _buildHazardAnswer({ intent_class: sc.intent_class,
+            place: Array.isArray(_geocoded) ? (_geocoded.find((g) => g && g.basis === 'address' && g.resolved !== false && g.label) || null) : null },
+          executed, fullByEntry)
           // Item 6i: a policy / tariff changes ask leads with the newest dated policy items that name the place.
           || (() => { let _cp = null; try { _cp = _sig ? _planChangesPlace(_sig) : null; } catch (_e) { _cp = null; }
             let _cst = _sig ? (_sig.state || _sig.stateFromPlace || null) : null;
@@ -38142,6 +38168,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       };
       // December plan: a facility-first colocation answer leads with its rows, the verdict second (lib/colocation-answer.mjs).
       if (typeof out.answer_guide === 'string') out.answer_guide = _facilityFirstGuide(_intentAnswer, out.answer_guide);
+      // Grok buildability h2h 2026-12-08 item 9: a site-level verdict that differs from the market DCPI verdict names both scopes.
+      if (typeof out.answer_guide === 'string') out.answer_guide = _siteScopeGuide(_intentAnswer, out.answer_guide);
       // Daily habit (owner 2026-11-17, lib/daily-habit.mjs): point at the daily check-in for the market(s) this
       // plan read, after any report_finding entry. Same surfaces as that entry (not the frozen / core profiles).
       try {

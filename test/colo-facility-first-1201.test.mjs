@@ -55,7 +55,8 @@ describe('1. Ashburn ~500 kW leads with facility rows, the verdict second', () =
   it('each row: name, operator, as_of, link and a fit line; no MW invented', () => {
     expect(a.facility_first).toBe(true);
     expect(a.facility_rows).toHaveLength(3);
-    expect(a.facility_rows[0]).toEqual({ name: 'Vantage Ashburn II', operator: 'Vantage', as_of: '2026-03-30',
+    expect(a.facility_rows[0]).toEqual({ name: 'Vantage Ashburn II', operator: 'Vantage', city: 'Ashburn, VA', as_of: '2026-03-30',
+      slug: 'vantage-data-centers-ashburn-ii-va-united-states-54315501',
       url: `${FACILITY_PAGE}vantage-data-centers-ashburn-ii-va-united-states-54315501`, fit: 'size not checked: no MW at this access level' });
     for (const r of a.facility_rows) expect(r.mw).toBeUndefined();
   });
@@ -145,8 +146,8 @@ describe('2. Dallas two-site compare returns a side-by-side table', () => {
     expect(cs.pair).toEqual({ a: 'Equinix DA11', b: 'Digital Realty DFW36' });
     expect(a.facility_first).toBe(true);
     expect(a.facility_rows).toEqual([
-      { name: 'DA11 - Dallas', operator: 'Equinix', status: 'Operational', mw: 20, as_of: '2026-11-17', url: `${FACILITY_PAGE}${da11.slug}` },
-      { name: 'DFW36', operator: 'Digital Realty', status: 'Operational', as_of: '2026-03-30', url: `${FACILITY_PAGE}${dfw.slug}` }]);
+      { name: 'DA11 - Dallas', operator: 'Equinix', city: 'Dallas, TX', status: 'Operational', mw: 20, as_of: '2026-11-17', slug: da11.slug, url: `${FACILITY_PAGE}${da11.slug}` },
+      { name: 'DFW36', operator: 'Digital Realty', city: 'Dallas, TX', status: 'Operational', as_of: '2026-03-30', slug: dfw.slug, url: `${FACILITY_PAGE}${dfw.slug}` }]);
     expect(a.table_md.split('\n')[0]).toBe('| Facility | Operator | Status | MW (published) | Record as of |');
     expect(a.table_md).toContain(`| DFW36 | Digital Realty | Operational | not published here | 2026-03-30 |`);
     expect(a.facility_rows.some((r) => r.url === FACILITY_PAGE + dfw.slug)).toBe(true);   // the link rides the row
