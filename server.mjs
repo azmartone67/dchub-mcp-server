@@ -34104,6 +34104,8 @@ function _gateCutArray(obj, k) {
 // ChatGPT scrub dropped its first sentence, leaving the stub. A string agent_instruction is one line the agent is
 // told to follow, so it rides whole, like the access fields (arrays and objects under that name still shrink).
 const _STEP_WHOLE_STRING_KEY_RE = /^agent_instruction$/;
+// Kill switch DCHUB_STEP_AGENT_INSTRUCTION_WHOLE=0 (read per call): the old cut, for byte-for-byte comparisons with main.
+const _stepWholeString = (k, x) => process.env.DCHUB_STEP_AGENT_INSTRUCTION_WHOLE !== '0' && _STEP_WHOLE_STRING_KEY_RE.test(k) && typeof x === 'string';
 function _shrinkStructured(v, rows, totals, path, depth = 0, strCap = 400) {
   if (Array.isArray(v)) {
     if (v.length > rows) totals[path || '(root)'] = v.length;
@@ -34115,7 +34117,7 @@ function _shrinkStructured(v, rows, totals, path, depth = 0, strCap = 400) {
     const o = {};
     for (const k of Object.keys(v)) {
       const p = path ? path + '.' + k : k;
-      o[k] = _STEP_PROTECTED_KEY_RE.test(k) || (_STEP_WHOLE_STRING_KEY_RE.test(k) && typeof v[k] === 'string') ? v[k]
+      o[k] = _STEP_PROTECTED_KEY_RE.test(k) || _stepWholeString(k, v[k]) ? v[k]
         : _gateCutArray(v, k)
           ? v[k].map((x, i) => _shrinkStructured(x, rows, totals, p + '[' + i + ']', depth + 2, strCap))
           : _shrinkStructured(v[k], rows, totals, p, depth + 1, strCap);

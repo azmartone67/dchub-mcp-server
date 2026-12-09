@@ -21,4 +21,13 @@ describe('step slim keeps agent_instruction whole', () => {
     expect(out.blurb.length).toBeLessThan(200);
     expect(out.rows.length).toBeLessThan(60);
   });
+  it('kill switch DCHUB_STEP_AGENT_INSTRUCTION_WHOLE=0 restores the old cut (the byte-for-byte wall tests use it)', () => {
+    const prev = process.env.DCHUB_STEP_AGENT_INSTRUCTION_WHOLE;
+    process.env.DCHUB_STEP_AGENT_INSTRUCTION_WHOLE = '0';
+    try {
+      const out = _slimStepResult(big(), 'get_market_dcpi_rank', 6000);
+      expect(out.agent_instruction).not.toBe(PARTIAL_RESULTS_LINE);
+      expect(out.agent_instruction.length).toBeLessThan(PARTIAL_RESULTS_LINE.length);
+    } finally { if (prev === undefined) delete process.env.DCHUB_STEP_AGENT_INSTRUCTION_WHOLE; else process.env.DCHUB_STEP_AGENT_INSTRUCTION_WHOLE = prev; }
+  });
 });
