@@ -39,3 +39,19 @@ describe('fiber answer date follows the live PeeringDB read', () => {
     expect(a.baseline_as_of).toBeUndefined();
   });
 });
+
+describe('Cheyenne (no curated metro): the live IX read dates the answer', () => {
+  it('as_of is the PeeringDB read day, baseline kept as the oldest input', () => {
+    const metroP = { market: 'Cheyenne', summary: null, carriers: [], baseline: { as_of: '2026-03-17' },
+      curated_unavailable: { status: 'unavailable', reason: "no curated carrier profile matches 'Cheyenne'" } };
+    const peerP = { connectivity: { facilities_nearby: 4, ix_names: [], ix_names_basis: 'PeeringDB ixfac + ix, read live', total_ix_presence: 0, total_networks: 13,
+      top_facilities: [{ name: 'ACT Cheyenne', city: 'Cheyenne', ix_count: 0, net_count: 6 }] },
+      location: { lat: 41.14, lng: -104.82, radius_deg: 0.5 }, citation: { retrieved_at: '2026-12-09T07:19:37Z' } };
+    const a = buildFiberAnswer({ intent: 'fiber and IX options in Cheyenne WY' }, [
+      { step: 1, tool: 'get_metro_fiber', status: 'executed', args: { market: 'Cheyenne' }, result: metroP },
+      { step: 2, tool: 'get_peering_intel', status: 'executed', args: { lat: 41.14, lon: -104.82 }, result: peerP }], null);
+    expect(a.headline).toMatch(/PeeringDB lists no internet exchange/);
+    expect(a.as_of).toBe('2026-12-09');
+    expect(a.as_of).not.toBe('2026-03-17');
+  });
+});
