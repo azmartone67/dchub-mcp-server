@@ -29,7 +29,9 @@ describe('6l: one dated, sourced figure per hazard step', () => {
     expect(a.headline).toMatch(/Climate: 1,586 cooling degree-days a year.*NOAA, WASHINGTON DULLES INTL AP 12\.3 km away, 2024 data\)/);
     const order = ['Flood:', 'Water:', 'Climate:'].map((w) => a.headline.indexOf(w));
     expect(order).toEqual([...order].sort((x, y) => x - y));
-    expect(a.facts.map((f) => f.tool)).toEqual(['get_disaster_risk', 'get_water_risk', 'get_climate_intel']);
+    // Grok recheck 2026-12-09 (b1): the county NRI rating follows the point flood zone when both are served.
+    expect(a.facts.map((f) => f.tool)).toEqual(['get_disaster_risk', 'get_disaster_risk', 'get_water_risk', 'get_climate_intel']);
+    expect(a.facts.map((f) => f.hazard)).toEqual(['flood', 'natural_hazards', 'water', 'climate']);
     expect(a.not_established).toEqual([]);
   });
   it('keyed: the served drought share (D1 or worse) rides beside the category', () => {

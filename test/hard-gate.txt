@@ -434,6 +434,7 @@ test/grok-plan-lead-1202.test.mjs
 test/grok-power-daily-1207.test.mjs
 test/grok-profile.test.mjs
 test/grok-qa-1204c.test.mjs
+test/grok-recheck-113-1209.test.mjs
 test/grok-recheck-1203-evening.test.mjs
 test/grok-recheck-1203.test.mjs
 test/grok-recheck-546-1203.test.mjs
