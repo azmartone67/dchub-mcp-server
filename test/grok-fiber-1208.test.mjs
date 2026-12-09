@@ -170,3 +170,23 @@ describe('review: guards on the NEW 5 / item 7 changes', () => {
     expect(_canvasSlugsOnShortlist({ shortlist: [{ market: 'North Kansas City' }] }, ['north-kansas-city-mo'])).toEqual(['north-kansas-city-mo']);
   });
 });
+
+describe('item 7: a market count that moved more than 10% since the last daily read says so', () => {
+  const step = (prior) => ({ tool: 'get_market_intel', step: 1, args: { market: 'northern-virginia' },
+    p: { market: { name: 'Ashburn' }, as_of: '2026-12-09T03:00:00Z',
+      stats: { facility_count: 448, total_power_mw: 9000, ...(prior ? { facility_count_prior: prior } : {}) } } });
+  it('up 15% from the prior day', () => {
+    const [f] = marketIntelFact(step({ facility_count: 390, as_of: '2026-12-07' }), 'Northern Virginia');
+    expect(f.text).toMatch(/^Northern Virginia: 448 facilities tracked.*\. The count is up 15% from 390 on 2026-12-07 \(DC Hub's daily read, same count basis\)\.$/);
+  });
+  it('down moves say down', () => {
+    const [f] = marketIntelFact(step({ facility_count: 520, as_of: '2026-12-07' }), 'Northern Virginia');
+    expect(f.text).toMatch(/The count is down 14% from 520 on 2026-12-07/);
+  });
+  it('10% or less, or no prior, adds nothing', () => {
+    for (const pr of [{ facility_count: 410, as_of: '2026-12-07' }, null, { facility_count: 0, as_of: '2026-12-07' }, { facility_count: 300 }]) {
+      const [f] = marketIntelFact(step(pr), 'Northern Virginia');
+      expect(f.text).not.toMatch(/The count is/);
+    }
+  });
+});
