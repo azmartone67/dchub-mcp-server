@@ -86,7 +86,7 @@ describe('get_power_availability_timeline constraint_coverage is the data\'s own
 describe('"timeline" in a withheld line names what is held', () => {
   it('the field reads as the yearly MW, not the dates', () => {
     expect(withheldFieldLabel('timeline')).toBe('yearly MW in the power timeline');
-    expect(withheldLine(['estimated_ttp_months', 'timeline'])).toBe('Withheld here: time to power and yearly MW in the power timeline.');
+    expect(withheldLine(['estimated_ttp_months', 'timeline'])).toBe('Withheld here: time to power in months and yearly MW in the power timeline.');
     // Read back (licence_unlocks already holds the label), it stays itself.
     expect(withheldFieldLabel('yearly MW in the power timeline')).toBe('yearly MW in the power timeline');
   });

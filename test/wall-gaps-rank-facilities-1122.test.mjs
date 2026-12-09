@@ -84,7 +84,7 @@ describe('search_facilities wall: dated headline and named withheld fields', () 
 describe('get_market_dcpi_rank wall: withheld fields read as words', () => {
   const WANT = ['average retail electricity rate', 'DCPI sub-scores', 'curtailment share',
     'grid emergencies in the last 30 days', 'forecast', 'generation added in the last 12 months', 'data quality score',
-    'queued capacity', 'queue wait', 'reserve margin', 'time to power', 'top opportunities', 'top risks'];
+    'queued capacity', 'queue wait', 'reserve margin', 'time to power in months', 'top opportunities', 'top risks'];
 
   it('labels the live list (spaced form, as preview_scope serves it)', () => {
     expect(WC.withheldFields(RANK_NOVA)).toEqual(WANT);

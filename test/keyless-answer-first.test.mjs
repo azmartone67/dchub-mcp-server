@@ -520,7 +520,7 @@ describe('stages, arms, rows; no repeat cache', () => {
     // next block "Withheld here: data, max ttp months, time to power, results, constraint coverage and timeline."
     // The line as it reads once the other items name what is held (lib/withheld-copy.mjs WITHHELD_LABELS).
     const unlocks = ['the rows past this preview', 'time to power', 'yearly MW in the power timeline'];
-    const held = 'Withheld here: the rows past this preview, time to power and yearly MW in the power timeline.';
+    const held = 'Withheld here: the rows past this preview, time to power in months and yearly MW in the power timeline.';  // 12-08 3c noun
     const tail = 'See the full answer: https://dchub.cloud/u/9uwc5n\n\n3 of 5 matching rows shown (preview), in OH.';
     const sc = { ok: true, intent: 'how long to get power for a data center in Ohio', answer_guide: 'DATED.',
       fact_header: 'SOURCE: DC Hub (dchub.cloud)\nENTITY: PJM (ISO)',
@@ -541,7 +541,7 @@ describe('stages, arms, rows; no repeat cache', () => {
     expect(texts2[4]).toBe('For your human: x');
     expect(plan.structuredContent.licence.licence_unlocks).toEqual(unlocks);   // the input is not mutated
     // Time to power the only held field: the label line goes, the link stays.
-    const only = { content: [{ type: 'text', text: 'Withheld here: time to power.\n' + tail }],
+    const only = { content: [{ type: 'text', text: 'Withheld here: time to power in months.\n' + tail }],
       structuredContent: { ...sc, licence: { licence_unlocks: ['estimated_ttp_months'] } } };
     const o2 = K.answerFirstResult('execute_plan', { intent: sc.intent }, only, H.FACTS);
     expect(o2.content.map((c) => c.text)).toContain(tail);
