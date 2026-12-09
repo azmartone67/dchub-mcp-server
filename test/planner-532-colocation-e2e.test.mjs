@@ -186,7 +186,8 @@ describe('colocation head-to-head eval (planner 5.32, real server, stub backend)
           expect(d.address).toBeUndefined();
           const ia = JSON.stringify(o.intent_answer);
           expect(ia).toContain('Equinix DC2: 216,000 sq ft; tier level 3 (as the source records it); certifications SOC 2, ISO 27001; operator page https://www.equinix.com/dc2.');
-          expect(ia).toContain('CoreSite VA1: floor space, facility type, tier level, certifications, source page, operator website not on record in DC Hub.');
+          // Grok 2026-12-08 FIBER NEW 1b: one line per facility; the pair gaps join the 'not on record' line.
+          expect(ia).toContain('CoreSite VA1: floor space, facility type, tier level, certifications, source page, operator website not on record in DC Hub; power capacity, available space not in this read.');
           expect(ia).not.toContain('21715 Filigree');
         });
       }

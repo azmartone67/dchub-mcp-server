@@ -25091,6 +25091,8 @@ export function _canvasSlugsOnShortlist(body, slugs) {
   const sl = body && typeof body === 'object' && Array.isArray(body.shortlist) ? body.shortlist : [];
   const kept = new Set(sl.map((r) => r && (r.slug || r.market_slug)).filter(Boolean));
   const keys = new Set(sl.map((r) => _shortlistMetroKey(r)).filter(Boolean));
+  // Rows with no slug give nothing to keep by: the mints stand (a finalist's own slug is never dropped on a name match).
+  if (!kept.size) return Array.isArray(slugs) ? slugs : [];
   return (Array.isArray(slugs) ? slugs : []).filter((v) => kept.has(v) || !keys.has(_shortlistMetroKey({ slug: v })));
 }
 export function _execHarvest(node, minted, capPerKind, depth = 0) {

@@ -163,3 +163,10 @@ describe('NEW 4: fb-e says why its IX names come from the curated baseline', () 
     expect(a.headline).toMatch(/curated metro baseline as of 2026-03-17; listed from the curated baseline because the live PeeringDB read gives IX counts per facility, not IX names\)/);
   });
 });
+
+describe('review: guards on the NEW 5 / item 7 changes', () => {
+  it('a shortlist with no slugs keeps every minted slug', async () => {
+    const { _canvasSlugsOnShortlist } = await import('../server.mjs');
+    expect(_canvasSlugsOnShortlist({ shortlist: [{ market: 'North Kansas City' }] }, ['north-kansas-city-mo'])).toEqual(['north-kansas-city-mo']);
+  });
+});
