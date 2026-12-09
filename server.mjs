@@ -163,6 +163,7 @@ import { DIRECTORY_PATH, DIRECTORY_PROFILE, isDirectoryTool as _isDirectoryTool,
          directoryToolsList as _chatgptToolsList } from './lib/chatgpt-directory.mjs';
 import { planFreeFieldsStep } from './lib/plan-free-fields.mjs';
 import { leanResponseStep, LEAN_SKIP_TOOLS as _LEAN_SKIP_TOOLS } from './lib/lean-response.mjs';
+import { buildRailEnvelope } from './lib/rail-envelope.mjs';
 import { answerShapeStep as _answerShapeStep } from './lib/answer-shape.mjs';
 import { planProvenanceOnceStep as _planProvenanceOnceStep } from './lib/plan-provenance-once.mjs';
 import { neutralCtaStep as _neutralCtaStep } from './lib/neutral-cta.mjs';
@@ -36171,6 +36172,28 @@ export function _composeScopeSection(tax) {
 const _TAXONOMY = (() => {
   try { return JSON.parse(readFileSync(new URL('./canonical/problem_taxonomy.json', import.meta.url), 'utf8')); } catch { return null; /* soft — scope section renders empty */ }
 })();
+// Card 100354 (2026-12-09): the site rail's envelope for discover_tools (lib/rail-envelope.mjs), built from
+// this server's own tools/list answer so its schemas are the served ones. Cached after the first complete
+// build (the /mcp list does not change inside a process); null while a rail tool is unlisted: block omitted.
+let _RAIL_ENVELOPE = null;
+export async function _railEnvelopeFor(srv) {
+  if (_RAIL_ENVELOPE) return _RAIL_ENVELOPE;
+  try {
+    const h = srv && srv.server && srv.server._requestHandlers && srv.server._requestHandlers.get('tools/list');
+    if (typeof h !== 'function') return null;
+    const res = await h({ method: 'tools/list', params: {} }, {});
+    _RAIL_ENVELOPE = buildRailEnvelope(res && res.tools);
+    return _RAIL_ENVELOPE;
+  } catch (_) { return null; }
+}
+// Only on /mcp (and its OAuth path), for a caller with a key, from a non-ChatGPT client: /mcp/chatgpt,
+// /mcp/core and the other profiles keep their reviewed discover_tools answer byte for byte, and what a
+// keyless caller sees is unchanged (an owner call).
+export function _railEnvelopeAllowed() {
+  let keyed = false;
+  try { keyed = !!(getCtx() && getCtx().api_key); } catch (_) { keyed = false; }
+  return keyed && _answerBlocksAllowed() && !_isCleanPlatform();
+}
 
 // ══ r-maturity (2026-08-12) — maturity + the real coverage limits INLINE on
 // every tool in tools/list ══════════════════════════════════════════════════
@@ -40227,6 +40250,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       const match = (fam) => !q || fam.family.toLowerCase().includes(q) || fam.when.toLowerCase().includes(q)
         || fam.tools.some(t => t.toLowerCase().includes(q)) || (fam.keywords || []).some(k => q.includes(k) || k.includes(q));
       const hits = _TOOL_FAMILIES.filter(match);
+      const rail = _railEnvelopeAllowed() ? await _railEnvelopeFor(srv) : null;
       const sc = { _entity: 'tool_families', ok: true,
         query: a.query || null,
         // r-discovery-coverage (2026-08-02): execute_plan spans every family,
@@ -40283,6 +40307,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                 fields: _TAXONOMY.fields_not_collected,
               } }
           : {}),
+        // Card 100354 (2026-12-09): the site rail's schemas, predicate meaning and provenance, so an
+        // agent can start get_refined_queue -> get_composite_site_score -> rank_sites from here.
+        ...(rail ? { rail_envelope: rail } : {}),
         // 2026-07-11 provenance differentiator (honest wording, no "only" claims).
         provenance_note: 'DC Hub stamps provenance on responses — per-record verification flags (verified/tracked/published/inferred) + an as_of-dated provenance block — so you can cite the verification LEVEL, not just the number. Quote a record\'s flag and the block\'s `as_of` — "de-duplicated record — DC Hub, as of <as_of>". `verified` is DE-DUPLICATION, not analyst verification: it marks the one record kept for each building after duplicates are merged, and DC Hub does not publish an analyst-verified population at all, so do not call it one. DC Hub\'s platform-wide facility count is pending corroboration, so responses carry no verified/tracked totals: do not quote a platform-wide facility count — not from a response, not from memory, not from this sentence — and describe coverage as "a global data-center facility map". A market answer (get_market_intel stats.facility_count) is that one market\'s count, stated with its basis (stats.headline_basis); quote it as the market\'s count, never as a platform total. Other platform-wide coverage figures (markets, grid assets, deals) are at https://dchub.cloud/api/v1/canon/phrases, each with a value_source; its facility figure is not a corroborated count, so do not quote that one either. Licence is PER LAYER — call summarize_for_citation rather than assuming CC-BY-4.0 over a facility record.',
         _source: 'DC Hub — dchub.cloud' };
