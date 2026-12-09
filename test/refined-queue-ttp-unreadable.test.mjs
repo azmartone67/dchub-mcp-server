@@ -190,12 +190,11 @@ describe('get_refined_queue: max_ttp_months reaches the backend only for a calle
     expect(b).toEqual(none);
   });
 
-  it('both gated filters together are both named', async () => {
+  it('with min_mw beside it, only max_ttp_months is dropped (min_mw keyless, owner 2026-12-08)', async () => {
     const s = await openSession();
     const out = await s.call('get_refined_queue', { min_mw: 1000, max_ttp_months: 24, limit: 20 });
-    expect(out.text).toContain('min_mw');
     expect(out.text).toContain('max_ttp_months');
-    expect(up(out)[0]).not.toHaveProperty('min_mw');
+    expect(up(out)[0]).toMatchObject({ min_mw: '1000' });
     expect(up(out)[0]).not.toHaveProperty('max_ttp_months');
   });
 
