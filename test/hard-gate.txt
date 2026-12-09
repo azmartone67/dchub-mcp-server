@@ -269,6 +269,7 @@ test/ecosystem-sync.test.mjs
 test/edge-gate-recognition.test.mjs
 test/edge-key-flip-evidence.test.mjs
 test/email-ask-ab-1122.test.mjs
+test/email-ask-b-u-line-1209.test.mjs
 test/email-ask-wording.test.mjs
 test/email-benefit-leads-1023.test.mjs
 test/email-bound-decision-full.test.mjs
@@ -418,6 +419,7 @@ test/grok-daily-answers-1120d.test.mjs
 test/grok-daily-answers-e2e-1120d.test.mjs
 test/grok-daily-routing-1120d-e2e.test.mjs
 test/grok-daily-routing-1120d.test.mjs
+test/grok-eu-geocode-1209.test.mjs
 test/grok-fiber-1208.test.mjs
 test/grok-fiber-cheyenne-1209.test.mjs
 test/grok-fixall-1205-e2e.test.mjs
