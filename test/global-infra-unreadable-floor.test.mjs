@@ -159,10 +159,23 @@ function leadingJson(text) {
 
 
 const CASES = [
-  { tool: 'get_global_power', path: '/api/v1/global-power', param: 'min_mw', base: {}, floored: { min_mw: 5000 } },
   { tool: 'get_infra_projects', path: '/api/v1/infra-projects', param: 'min_capacity', base: {}, floored: { min_capacity: 5000 } },
 ];
 const hit = (out, path) => out.upstream.filter((q) => q._path === path);
+
+// Owner 2026-12-08 ("Keyless min_mw filter: approved"): get_global_power's min_mw reaches the backend for every caller.
+describe('get_global_power: min_mw reaches the backend for every caller', () => {
+  for (const [label, headers] of [['anonymous', {}], ['free key', { 'x-api-key': K_FREE }], ['identified key', { 'x-api-key': K_ID }], ['developer key', { 'x-api-key': K_DEV }]]) {
+    it(`${label}: the floor is sent and nothing is reported as ignored`, async () => {
+      const s = await openSession(headers);
+      const out = await s.call('get_global_power', { min_mw: 5000 });
+      const up = hit(out, '/api/v1/global-power');
+      expect(up.length, `${label}: the backend was never asked`).toBeGreaterThan(0);
+      expect(String(up[0].min_mw), `${label}: the floor did not reach the backend`).toBe('5000');
+      expect(out.text).not.toContain('_params_not_applied');
+    });
+  }
+});
 
 for (const c of CASES) {
   describe(`${c.tool}: ${c.param} reaches the backend only for a caller who can read the figure`, () => {
@@ -217,13 +230,13 @@ for (const c of CASES) {
 
 describe('the registry', () => {
   it('names exactly these filters, and other filters on the same tools are left alone', () => {
-    expect(READ_GATED_FILTERS.get_global_power).toEqual(['min_mw']);
+    expect(READ_GATED_FILTERS.get_global_power).toBeUndefined();
     expect(READ_GATED_FILTERS.get_infra_projects).toEqual(['min_capacity']);
     expect(hasReadGatedFilter('get_infra_projects', { min_kv: 345 })).toBe(false);   // voltage is a visible field
     expect(hasReadGatedFilter('source_capacity', { min_mw: 5 })).toBe(false);          // listing MW is public
     const args = { country: 'India', min_mw: 9 };
-    expect(dropUnreadableFilters('get_global_power', args, false)).toEqual(['min_mw']);
-    expect(args).toEqual({ country: 'India' });
+    expect(dropUnreadableFilters('get_global_power', args, false)).toEqual([]);
+    expect(args).toEqual({ country: 'India', min_mw: 9 });
     expect(stripUnreadableFilters('get_infra_projects', { min_capacity: 9 }, true).ignored).toEqual([]);
   });
 });
