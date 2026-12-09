@@ -28388,13 +28388,21 @@ export function _planGeocodeTargets(seq, text, d) {
       ? { phrase: o.name, state: o.state, basis: 'market' } : null;
     const place = up ? { ...up, basis: 'town' } : mk;
     if (!place) return null;
-    const query = place.phrase + ', ' + place.state;
+    // Grok 2026-12-09: a market outside the US carries its COUNTRY code as `state` (Frankfurt DE, Amsterdam NL), and
+    // "Frankfurt, DE" geocoded to Frankfort, Delaware. Such a market is geocoded with the country's name, and its point
+    // is checked by the city name (_execGeocodePlan), since the geocoder's labels for these carry no country.
+    const abroad = !up && mk && _isNonUsMarket(o);
+    const query = place.phrase + ', ' + ((abroad && _planCountryName(place.state)) || place.state);
     let n = 0;
     for (const s of seq) {
       const h = s && s.args_hint;
       if (!h || typeof h !== 'object') continue;
       const ph = (v) => typeof v === 'string' && _PLAN_POINT_PLACEHOLDER.test(v.trim());
-      if (ph(h.lat) && ph(h.lon)) { s.geocode = query; if (place.basis === 'market') s.geocode_basis = 'market'; n += 1; }
+      if (ph(h.lat) && ph(h.lon)) {
+        s.geocode = query; if (place.basis === 'market') s.geocode_basis = 'market';
+        if (abroad) s.geocode_city = place.phrase;
+        n += 1;
+      }
     }
     return n ? { query, phrase: place.phrase, state: place.state, basis: place.basis, steps: n } : null;
   } catch (_e) { return null; }
@@ -28417,6 +28425,26 @@ export function _execAddressGeo(geocoded, sig) {
     return { miss: false, query: g.query, lat: g.lat, lon: g.lon };
   } catch (_e) { return null; }
 }
+// The country a market outside the US sits in, from the code the index gives as its `state`: a country code
+// ('DE' -> 'Germany'), or a province code the index uses instead (Johannesburg GP is Gauteng, not Guadeloupe).
+// Only ever asked for a market outside the US, so WA here is Western Australia (Perth). Null when unknown.
+const _PLAN_PROVINCE_COUNTRY = Object.freeze({ GP: 'South Africa', QL: 'Australia', WA: 'Australia', NSW: 'Australia',
+  VIC: 'Australia', AB: 'Canada', BC: 'Canada', MB: 'Canada', ON: 'Canada', QC: 'Canada', UK: 'United Kingdom', HK: 'Hong Kong' });
+export function _planCountryName(code) {
+  try {
+    const c = String(code || '').toUpperCase();
+    if (_PLAN_PROVINCE_COUNTRY[c]) return _PLAN_PROVINCE_COUNTRY[c];
+    if (!/^[A-Z]{2}$/.test(c)) return null;
+    const n = new Intl.DisplayNames(['en'], { type: 'region' }).of(c);
+    return n && n !== c ? n : null;
+  } catch (_e) { return null; }
+}
+// Does a geocoder label name the city? Accents and case folded; whole words only.
+export function _labelNamesCity(label, city) {
+  const fold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const words = fold(city).trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return words.length > 0 && new RegExp('(?:^|[^a-z0-9])' + words.join('\\s+') + '(?:$|[^a-z0-9])').test(fold(label));
+}
 export async function _execGeocodePlan(seq, fetchPoint, timeoutMs = 4000) {
   const queries = [...new Set((Array.isArray(seq) ? seq : []).map((s) => s && s.geocode).filter((q) => typeof q === 'string' && q))];
   if (!queries.length) return null;
@@ -28433,7 +28461,10 @@ export async function _execGeocodePlan(seq, fetchPoint, timeoutMs = 4000) {
     const st = q.split(',').pop().trim().toUpperCase();
     const label = ok && typeof pt.label === 'string' ? pt.label : '';
     const isAddr = seq.some((s) => s && s.geocode === q && s.geocode_basis === 'address');
-    const stateOk = ok && (!label || (isAddr && !/^[A-Z]{2}$/.test(st)) || new RegExp('\\b(?:' + [st, ..._planStateNamesFor(st)].map((x) => x.replace(/\s+/g, '\\s+')).join('|') + ')\\b', 'i').test(label));
+    // A market outside the US: the label must name its city ("Frankfurt am Main, Hessen" for Frankfurt).
+    const city = (seq.find((s) => s && s.geocode === q && typeof s.geocode_city === 'string') || {}).geocode_city;
+    const stateOk = city ? ok && !!label && _labelNamesCity(label, city)
+      : ok && (!label || (isAddr && !/^[A-Z]{2}$/.test(st)) || new RegExp('\\b(?:' + [st, ..._planStateNamesFor(st)].map((x) => x.replace(/\s+/g, '\\s+')).join('|') + ')\\b', 'i').test(label));
     // 5.45: a street address must be placed AT the address: a label without its house number and street is the
     // town's point (the geocoder's fallback), the very point the address ask must not read.
     const addrOk = !isAddr || (ok && _addressPointOk(label, q));
@@ -28462,6 +28493,7 @@ export async function _execGeocodePlan(seq, fetchPoint, timeoutMs = 4000) {
       }
       out.push({ query: q, resolved: false, ...(isAddr ? { basis: 'address' } : {}), ...(fellBack ? { fell_back_steps: fellBack } : {}),
         note: why || (ok && stateOk && !addrOk ? `the geocoder found the town, not the address (${label}), so the point was not used`
+          : ok && city ? `the geocoder's point for "${q}" is not in ${city} (${label || 'no label'}), so it was not used`
           : ok ? `the geocoder placed "${q}" outside ${st} (${label}), so it was not used` : `the geocoder found no point for "${q}"`) });
     }
   }
