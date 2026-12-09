@@ -2379,7 +2379,7 @@
   {
    "name": "search_facilities",
    "title": "Search Facilities",
-   "description": "Search data-center facilities by name, country, state, city, operator, capacity range (MW) or Uptime tier. Returns matching facilities with location, operator and capacity where known.",
+   "description": "Search data-center facilities by name, country, state, city, operator, capacity range (MW) or Uptime tier. Returns matching facilities with location, operator and capacity where known. Keyless: names, locations and published MW; specs need a full-access key.",
    "inputSchema": {
     "type": "object",
     "properties": {

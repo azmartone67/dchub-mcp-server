@@ -91,7 +91,7 @@ export const DIRECTORY_TOOLS = Object.freeze({
   search: 'Search DC Hub for data-center facilities matching a text query. Returns a list of {id, title, url}; pass an id to fetch for the record.',
   fetch: 'Fetch one DC Hub facility record by an id returned from search. Returns {id, title, text, url, metadata} with name, operator, location, status and market.',
   execute_plan: 'Answer a multi-part data-center infrastructure question in one call. Pass the question as intent; DC Hub plans the lookups (markets, grid, fiber, water, incentives), runs them, and returns each step\'s result with a replay of how the answer was built. It only runs the read-only lookup tools listed in this app.',
-  search_facilities: 'Search data-center facilities by name, country, state, city, operator, capacity range (MW) or Uptime tier. Returns matching facilities with location, operator and capacity where known.',
+  search_facilities: 'Search data-center facilities by name, country, state, city, operator, capacity range (MW) or Uptime tier. Returns matching facilities with location, operator and capacity where known. Keyless: names, locations and published MW; specs need a full-access key.',
   get_facility: 'Get details for one data-center facility by id, slug or name: operator, address, coordinates, power capacity, cooling, fiber carriers, status, its market\'s DCPI verdict and nearby facilities.',
   get_market_intel: 'Get market intelligence for one data-center market (by market slug): vacancy, capacity pricing, supply pipeline, main operators and growth.',
   get_market_dcpi_rank: 'Get the DC Hub Power Index (DCPI) read for one market: BUILD/CAUTION/AVOID verdict, score bands, time to power, data basis and a short analyst narrative.',
