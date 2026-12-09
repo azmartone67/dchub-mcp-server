@@ -232,6 +232,7 @@ test/data-sources-odbl-117627.test.mjs
 test/dchub-identity.test.mjs
 test/dcpi-comparison-ttp-grounded.test.mjs
 test/dcpi-confidence-public.test.mjs
+test/dcpi-hold-label-1208.test.mjs
 test/dcpi-hold-links.test.mjs
 test/dcpi-hold-verdicts.test.mjs
 test/dcpi-iso-aggregates-free.test.mjs
@@ -600,6 +601,7 @@ test/mpp-receipt-replay.test.mjs
 test/mpp-undercap.test.mjs
 test/multi-market-1203.test.mjs
 test/muse-path-1123.test.mjs
+test/mw-per-row-1208.test.mjs
 test/named-absence.test.mjs
 test/named-campus-place-1128.test.mjs
 test/named-constraint-routing.test.mjs
@@ -779,6 +781,7 @@ test/power-step-evidence.test.mjs
 test/power-timeline-class.test.mjs
 test/preview-count-returned.test.mjs
 test/preview-facility-names-held-1206.test.mjs
+test/preview-names-shown-1208.test.mjs
 test/preview-pipeline-names-held-1206.test.mjs
 test/preview-scope-m21.test.mjs
 test/pricing-canon-and-go-links.test.mjs

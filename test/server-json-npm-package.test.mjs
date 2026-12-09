@@ -50,9 +50,9 @@ describe('server.json packages: the npm launcher', () => {
     expect(SJ.title).toBe('DC Hub: Data Center, Energy & Power Grid Intelligence');
     expect(SJ.title.length).toBeLessThanOrEqual(100);
     expect(SJ.description.length).toBeLessThanOrEqual(100);
-    // owner 2026-11-28 rank copy (t312u): execute_plan, DCPI, power grid, gas within the 100-char cap.
-    expect(SJ.description).toBe('Orchestration layer for data center and energy intelligence. execute_plan, DCPI, power grid, gas.');
-    expect(SJ.description.length).toBe(97);
+    // owner 2026-12-08: Data Center Power Index (DCPI) spelled out, execute_plan, grid, gas, at the 100-char cap.
+    expect(SJ.description).toBe('Data center and energy orchestration layer. execute_plan, Data Center Power Index (DCPI), grid, gas.');
+    expect(SJ.description.length).toBe(100);   // the registry schema cap (maxLength 100)
     expect(SJ.description).not.toMatch(/\$|\bpro\b|\bpricing\b|\bfree tier\b/i);
   });
 });

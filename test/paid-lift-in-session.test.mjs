@@ -71,6 +71,9 @@ const hits = (m, k) => m.get(k) || 0;
 const ROWS = Array.from({ length: 6 }, (_, i) => ({
   id: 100 + i, name: `Site ${i}`, slug: `site-${i}`, provider: 'P', city: 'Ashburn',
   state: 'VA', country: 'US', region: 'PJM', score: 60 + i, power_mw: 10 * (i + 1),
+  // total_sqft: a paid spec still masked for free callers. power_mw is no contrast on
+  // search_facilities since the owner's 2026-12-08 "add MW per row" decision.
+  total_sqft: 1000 * (i + 1),
 }));
 
 function readBody(req) {
@@ -377,24 +380,24 @@ describe('r-paid-lift — a key that pays mid-session is served as paid', () => 
   it('a trial key sent as a header is sold session-bound links, and sees that purchase too', async () => {
     const Q = { query: 'Ashburn', limit: 25 };
     const control = await openSession({ 'x-api-key': K_TRIAL2 });
-    expect(firstRow(await control.call('search_facilities', Q)).power_mw,
-      'the keyed-free mask no longer strips power_mw — no contrast left').toBeUndefined();
+    expect(firstRow(await control.call('search_facilities', Q)).total_sqft,
+      'the keyed-free mask no longer strips total_sqft — no contrast left').toBeUndefined();
     const s = await openSession({ 'x-api-key': K_TRIAL2 });
     fixE.set(s.sid, 'pro');
     const r = await s.call('search_facilities', Q);
-    expect(firstRow(r).power_mw, r.slice(0, 200)).toBe(ROWS[0].power_mw);
+    expect(firstRow(r).total_sqft, r.slice(0, 200)).toBe(ROWS[0].total_sqft);
   });
 
   it('the call that lifts is served at the lifted tier — the free facility mask does not ride along', async () => {
     const s = await openSession({ 'x-api-key': K_MASK });
     const free = await s.call('search_facilities', { query: 'Ashburn', limit: 25 });
-    expect(firstRow(free).power_mw, 'the keyed-free mask no longer strips power_mw — no contrast left')
+    expect(firstRow(free).total_sqft, 'the keyed-free mask no longer strips total_sqft — no contrast left')
       .toBeUndefined();
     expect(walled(await s.call(PRO_TOOL, COMPARE))).toBe(true);   // hands the key its k- link
     paid.add(K_MASK);
     await sleep(PROBE_MS + 50);
     const lifted = await s.call('search_facilities', { query: 'Ashburn', limit: 25 });
-    expect(firstRow(lifted).power_mw).toBe(ROWS[0].power_mw);
+    expect(firstRow(lifted).total_sqft).toBe(ROWS[0].total_sqft);
   });
   it('a backend blip on the confirming validate is retried on the next probe, not backed off', async () => {
     const s = await openSession({ 'x-api-key': K_BLIP });

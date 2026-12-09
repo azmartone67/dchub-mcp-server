@@ -10,6 +10,9 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { startHarness, fenceNetwork } from './helpers/claude-directory-harness.mjs';
 import { compactPlanObject } from '../lib/plan-compact.mjs';
 import { buildPlanFactHeader } from '../lib/plan-fact-header.mjs';
+// The names hold is off by default since owner 2026-12-08 ("Show names, keep DCPI"); this file pins the hold itself,
+// which DCHUB_PREVIEW_NAMES_HOLD=1 still restores (lib/facility-preview-names.mjs previewNamesHoldOn).
+process.env.DCHUB_PREVIEW_NAMES_HOLD = '1';
 
 const seen = [];
 // city=Ashburn, VA: the registry row 7826 shape (city field "Ashburn I"), two Ashburn rows, one Sterling row; the

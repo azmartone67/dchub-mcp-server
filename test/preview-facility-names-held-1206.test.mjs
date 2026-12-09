@@ -10,6 +10,9 @@ import {
 import { headlineOf } from '../lib/wall-value-first.mjs';
 import { searchFacilitiesFacts } from '../lib/plan-step-facts.mjs';
 import { buildColocationAnswer } from '../lib/colocation-answer.mjs';
+// The names hold is off by default since owner 2026-12-08 ("Show names, keep DCPI"); this file pins the hold itself,
+// which DCHUB_PREVIEW_NAMES_HOLD=1 still restores (lib/facility-preview-names.mjs previewNamesHoldOn).
+process.env.DCHUB_PREVIEW_NAMES_HOLD = '1';
 
 // Live keyless search_facilities {city: Frankfurt}, 2026-12-06: 3 of 5 shown.
 const PREVIEW = JSON.parse(readFileSync(new URL('./fixtures/preview-facility-search-frankfurt-1206.json', import.meta.url), 'utf8'));

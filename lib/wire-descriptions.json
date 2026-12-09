@@ -320,8 +320,8 @@
     "text": "Use this when a deep-research or connector client needs a data center facility search in the search/fetch format. Returns matching facilities as {id, title, url}; pass an id to `fetch`. For structured queries (MW, operator, status, market) use search_facilities."
   },
   "search_facilities": {
-    "of": "4dea76c95dc8",
-    "text": "Use this when the user asks which data centers exist, or who operates in a city, state or country; filters: country, state, city, operator, MW range, tier or text. Returns name, operator, location, market, status and MW where disclosed, each flagged verified or unverified_directory_listing. name=\"Stargate Abilene\" returns that campus's best match first, or says none matches. For the energy side of the same place, execute_plan adds the local ISO, interconnection queue and power prices. Keyless: city, state and country; facility names, operators, MW and specs need a full-access key. Start here for a facility slug. No match = empty data, not an error: broaden filters."
+    "of": "17b1a77736e5",
+    "text": "Use this when the user asks which data centers exist, or who operates in a city, state or country; filters: country, state, city, operator, MW range, tier or text. Returns name, operator, location, market, status and MW where disclosed, each flagged verified or unverified_directory_listing. name=\"Stargate Abilene\" returns that campus's best match first, or says none matches. For the energy side of the same place, execute_plan adds the local ISO, interconnection queue and power prices. Keyless: names, locations and published MW; specs need a full-access key. Start here for a facility slug. No match = empty data, not an error: broaden filters."
   },
   "search_intelligence": {
     "of": "84b3f7932652",
