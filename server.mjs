@@ -349,6 +349,7 @@ import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlyStep
 import { redactPreviewFacilitySteps as _redactPreviewFacilitySteps, redactPreviewFacilityToolResult as _redactPreviewFacilityToolResult } from './lib/facility-preview-names.mjs';
 import { factsFromStep as _factsFromStepNR } from './lib/plan-step-facts.mjs';
 import { searchTwinDedupe as _searchTwinDedupe } from './lib/facility-names.mjs';
+import { priceFanMaxSteps as _priceFanMaxSteps } from './lib/price-fan-steps.mjs';
 import { GENERATION_MIX_RE as _GENERATION_MIX_RE, generationMixAsk as _generationMixAsk, generationMixSequence as _generationMixSequence,
   mixGrids as _mixGrids, buildGenerationMixAnswer as _buildGenerationMixAnswer, marketSlugGuard as _marketSlugGuardFor, marketSlugProblem as _marketSlugProblem,
   entityIsos as _entityIsos, stateComparisonSequence as _stateComparisonSequence, namedCampus as _namedCampus,
@@ -37301,7 +37302,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // set max_steps, so the second market's price is not the step a default run cuts. Capped at 8.
       if (!(parseInt(a && a.max_steps, 10) > 0)) {
         const _pf = (sc.recommended_sequence || []).filter((x) => x && x.price_fan).length;
-        if (_pf) maxSteps = Math.min(8, Math.max(maxSteps, 6 + _pf));
+        maxSteps = _priceFanMaxSteps(maxSteps, _pf);   // raises only; capacity_grid's 11 stays 11
       }
       // 5.42: a land search (find_sites first) or a site screen that added the parcel / transmission reads runs up to 8
       // steps unless the caller set max_steps, so the constraint leads after them are not cut.

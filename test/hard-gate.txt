@@ -1081,3 +1081,4 @@ test/withheld-label-1121.test.mjs
 test/write-tool-annotation-accuracy.test.mjs
 test/x03-energy-side-tight-1209.test.mjs
 test/xdb-entity-market-1209.test.mjs
+test/price-fan-max-steps-1209.test.mjs
