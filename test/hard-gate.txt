@@ -503,6 +503,7 @@ test/keyless-return-ask.test.mjs
 test/keyless-site-full-daily.test.mjs
 test/keyless-site-full-not-a-wall.test.mjs
 test/keyless-site-wall-matches-description-1123.test.mjs
+test/keyless-ttp-band-1208.test.mjs
 test/keyless-wall-anon-cap-daily-reset.test.mjs
 test/keyless-wall-email-first.test.mjs
 test/keyless-wall-grok-audit.test.mjs

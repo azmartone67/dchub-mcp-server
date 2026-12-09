@@ -93,6 +93,8 @@ import { AGENT_DEMAND_TOOL, AGENT_DEMAND_PATH, AGENT_DEMAND_DESCRIPTION, agentDe
 import { buildHandoff, handoffEnabled, coreHandoffOn as _coreHandoffOn, planLooksWalled, boundPlaces, stripHandoffIfPointered } from './lib/handoff.mjs';
 import { buildIntentAnswer, attachIntentRelay } from './lib/intent-answers.mjs';
 import { maskCountyTtp as _maskCountyTtp } from './lib/county-ttp.mjs';
+import { keylessTtpBandOn as _keylessTtpBandOn, wantsBand as _ttpWantsBand, isoTtpRow as _isoTtpRow, withKeylessTtpBand as _withKeylessTtpBand } from './lib/keyless-ttp-band.mjs';
+import { loadHold as _loadHoldForBand } from './lib/dcpi-hold-links.mjs';
 import { capHistoryRows as _capHistoryRows, gridHistoryAsk as _gridHistoryAsk, gridHistorySequence as _gridHistorySequence, HISTORY_STEP_CEILING_MS as _HISTORY_STEP_CEILING_MS } from './lib/grid-history.mjs';
 import { buildCostAsk as _buildCostAsk, buildCostSequence as _buildCostSequence, BUILD_COST_NOTE as _BUILD_COST_NOTE } from './lib/build-cost.mjs';
 import { countyRankAsk as _countyRankAsk, countyRankScope as _countyRankScope, countyRankSequence as _countyRankSequence } from './lib/reach-answers.mjs';
@@ -38006,6 +38008,17 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       else if (_composeOn) {
         try { c._reportAnswer = { intent: sc.intent, answer: _composeAnswer() }; } catch (_e) { c._reportAnswer = null; }   // never costs the answer
       }
+      // Owner 2026-12-08 (MCP health benchmark item 1, lib/keyless-ttp-band.mjs): a withheld time to power on /mcp says
+      // the ISO's coarse range (cut from the server view, as compare_isos does) instead of nothing. Never a held ISO or
+      // state, never /mcp/claude or the ChatGPT platform. DCHUB_KEYLESS_TTP_BAND=0 is origin/main.
+      try {
+        const _ttpIso = (_intentAnswer && _keylessTtpBandOn() && !(c && c.profile) && !_isCleanPlatform())
+          ? _ttpWantsBand(_intentAnswer, executed, _loadHoldForBand()) : null;
+        if (_ttpIso) {
+          const _cmpFull = await callAPI('/api/v1/dcpi/iso-comparison', {}, { internal: true, serverView: true }).catch(() => null);
+          _intentAnswer = _withKeylessTtpBand(_intentAnswer, _ttpIso, _isoTtpRow(_cmpFull, _ttpIso));
+        }
+      } catch (_e) { /* the answer stands as composed */ }
       // Item 3 (owner funnel brief 2026-11-11): a one-market siting question ("Is Phoenix a good place to
       // build?") leads with that market's DCPI verdict and its citation line: the FIRST key of the answer,
       // ahead of the plan bookkeeping and of any email ask (which rides a later content block).
