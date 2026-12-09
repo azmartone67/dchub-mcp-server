@@ -23,7 +23,7 @@ describe('keyless coarse time to power', () => {
     expect(iso).toBe('PJM');
     const out = withKeylessTtpBand(q2, iso, isoTtpRow(CMP, iso));
     expect(out.headline).not.toContain(TTP_WITHHELD);
-    expect(out.headline).toContain('Time to power, coarse range: 48 months or more (PJM DCPI average time to power, ISO-wide, as of 2026-12-08); the exact months, sub-scores and rows are withheld at this access level.');
+    expect(out.headline).toContain('Time to 100 MW of power for Northern Virginia (PJM), coarse range: 48 months or more (PJM DCPI average time to power, ISO-wide, as of 2026-12-08); the exact months, sub-scores and rows are withheld at this access level.');
     expect(out.headline).not.toContain('50.5');
     expect(JSON.stringify(out)).not.toContain('50.5');
     expect(out.time_to_power_band).toMatchObject({ iso: 'PJM', band: '48+ mo', scope: 'iso', as_of: '2026-12-08' });
@@ -62,5 +62,17 @@ describe('keyless coarse time to power', () => {
     expect(pre).toContain('_keylessTtpBandOn()');
     expect(pre).toContain('!(c && c.profile)');
     expect(pre).toContain('!_isCleanPlatform()');
+  });
+  it('Grok #728: with a band the headline no longer opens "is not measurable from this run"', () => {
+    const out = withKeylessTtpBand(q2, 'PJM', isoTtpRow(CMP, 'PJM'));
+    expect(out.headline).not.toMatch(/not measurable/);
+    expect(out.headline.startsWith('Time to 100 MW of power for Northern Virginia (PJM), coarse range: 48 months or more')).toBe(true);
+    // q8 live 2026-12-09 04:41Z: no place named, so the lead names none.
+    const q8 = { headline: `Time to power for no geography bound is not measurable from this run. ${TTP_WITHHELD}` };
+    const o8 = withKeylessTtpBand(q8, 'SPP', isoTtpRow(CMP, 'SPP'));
+    expect(o8.headline.startsWith('Time to power, coarse range: 24 to 48 months (SPP DCPI')).toBe(true);
+    expect(o8.headline).not.toMatch(/not measurable|no geography bound/);
+    // no band (no row): the answer is untouched, "not measurable" stays
+    expect(withKeylessTtpBand(q8, 'SPP', null).headline).toBe(q8.headline);
   });
 });

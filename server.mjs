@@ -98,7 +98,7 @@ import { loadHold as _loadHoldForBand } from './lib/dcpi-hold-links.mjs';
 import { capHistoryRows as _capHistoryRows, gridHistoryAsk as _gridHistoryAsk, gridHistorySequence as _gridHistorySequence, HISTORY_STEP_CEILING_MS as _HISTORY_STEP_CEILING_MS } from './lib/grid-history.mjs';
 import { buildCostAsk as _buildCostAsk, buildCostSequence as _buildCostSequence, BUILD_COST_NOTE as _BUILD_COST_NOTE } from './lib/build-cost.mjs';
 import { countyRankAsk as _countyRankAsk, countyRankScope as _countyRankScope, countyRankSequence as _countyRankSequence } from './lib/reach-answers.mjs';
-import { buildGridRanking, gridRankingGuideLine, topQueueIso, intentNamesNonUsRegion } from './lib/grid-ranking.mjs';
+import { buildGridRanking, gridRankingGuideLine, topQueueIso, intentNamesNonUsRegion, usGridsFirst } from './lib/grid-ranking.mjs';
 import { PLAN_CALLER_IP_HEADER, mintPlanCallerIpToken, consumePlanCallerIpToken } from './lib/plan-caller-ip.mjs';
 import { keylessFirstFullExempt as _kffEnergyExempt, KEYLESS_FIRST_FULL_ENERGY_TIER } from './lib/keyless-first-full.mjs';
 import { keylessFirstFullOn, keylessFirstFullSeat as _kffSeatFor, planStepSeat as _kffPlanStepSeatFor, keylessFirstFullCap as _keylessFirstFullCap, KEYLESS_FIRST_FULL_STATUS, KEYLESS_FIRST_FULL_ID_PREFIX, KEYLESS_FIRST_FULL_PLAN_HEADER, KEYLESS_FIRST_FULL_STEP_TIER, mintPlanFirstFullToken, consumePlanFirstFullToken, planFirstFullTokenArm, firstFullBlock as _firstFullBlock, compactFirstPlan as _compactFirstPlan, leadWithAnswer as _kffLeadWithAnswer, planDataStepsRan as _planDataStepsRan, manualNextCalls as _manualNextCalls, withFirstFullUsedBlock as _withFirstFullUsedBlock, resultHeldBack as _kffResultHeldBack, planStepDepths as _kffPlanStepDepths, utcClock as _utcClock } from './lib/keyless-first-full.mjs';
@@ -498,6 +498,9 @@ import { buildNamedCampusAnswer as _buildNamedCampusAnswer } from './lib/named-p
 import { reconcileOwnership as _reconcileOwnership } from './lib/ownership-trio.mjs';
 import { sitingCaveat as _sitingCaveat, withSitingCaveat as _withSitingCaveat } from './lib/siting-caveat.mjs';
 import { phoenixDay as _gdlPhoenixDay } from './lib/cite-day.mjs';
+import { waterGrain } from './lib/water-grain.mjs';
+import { planMarketSlugs as _planMarketSlugs } from './lib/plan-market-slug.mjs';
+import { slugEcho as _slugEcho } from './lib/slug-echo.mjs';
 import { permitCheckStep as _permitCheckStep, permitCheckLine as _permitCheckLine, withPermitLine as _withPermitLine, PERMIT_WORD_RE as _PERMIT_WORD_RE } from './lib/plan-permit-check.mjs';
 import { nearMetroSlug as _nearMetroSlug, nearMetroRadiusKm as _nearMetroRadiusKm } from './lib/metro-anchor.mjs';
 import { siteHuntAsk as _siteHuntAsk } from './lib/site-hunt.mjs';
@@ -4409,6 +4412,25 @@ export function _leasableFirstFromRequest(req) {
   const on = (ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1') && !!req.headers && req.headers[LEASABLE_FIRST_HEADER] === '1';
   if (req && req.headers) delete req.headers[LEASABLE_FIRST_HEADER];
   return on;
+}
+// Grok MCP benchmark 2026-12-08 q8: a US grid-ranking plan's scoreboard step lists the US rows with a DCPI BUILD rate
+// first (lib/grid-ranking.mjs usGridsFirst), so a 3-row preview holds what the ranking reads. Loopback only, like
+// LEASABLE_FIRST_HEADER: no other caller's scoreboard is reordered.
+export const US_GRIDS_FIRST_HEADER = 'x-dchub-plan-us-grids-first';
+const usGridsFirstCtx = new AsyncLocalStorage();
+export function _usGridsFirstFromRequest(req) {
+  const ra = String((req && req.socket && req.socket.remoteAddress) || '');
+  const on = (ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1') && !!req.headers && req.headers[US_GRIDS_FIRST_HEADER] === '1';
+  if (req && req.headers) delete req.headers[US_GRIDS_FIRST_HEADER];
+  return on;
+}
+// The scoreboard as this caller gets it, in plan order when the plan asked. Exported for tests.
+export async function _scoreboardOut(res, c, usFirst = usGridsFirstCtx.getStore() === true) {
+  const out = await _scoreboardForCaller(res, c);
+  if (!usFirst || !out || !out.structuredContent || !Array.isArray(out.structuredContent.grids)) return out;
+  const sc = usGridsFirst(out.structuredContent);
+  if (sc === out.structuredContent) return out;
+  return { ...out, content: [{ type: 'text', text: JSON.stringify(sc, null, 2) }], structuredContent: sc };
 }
 export const VIA_FUNNEL_CHANNELS = new Set(['x', 'linkedin', 'substack', 'reddit', 'media', 'mcp-wall',
   'directory', 'partner']);   // all are dchub-backend routes/via_funnel.py CHANNELS
@@ -21902,6 +21924,9 @@ export function _locationPoint(rawLocation, slug, row, param = 'location') {
     resolved_from: {
       location: rawLocation,
       market_slug: slug,
+      // Grok 2026-12-08 (200 MW VA chain, item 2): "northern-virginia" read the Ashburn row with no word of it;
+      // the slug the row answered for (lib/slug-echo.mjs, the same pair get_market_dcpi_rank sets).
+      ..._slugEcho(slug, row.market_slug || row._canonical_slug),
       market_name: row.market_name == null ? null : row.market_name,
       resolved_lat: lat,
       resolved_lon: lon,
@@ -23731,6 +23756,11 @@ export const _PLAN_CLASSES = [
       // the MW figure to follow the verb IMMEDIATELY keeps it to this one shape
       // ("site selection for 200 MW" still does NOT match).
       [/\b(?:site|siting)\s+(?:a|an|the)?\s*\d+(?:\.\d+)?\s*(?:mw|gw|megawatt|gigawatt)\b/i, 2.5],
+      // Grok 2026-12-08 (200 MW VA chain, item 1a): "Evaluate a 200 MW data center site in Virginia (PJM)" scored
+      // grid_headroom 4 vs capacity_search 3 (the ISO in parentheses) and ran no market or find_sites step. Evaluating
+      // a SITE of a stated size is a siting ask. "site" must follow the MW figure, so "evaluate 100 MW power headroom
+      // for a GPU cluster in PJM" (a headroom ask) does not match.
+      [/\b(?:evaluate|assess|vet|screen|qualify)\s+(?:a|an|the|my|our)?\s*\d+(?:\.\d+)?\s*(?:mw|gw|megawatt|gigawatt)\b[^.?!]{0,40}\bsites?\b/i, 2.5],
       // 2026-11-11: two Atlanta asks fell to unknown. Weight 1 only: each must
       // route when nothing else matched, never outvote a class that did (an ISO
       // named in "how soon can a 100 MW load get power in ERCOT" still wins).
@@ -37310,6 +37340,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // 5.88: a colocation plan's metro search lists leasable sites first; a named pair or a street address is looked up as it is.
       try { if (c && typeof c === 'object') c._planLeasable = (sc.intent_class === 'colocation' || sc.intent_class === 'pricing_out_of_scope')
         && !(_sig && _sig.__colo && (_sig.__colo.pair || _sig.__colo.address)); } catch (_e) { /* optional */ }
+      // Grok benchmark 2026-12-08 q8: the plans buildGridRanking ranks (same three conditions) read US scoreboard rows first.
+      try { if (c && typeof c === 'object') c._planUsGridsFirst = sc.intent_class === 'grid_headroom' && !sc.geography_scope
+        && !intentNamesNonUsRegion(sc.intent); } catch (_e) { /* optional */ }
       const constraintIsoSet = _execConstraintIsoSet(a && a.intent, userCtx, _sig);
       // Inject ONLY when the intent named exactly one geography.
       const constraintIso = constraintIsoSet.length === 1 ? constraintIsoSet[0] : null;
@@ -38114,6 +38147,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         ...(_dcpiLead ? { dcpi_verdict: _dcpiLead } : {}),
         _entity: 'plan_execution', ok: true,
         intent: sc.intent, intent_class: sc.intent_class,
+        // Grok 2026-12-08 (200 MW VA chain, item 1b): the market a siting answer is about, at the top level.
+        ...(() => { try { return _planMarketSlugs(sc.intent_class, executed, fullByEntry); } catch (_e) { return {}; } })(),
         planner_version: replay.planner_version,
         executed,
         ...(_upsellDedupe.collapsed
@@ -38773,7 +38808,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // slowest single feed), and the assembled payload is reused for 90s
       // (well inside the EIA-hourly / 5-min-Elexon freshness windows).
       if (_SCOREBOARD_CACHE.out && (Date.now() - _SCOREBOARD_CACHE.at) < 90_000) {
-        return _scoreboardForCaller({ content: [{ type: 'text', text: _SCOREBOARD_CACHE.out }],
+        return _scoreboardOut({ content: [{ type: 'text', text: _SCOREBOARD_CACHE.out }],
           structuredContent: _SCOREBOARD_CACHE.obj || undefined }, getCtx());
       }
       // r-scoreboard-swr (2026-07-03): the full fan-out below is wrapped in
@@ -39250,7 +39285,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             .catch((e) => console.error('[scoreboard] background refresh failed:', e?.message || e))
             .finally(() => { _SCOREBOARD_CACHE.refreshing = null; });
         }
-        return _scoreboardForCaller({ content: [{ type: 'text', text: _SCOREBOARD_CACHE.out }],
+        return _scoreboardOut({ content: [{ type: 'text', text: _SCOREBOARD_CACHE.out }],
           structuredContent: _SCOREBOARD_CACHE.obj || undefined }, getCtx());
       }
       // Truly cold (first call in a fresh process): build inline, but share the
@@ -39258,7 +39293,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       if (!_SCOREBOARD_CACHE.refreshing) {
         _SCOREBOARD_CACHE.refreshing = _rebuild().finally(() => { _SCOREBOARD_CACHE.refreshing = null; });
       }
-      return _scoreboardForCaller(await _SCOREBOARD_CACHE.refreshing, getCtx());
+      return _scoreboardOut(await _SCOREBOARD_CACHE.refreshing, getCtx());
     });
 
   // r41-compare-isos (2026-05-25; repointed r-compare-fix 2026-06-19):
@@ -40401,6 +40436,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // Item 6a: only a queue-by-fuel plan's refined-queue step reads mw_by_fuel.
       if (name === 'get_refined_queue' && c && c._planQueueFuel === true) headers[QUEUE_BY_FUEL_HEADER] = '1';
       if (name === 'search_facilities' && c && c._planLeasable === true) headers[LEASABLE_FIRST_HEADER] = '1';
+      if (name === 'get_grid_scoreboard' && c && c._planUsGridsFirst === true) headers[US_GRIDS_FIRST_HEADER] = '1';
       // The step's wall row waits in this plan's sink for the plan's one email ask (lib/plan-wall-sink.mjs).
       if (c && _planEmailAskOn()) {
         if (!c._planWallSinkId) c._planWallSinkId = _planWallSink.open();
@@ -40924,11 +40960,11 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
   // via ACIS), the DC-cooling + structural-bracing layer. Spec'd with Gemini/Grok;
   // every number traces to a federal source, missing data → status unavailable
   // (incl. NOAA 'exceeds_radius' + wet-bulb null when the source lacks it).
-  trackedTool(srv, 'get_climate_intel', 'Use this when the user asks about seismic or climate design inputs for a data center site (lat/lon) — the layer that drives data-center structural bracing cost (seismic) and cooling design (cooling degree-days, extreme temps). Grounded STRICTLY in USGS ASCE 7 (seismic) + NOAA climate normals via ACIS; every value traces to a federal source and missing data is declared unavailable, never estimated. Example: get_climate_intel lat=33.45 lon=-112.07. Returns {seismic_hazard_usgs:{status, peak_ground_acceleration_g, ss, s1, seismic_design_category, hazard_class}, climate_normals_noaa:{status, reference_station:{id,name,distance_km}, cooling_design_metrics:{cooling_degree_days_annual, extreme_max_dry_bulb_f, extreme_max_wet_bulb_f (null if source lacks it), data_vintage}}, overall_climate_summary, data_availability, sources}. radius_km (optional, default 25) snaps to the nearest NOAA station; beyond it climate returns unavailable_exceeds_radius. Seismic is US (ASCE 7); non-US → seismic unavailable. For natural-hazard ratings use get_disaster_risk; for one blended verdict use get_composite_site_score.',
+  trackedTool(srv, 'get_climate_intel', 'Use this when the user asks about seismic or climate design inputs for a data center site (lat/lon) — the layer that drives data-center structural bracing cost (seismic) and cooling design (cooling degree-days, extreme temps). Grounded STRICTLY in USGS ASCE 7 (seismic) + NOAA climate normals via ACIS; every value traces to a federal source and missing data is declared unavailable, never estimated. Example: get_climate_intel lat=33.45 lon=-112.07. Returns {seismic_hazard_usgs:{status, peak_ground_acceleration_g, ss, s1, seismic_design_category, hazard_class}, climate_normals_noaa:{status, reference_station:{id,name,distance_km}, cooling_design_metrics:{cooling_degree_days_annual, extreme_max_dry_bulb_f, extreme_max_wet_bulb_f (null if source lacks it), data_vintage}}, overall_climate_summary, data_availability, sources}. radius_km (optional, default 50) snaps to the nearest NOAA station (its distance_km is always returned); beyond it climate returns unavailable_exceeds_radius with a next_calls retry naming a wider radius_km. Seismic is US (ASCE 7); non-US → seismic unavailable. For natural-hazard ratings use get_disaster_risk; for one blended verdict use get_composite_site_score.',
     { lat: N.describe('Site latitude in decimal degrees (-90 to 90, required), e.g. 33.45'),
       lon: N.describe('Site longitude in decimal degrees (-180 to 180, required), e.g. -112.07'),
       ...COORD_ALIASES,
-      radius_km: N.describe('Max distance (km) to snap to the nearest NOAA station (optional, default 25)') },
+      radius_km: N.describe('Max distance (km) to snap to the nearest NOAA station (optional, default 50)') },
     async (a) => {
       const { lat, lon } = _extractCoordArgs(a);
       if (!Number.isFinite(lat) || !Number.isFinite(lon))
@@ -41169,7 +41205,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       return { content: [{ type: 'text', text: JSON.stringify(_filterTaxIncentivesByState(d, a && a.state)) }] };
     });
 
-  trackedTool(srv, 'get_water_risk', 'Use this when the user asks about water stress or cooling-water risk at a data center site (execute_plan covers a multi-factor site verdict). Use when scoring a US site for cooling-water sustainability — the water-risk factor engineering site-selectors screen before committing to evaporative cooling. Example: "Is this Phoenix parcel water-constrained for a 100MW build?" — get_water_risk lat=33.45 lon=-112.07 (or get_water_risk state=AZ, or location="phoenix"). Params: ONE of lat+lon (-90..90 / -180..180), state (2-letter US), or location (a DC Hub market name or slug, resolved to that market\'s PUBLISHED CENTROID with a resolved_from block saying so; a market-level read, not your parcel, and a trailing state is not stripped); lat/lon gives the most precise read. Returns: {water_stress_score (0-100, higher=worse), drought_category (D0-D4), outlook_12mo, cooling_water_assessment, source}. Joined to USGS water-stress + US Drought Monitor. Works with no key. Do NOT use for nearby physical infrastructure (use get_infrastructure) or a combined multi-factor site verdict spanning grid+fiber+water+tax+climate (use analyze_site); this covers the WATER factor only.',
+  trackedTool(srv, 'get_water_risk', 'Use this when the user asks about water stress or cooling-water risk at a data center site (execute_plan covers a multi-factor site verdict). Use when scoring a US site for cooling-water sustainability — the water-risk factor engineering site-selectors screen before committing to evaporative cooling. Example: "Is this Phoenix parcel water-constrained for a 100MW build?" — get_water_risk lat=33.45 lon=-112.07 (or get_water_risk state=AZ, or location="phoenix"). Params: ONE of lat+lon (-90..90 / -180..180), state (2-letter US), or location (a DC Hub market name or slug, resolved to that market\'s PUBLISHED CENTROID with a resolved_from block saying so; a market-level read, not your parcel, and a trailing state is not stripped); lat/lon resolves the point to its state. Returns STATE-level US Drought Monitor severity: {current_drought_pct, dominant_severity (D0-D4), latest_week, weekly_history, state, grain:"state", as_of, source}. grain is the state: two points in one state read the same; no point-level water-stress score and no 12-month outlook are returned. Works with no key. Do NOT use for nearby physical infrastructure (use get_infrastructure) or a combined multi-factor site verdict spanning grid+fiber+water+tax+climate (use analyze_site); this covers the WATER factor only.',
     { lat: N.describe('Site latitude in decimal degrees (-90 to 90) for the most precise water-risk read, e.g. 33.45'),
       lon: N.describe('Site longitude in decimal degrees (-180 to 180), e.g. -112.07'),
       ...COORD_ALIASES,
@@ -41213,7 +41249,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       const out = await callAPI('/api/v1/water/drought', q);
       const payload = (resolved_from && out && typeof out === 'object' && !Array.isArray(out))
         ? { ...out, resolved_from } : out;
-      return { content: [{ type: 'text', text: JSON.stringify(payload) }] };
+      // Grok 2026-12-08 (200 MW VA chain, item 7): two VA points 190 km apart read identical bodies and the
+      // description promised a point water_stress_score + 12-month outlook. The reading is the state's USDM
+      // week: say so, and date it by that week (lib/water-grain.mjs).
+      return { content: [{ type: 'text', text: JSON.stringify(waterGrain(payload)) }] };
     });
 
   trackedTool(srv, 'get_grid_intelligence', 'Use this when someone asks about grid capacity, power availability, headroom or time-to-power in a US ISO (PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE) or a market\'s grid. For live demand or fuel mix on one grid, use get_grid_data; for a price, use get_energy_prices. Returns live demand, fuel mix, queue depth, DCPI excess-power and constraint scores, time-to-power, reserve margin. avg_time_to_power_months and avg_queue_wait_months are DIFFERENT measurements; quote the one you mean. Can be scoped to a data center market or site: execute_plan pairs the grid with that place\'s facilities, capacity and markets. Below full access: a trimmed preview; DCHUB_API_KEY is optional. Ex: "PJM headroom for 200 MW?"',
@@ -43476,6 +43515,7 @@ app.use(express.json({ limit: '4mb' }));
 app.use((req, res, next) => viaCtx.run(_viaFromRequest(req), next));
 app.use((req, res, next) => queueByFuelCtx.run(_queueByFuelFromRequest(req), next));
 app.use((req, res, next) => leasableFirstCtx.run(_leasableFirstFromRequest(req), next));
+app.use((req, res, next) => usGridsFirstCtx.run(_usGridsFirstFromRequest(req), next));
 app.use((req, res, next) => listingSrcCtx.run(_listingSrcFromRequest(req, getVia()), next));
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin',  '*');
