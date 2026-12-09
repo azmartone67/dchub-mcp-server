@@ -419,6 +419,7 @@ test/grok-daily-answers-e2e-1120d.test.mjs
 test/grok-daily-routing-1120d-e2e.test.mjs
 test/grok-daily-routing-1120d.test.mjs
 test/grok-fiber-1208.test.mjs
+test/grok-fiber-cheyenne-1209.test.mjs
 test/grok-fixall-1205-e2e.test.mjs
 test/grok-fixall-1205.test.mjs
 test/grok-frankfurt-once-1206.test.mjs
@@ -433,6 +434,7 @@ test/grok-plan-lead-1202.test.mjs
 test/grok-power-daily-1207.test.mjs
 test/grok-profile.test.mjs
 test/grok-qa-1204c.test.mjs
+test/grok-recheck-113-1209.test.mjs
 test/grok-recheck-1203-evening.test.mjs
 test/grok-recheck-1203.test.mjs
 test/grok-recheck-546-1203.test.mjs
