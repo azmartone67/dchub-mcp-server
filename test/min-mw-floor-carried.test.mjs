@@ -13,7 +13,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createServer } from 'node:http';
 import { buildIntentAnswer } from '../lib/intent-answers.mjs';
-import { readGatedValues, markNotApplied } from '../lib/readable-filters.mjs';
+import { readGatedValues, markNotApplied, gatedFiltersFor } from '../lib/readable-filters.mjs';
 
 const INTENT = '100 MW sites in Ohio';
 const NOW = Date.parse('2026-11-06T20:00:00Z');
@@ -64,7 +64,7 @@ describe('intent_answer names the floor the caller asked for, not the one in the
 
 describe('filters_applied carries the floor it did not apply', () => {
   it('readGatedValues reads only the gated filters the caller set', () => {
-    expect(readGatedValues('get_refined_queue', { min_mw: 150, state: 'OH', max_ttp_months: 0 })).toEqual({ min_mw: 150 });
+    expect(readGatedValues('get_refined_queue', { min_mw: 150, state: 'OH', max_ttp_months: 24 })).toEqual({ max_ttp_months: 24 });   // min_mw ungated (owner 2026-12-08)
     expect(readGatedValues('get_refined_queue', { state: 'OH' })).toEqual({});
     expect(readGatedValues('no_such_tool', { min_mw: 1 })).toEqual({});
   });
@@ -168,13 +168,26 @@ async function callOnce(headers, name, args) {
 }
 
 describe('get_refined_queue min_mw=150 through the app', () => {
-  it('anonymous: the floor is not sent, and filters_applied says it was asked and not applied', async () => {
+  // Owner 2026-12-08 ("Keyless min_mw filter: approved"): the anonymous floor is applied like a key's.
+  it('anonymous: the floor is sent, and filters_applied carries no not-applied note', async () => {
     const out = await callOnce({}, 'get_refined_queue', { state: 'OH', min_mw: 150 });
     expect(out.upstream.length, 'the backend was never asked').toBe(1);
-    expect(out.upstream[0]).not.toHaveProperty('min_mw');
+    expect(out.upstream[0].min_mw).toBe('150');
     expect(out.fa, 'no filters_applied in the answer').toBeTruthy();
-    expect(out.fa.min_mw).toBeNull();
-    expect(out.fa._min_mw_not_applied).toContain('min_mw=150');
+    expect(out.fa).not.toHaveProperty('_min_mw_not_applied');
+  });
+
+  it('kill switch DCHUB_KEYLESS_MIN_MW=0: the anonymous floor is dropped again and the answer says so', async () => {
+    process.env.DCHUB_KEYLESS_MIN_MW = '0';
+    try {
+      for (const t of ['get_power_pipeline', 'get_refined_queue', 'get_global_power']) expect(gatedFiltersFor(t)).toContain('min_mw');
+      const out = await callOnce({}, 'get_refined_queue', { state: 'OH', min_mw: 150 });
+      expect(out.upstream.length, 'the backend was never asked').toBe(1);
+      expect(out.upstream[0].min_mw).toBeUndefined();
+      expect(out.text).toMatch(/min_mw/);
+    } finally { delete process.env.DCHUB_KEYLESS_MIN_MW; }
+    expect(gatedFiltersFor('get_refined_queue')).toEqual(['max_ttp_months']);
+    expect(gatedFiltersFor('get_power_pipeline')).toBeUndefined();
   });
 
   it('CONTROL: a developer key applies it, and filters_applied.min_mw equals it with no not-applied note', async () => {
