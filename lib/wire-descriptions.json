@@ -64,7 +64,7 @@
     "text": "Use this when the user wants data center facilities similar to one they like (\"what else looks like this?\"). Pass the target facility_id or name, optionally capacity_mw, radius_km and limit; returns ranked alternatives with similarity_score, match_reasons and key differences. Do NOT use to score one site (use score_facility or analyze_site) or to compare a known short-list head-to-head (use compare_sites); this DISCOVERS candidates from a single seed facility."
   },
   "find_sites": {
-    "of": "57fdc0832731",
+    "of": "6e9f4c25464e",
     "text": "Use this when the user has no data center site yet and wants candidate search areas (site selection by substation voltage, gas and fiber distance); execute_plan covers a multi-part siting question. THE INVERSE QUERY: returns candidate SEARCH AREAS anchored on real HIFLD substations at or above min_voltage_kv, de-duplicated by cluster_km, each with measured distance to gas pipeline and fiber, any enacted moratorium covering it, and suggested next calls. Answers \"where should I even be looking for 200 MW in Ohio\". Try: find_sites state=OH min_voltage_kv=230 max_gas_km=8."
   },
   "generate_site_analysis": {
@@ -216,7 +216,7 @@
     "text": "Use this when the user asks where new power generation is coming online (the forward supply pipeline). Planned, permitting and under-construction generators NATIONWIDE from EIA-860M, INCLUDING non-ISO regions (TVA, Southern Co, Arizona PS, PacifiCorp, LADWP) that interconnection-queue feeds miss, each with location, technology, nameplate MW, status and planned online date. Filter by state, ba, status or min_mw. Answers \"how much new generation is planned in Virginia and when does it land\". Try: get_power_pipeline state=VA. Do NOT use for ALREADY-OPERATING capacity or grid headroom (use get_grid_intelligence / get_grid_data) or for data-center construction projects (use get_pipeline)."
   },
   "get_refined_queue": {
-    "of": "d181897514ef",
+    "of": "149a7f277764",
     "text": "Use this when you need interconnection queue projects filtered server-side. Push the predicates to the data layer and get back ONLY the survivors: min_mw, max_ttp_months, iso, state, baseload_only, fuel_type, max_fiber_km, geocoded_only. Answers \"show me 1 GW+ gas projects that can connect in under three years\". Try: get_refined_queue min_mw=1000 fuel_type=gas max_ttp_months=34. NOTE max_ttp_months is a HARD ISO cut (SPP ~24 is the only ISO under 30, so <=30 can return nothing); use >=34 to include MISO/ERCOT/ISO-NE."
   },
   "get_renewable_energy": {
@@ -272,7 +272,7 @@
     "text": "Use this when the user asks how to get diverse fiber into a data center site: plans road-following lead-in routes from a candidate data-center site to a carrier hotel / POP, with indicative build cost and a route-diversity read. INDICATIVE auto-routed road corridors — NOT engineered alignments; subject to survey, DBYD and carrier confirmation. Answers \"can I get 4 diverse fibre routes into this site, and where do they share a corridor\". Try: plan_fiber_leadin from=\"250 Paringa Road, Murarrie QLD\" to=\"20 Wharf Street, Brisbane City QLD\" n=4. Do NOT use for a single site-suitability score (use analyze_site) or fibre-provider footprints (use get_fiber_intel)."
   },
   "plan_query": {
-    "of": "fbd21671cd76",
+    "of": "3e73dbf7f9a0",
     "text": "Use this when you want to see the plan for a data center question without running it (execute_plan runs the same planner and returns the answers). Reach for plan_query only to review, log, diff or audit a plan before executing it yourself. Deterministic keyword routing over the tool registry — no LLM, no network, same intent always returns the same plan: best tool, confidence, recommended sequence, parallel step groups and a versioned replay. Full guide: read resource dchub://tool-guides/plan_query"
   },
   "predict_market_trajectory": {
