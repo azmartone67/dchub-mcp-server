@@ -32,6 +32,9 @@ const sha = (k) => createHash('sha256').update(k).digest('hex');
 const ROWS = Array.from({ length: 6 }, (_, i) => ({
   id: 100 + i, name: `Site ${i}`, slug: `site-${i}`, provider: 'P', city: 'Ashburn',
   state: 'VA', country: 'US', region: 'PJM', score: 60 + i, power_mw: 10 * (i + 1),
+  // total_sqft: a paid spec still masked for free callers. power_mw is no contrast on
+  // search_facilities since the owner's 2026-12-08 "add MW per row" decision.
+  total_sqft: 1000 * (i + 1),
 }));
 
 let S, PORT, httpServer, stub;
@@ -233,12 +236,12 @@ describe('the pack is sold as credits', () => {
 });
 
 describe('a keyed pack holder gets the rows it paid for', () => {
-  it('control: a keyed free caller with no pack gets the free field set (no MW)', async () => {
+  it('control: a keyed free caller with no pack gets the free field set (no specs)', async () => {
     const s = await openSession({ 'x-api-key': K_FREE });
     const r = await s.call('search_facilities', FACILITIES);
     const rows = facilityRows(leadingJson(textOf(r)) || {});
     expect(rows, textOf(r).slice(0, 300)).toBeTruthy();
-    expect(rows.some((row) => 'power_mw' in row)).toBe(false);
+    expect(rows.some((row) => 'total_sqft' in row)).toBe(false);
   });
 
   it('a keyed free caller holding pack credits keeps power_mw and is not told exact data is Developer', async () => {
@@ -247,6 +250,7 @@ describe('a keyed pack holder gets the rows it paid for', () => {
     const rows = facilityRows(leadingJson(textOf(r)) || {});
     expect(rows, textOf(r).slice(0, 300)).toBeTruthy();
     expect(rows.every((row) => typeof row.power_mw === 'number')).toBe(true);
+    expect(rows.every((row) => typeof row.total_sqft === 'number')).toBe(true);
     expect(textOf(r)).not.toContain('exact coordinates + deep specs are Developer');
   });
 });

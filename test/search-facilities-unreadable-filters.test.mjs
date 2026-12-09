@@ -1,6 +1,9 @@
 // search-facilities-unreadable-filters.test.mjs
 //
-// search_facilities takes capacity (min/max_capacity_mw) and facility-tier filters. The
+// search_facilities takes capacity (min/max_capacity_mw) and facility-tier filters.
+// Owner decision 2026-12-08 ("add MW per row"): published MW is shown on every keyless and
+// free search_facilities row, so the capacity filters now reach the backend for every caller.
+// The tier filter stays gated: tier is still not on the free row. The
 // backend answers this server's own credential at full depth, so the answer a free caller
 // gets is shaped by the OUTPUT mask here. A filter runs on the INPUT, before any mask: it
 // has to follow the same rule as the field it filters on. This test asserts on what the
@@ -144,7 +147,8 @@ function leadingJson(text) {
 }
 
 const FILTERS = { state: 'VA', min_capacity_mw: 500, max_capacity_mw: 900, tier: 3 };
-const GATED = ['min_capacity_mw', 'max_capacity_mw', 'tier'];
+const GATED = ['tier'];
+const CAPACITY = ['min_capacity_mw', 'max_capacity_mw'];
 
 describe('the filters reach the backend only for a caller who can read what they filter on', () => {
   it('CONTROL: a developer key forwards every filter, and nothing is reported as ignored', async () => {
@@ -170,28 +174,36 @@ describe('the filters reach the backend only for a caller who can read what they
       expect(out.upstream.length, `${label}: the backend was never asked`).toBe(1);
       for (const k of GATED) expect(out.upstream[0], `${label}: ${k} reached the backend`).not.toHaveProperty(k);
       expect(out.upstream[0].state, `${label}: an ordinary filter went missing`).toBe('VA');
+      expect(out.upstream[0], `${label}: a capacity filter (MW is readable now) was dropped`).toMatchObject({ min_capacity_mw: '500', max_capacity_mw: '900' });
       expect(out.text).toContain('_params_not_applied');
       for (const k of GATED) expect(out.text, `${label}: ${k} not named as ignored`).toContain(k);
+      for (const k of CAPACITY) expect(out.text, `${label}: ${k} wrongly named as ignored`).not.toMatch(new RegExp(`_params_not_applied[^}]*${k}`));
     });
   }
 
-  it('the upstream request is IDENTICAL whatever capacity value an unentitled caller supplies', async () => {
+  it('the upstream request is IDENTICAL whatever tier value an unentitled caller supplies', async () => {
     const s = await openSession();
-    const a = (await s.call('search_facilities', { state: 'VA', min_capacity_mw: 5000 })).upstream[0];
-    const b = (await s.call('search_facilities', { state: 'VA', min_capacity_mw: 50 })).upstream[0];
-    const c = (await s.call('search_facilities', { state: 'VA', max_capacity_mw: 30 })).upstream[0];
+    const a = (await s.call('search_facilities', { state: 'VA', tier: 4 })).upstream[0];
+    const b = (await s.call('search_facilities', { state: 'VA', tier: 1 })).upstream[0];
     const none = (await s.call('search_facilities', { state: 'VA' })).upstream[0];
     expect(a).toBeTruthy();
     expect(a).toEqual(none);
     expect(b).toEqual(none);
-    expect(c).toEqual(none);
   });
 
-  it('the min_mw alias that agents type is covered too', async () => {
+  it('a keyless capacity value DOES reach the backend, and different values differ', async () => {
+    const s = await openSession();
+    const a = (await s.call('search_facilities', { state: 'VA', min_capacity_mw: 5000 })).upstream[0];
+    const b = (await s.call('search_facilities', { state: 'VA', min_capacity_mw: 50 })).upstream[0];
+    expect(a.min_capacity_mw).toBe('5000');
+    expect(b.min_capacity_mw).toBe('50');
+  });
+
+  it('the min_mw alias that agents type reaches the backend as min_capacity_mw', async () => {
     const s = await openSession();
     const out = await s.call('search_facilities', { state: 'VA', min_mw: 500 });
     expect(out.upstream.length).toBe(1);
-    expect(out.upstream[0]).not.toHaveProperty('min_capacity_mw');
+    expect(out.upstream[0].min_capacity_mw).toBe('500');
     expect(out.upstream[0]).not.toHaveProperty('min_mw');
   });
 
@@ -211,10 +223,11 @@ describe('the filters reach the backend only for a caller who can read what they
 
   it('the focused core profile, which delegates to the same tool, follows the same rule', async () => {
     const s = await openSession({}, '/mcp/core');
+    // facility_lookup takes no tier filter, so only the capacity rule applies here: it now
+    // reaches the backend keyless, the same as for a developer key.
     const out = await s.call('facility_lookup', { state: 'VA', min_capacity_mw: 500 });
-    expect(out.upstream.length, 'facility_lookup never reached the backend: the absence below would be vacuous').toBe(1);
-    expect(out.upstream[0].state).toBe('VA');
-    expect(out.upstream[0]).not.toHaveProperty('min_capacity_mw');
+    expect(out.upstream.length, 'facility_lookup never reached the backend').toBe(1);
+    expect(out.upstream[0]).toMatchObject({ state: 'VA', min_capacity_mw: '500' });
     const dev = await openSession({ 'x-api-key': K_DEV }, '/mcp/core');
     const ok = await dev.call('facility_lookup', { state: 'VA', min_capacity_mw: 500 });
     expect(ok.upstream.length).toBe(1);
@@ -225,7 +238,7 @@ describe('the filters reach the backend only for a caller who can read what they
     const tools = await (await openSession()).list();
     const t = tools.find((x) => x.name === 'search_facilities');
     expect(t, 'search_facilities not listed').toBeTruthy();
-    for (const k of GATED) expect(Object.keys(t.inputSchema.properties || {}), `${k} left the schema`).toContain(k);
+    for (const k of [...GATED, ...CAPACITY]) expect(Object.keys(t.inputSchema.properties || {}), `${k} left the schema`).toContain(k);
   });
 });
 
@@ -235,19 +248,20 @@ describe('lib/readable-filters.mjs (pure)', () => {
   });
 
   it('hasReadGatedFilter ignores unset, zero and empty values and other tools', () => {
-    expect(hasReadGatedFilter('search_facilities', { min_capacity_mw: 500 })).toBe(true);
+    expect(hasReadGatedFilter('search_facilities', { min_capacity_mw: 500 })).toBe(false);   // MW is readable (owner 12-08)
     expect(hasReadGatedFilter('search_facilities', { tier: '3' })).toBe(true);
-    for (const v of [0, '0', '', null, undefined, false]) expect(hasReadGatedFilter('search_facilities', { min_capacity_mw: v })).toBe(false);
+    for (const v of [0, '0', '', null, undefined, false]) expect(hasReadGatedFilter('search_facilities', { tier: v })).toBe(false);
     expect(hasReadGatedFilter('search_facilities', { state: 'VA' })).toBe(false);
-    expect(hasReadGatedFilter('get_news', { min_capacity_mw: 500 })).toBe(false);
+    expect(hasReadGatedFilter('get_news', { tier: 3 })).toBe(false);
     expect(hasReadGatedFilter('search_facilities', null)).toBe(false);
   });
 
   it('strip returns a new object, keeps everything else, and leaves a reader untouched', () => {
     const input = { state: 'VA', min_capacity_mw: 500, max_capacity_mw: 0, tier: 3 };
     const r = stripUnreadableFilters('search_facilities', input, false);
-    expect(r.params).toEqual({ state: 'VA' });
-    expect(r.ignored).toEqual(['min_capacity_mw', 'tier']);         // the zero one was never a filter
+    expect(r.params).toEqual({ state: 'VA', min_capacity_mw: 500, max_capacity_mw: 0 });
+    expect(r.ignored).toEqual(['tier']);
+    expect(stripUnreadableFilters('search_facilities', { state: 'VA', tier: 0 }, false).ignored).toEqual([]);   // a zero is never a filter
     expect(input).toEqual({ state: 'VA', min_capacity_mw: 500, max_capacity_mw: 0, tier: 3 });
     const keep = stripUnreadableFilters('search_facilities', input, true);
     expect(keep.params).toBe(input);
@@ -256,17 +270,17 @@ describe('lib/readable-filters.mjs (pure)', () => {
 
   it('only a literal true counts as "can read": anything else strips (fail closed)', () => {
     for (const v of [false, undefined, null, 0, 'true', 1]) {
-      expect(stripUnreadableFilters('search_facilities', { min_capacity_mw: 5 }, v).ignored).toEqual(['min_capacity_mw']);
+      expect(stripUnreadableFilters('search_facilities', { tier: 5 }, v).ignored).toEqual(['tier']);
     }
   });
 
   it('drop mutates the original in place and returns what it dropped', () => {
     const a = { state: 'VA', min_capacity_mw: 500, tier: 2 };
-    expect(dropUnreadableFilters('search_facilities', a, false)).toEqual(['min_capacity_mw', 'tier']);
-    expect(a).toEqual({ state: 'VA' });
-    const b = { state: 'VA', min_capacity_mw: 500 };
+    expect(dropUnreadableFilters('search_facilities', a, false)).toEqual(['tier']);
+    expect(a).toEqual({ state: 'VA', min_capacity_mw: 500 });
+    const b = { state: 'VA', tier: 2 };
     expect(dropUnreadableFilters('search_facilities', b, true)).toEqual([]);
-    expect(b).toEqual({ state: 'VA', min_capacity_mw: 500 });
-    expect(dropUnreadableFilters('get_news', { min_capacity_mw: 500 }, false)).toEqual([]);
+    expect(b).toEqual({ state: 'VA', tier: 2 });
+    expect(dropUnreadableFilters('get_news', { tier: 2 }, false)).toEqual([]);
   });
 });
