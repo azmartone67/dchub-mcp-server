@@ -347,6 +347,7 @@ import { stageRetryArgs as _stageRetryArgs } from './lib/pipeline-stage.mjs';
 import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlySteps, namedRowsLeadOn as _namedRowsLeadOn, buildProjectListAnswer as _buildProjectListAnswer, redactPreviewPipelineSteps as _redactPreviewPipelineSteps, redactPreviewPipelineToolResult as _redactPreviewPipelineToolResult } from './lib/named-rows-lead.mjs';
 import { redactPreviewFacilitySteps as _redactPreviewFacilitySteps, redactPreviewFacilityToolResult as _redactPreviewFacilityToolResult } from './lib/facility-preview-names.mjs';
 import { factsFromStep as _factsFromStepNR } from './lib/plan-step-facts.mjs';
+import { searchTwinDedupe as _searchTwinDedupe } from './lib/facility-names.mjs';
 import { GENERATION_MIX_RE as _GENERATION_MIX_RE, generationMixAsk as _generationMixAsk, generationMixSequence as _generationMixSequence,
   mixGrids as _mixGrids, buildGenerationMixAnswer as _buildGenerationMixAnswer, marketSlugGuard as _marketSlugGuardFor, marketSlugProblem as _marketSlugProblem,
   entityIsos as _entityIsos, stateComparisonSequence as _stateComparisonSequence, namedCampus as _namedCampus,
@@ -485,7 +486,7 @@ import { powerRotationRoute as _powerRotationRoute, powerSupplySequence as _powe
   buildPowerSupplyAnswer as _buildPowerSupplyAnswer, buildGridConstraintsAnswer as _buildGridConstraintsAnswer,
   namedHub as _namedHub, largeLoadAsk as _largeLoadAsk } from './lib/power-rotation-1123.mjs';
 import { buildHazardAnswer as _buildHazardAnswer } from './lib/hazard-answer.mjs';
-import { siteScopeGuide as _siteScopeGuide } from './lib/site-scope-guide.mjs';
+import { siteScopeGuide as _siteScopeGuide, withMatchedAddress as _withMatchedAddress } from './lib/site-scope-guide.mjs';
 import { buildQueueFuelAnswer as _buildQueueFuelAnswer } from './lib/queue-fuel-answer.mjs';
 import { buildPolicyChangesAnswer as _buildPolicyChangesAnswer } from './lib/policy-changes-answer.mjs';
 import { buildPriceNowAnswer as _buildPriceNowAnswer, buildGasPriceAnswer as _buildGasPriceAnswer,
@@ -38009,7 +38010,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       const _intentAnswer1 = _landLead ? _withLandLead(_intentAnswer0, _landLead) : _intentAnswer0;
       // 5.45: a street address that could not be located is said as such, with no site figure under it.
       const _intentAnswer2 = (_addrGeo && _addrGeo.miss && _composeOn)
-        ? _addressMissAnswer(_addrGeo.query, _intentAnswer1) : _intentAnswer1;
+        ? _addressMissAnswer(_addrGeo.query, _intentAnswer1)
+        // Grok h2h recheck 2026-12-09 item 10 (b3): a siting answer names the address the geocoder matched.
+        : _withMatchedAddress(_intentAnswer1, Array.isArray(_geocoded)
+          ? (_geocoded.find((g) => g && g.basis === 'address' && g.resolved !== false && g.label) || null) : null);
       // 5.55 (Grok QA 2026-11-20 P2): a find_sites area far from the named metro, or an AVOID metro's areas, never
       // reach the answer without one plain line saying so (lib/siting-caveat.mjs).
       // Grok head-to-head 2026-11-25 (L2): a land answer names its search areas first, then the caveat.
@@ -38369,6 +38373,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         ? await _searchOperatorGroup(_grp, p, (pp) => callAPI('/api/v1/facilities', pp))
         : await callAPI('/api/v1/facilities', p));
       if (leasableFirstCtx.getStore() === true) _out = _withLeasableFirst(_out);
+      // Grok 2026-12-09 recheck NEW 1a: query "Equinix DA11" listed the building and its twin page (9f6f3154,
+      // 9f840cdb). One row per building, as execute_plan's rows already are. Kill: DCHUB_SEARCH_TWIN_DEDUPE=0.
+      _out = _searchTwinDedupe(_out);
       // Say which filters were not applied (see the normalisation in trackedTool): a silent
       // drop would read as "no facility matched".
       let _ig = null; try { _ig = getCtx()._params_not_applied; } catch (_) { _ig = null; }
