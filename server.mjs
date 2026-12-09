@@ -471,7 +471,7 @@ import { pairStepFor as _pairStepFor, pairHeldBack as _pairHeldBack, pairHeldNot
 import { capacityGridAsk as _capacityGridAsk, powerMarketsAsk as _powerMarketsAsk, capacityGridSequence as _capacityGridSequence,
   energyPriceStep as _energyPriceStep, wholesaleAsked as _wholesaleAsked, WHOLESALE_SCOPE_NOTE as _WHOLESALE_SCOPE_NOTE,
   priceNotUsed as _priceNotUsed,
-  buildCrossDomainAnswer as _buildCrossDomainAnswer, buildNamedPipelineAnswer as _buildNamedPipelineAnswer, dedupeShortlistByMetro as _dedupeShortlistByMetro } from './lib/cross-domain-answer.mjs';
+  buildCrossDomainAnswer as _buildCrossDomainAnswer, buildNamedPipelineAnswer as _buildNamedPipelineAnswer, dedupeShortlistByMetro as _dedupeShortlistByMetro, shortlistMetroKey as _shortlistMetroKey } from './lib/cross-domain-answer.mjs';
 import { dcPowerPlaceAsk as _dcPowerPlaceAsk, dcPowerPlaceSequence as _dcPowerPlaceSequence, hostingPoint as _dcHostingPoint,
   dcPowerPlaceTakes as _dcPowerPlaceTakes, DC_POWER_PLACE_MAX_STEPS as _DC_POWER_PLACE_MAX_STEPS,
   priceNowAsk as _priceNowAsk, priceNowSequence as _priceNowSequence, queueWithdrawalsAsk as _queueWithdrawalsAsk,
@@ -25085,6 +25085,14 @@ export const _CLASS_WHY_LIVE = {
 // live batteries; pure functions + constant tables, behaviour unchanged) ──
 export const _EXEC_SLUG_KEYS = ['metro_slug', 'market_slug', 'slug'];
 export const _EXEC_MINT_KINDS = { candidate_id: 'candidate_id', iso: 'iso', region_iso: 'iso' };
+// Grok 2026-12-08 FIBER NEW 5: of the slugs a canvas minted, drop one that names a shortlisted row's metro under another
+// slug ("kansas-city" beside the shortlisted North Kansas City): no per-finalist read for a market the shortlist dropped.
+export function _canvasSlugsOnShortlist(body, slugs) {
+  const sl = body && typeof body === 'object' && Array.isArray(body.shortlist) ? body.shortlist : [];
+  const kept = new Set(sl.map((r) => r && (r.slug || r.market_slug)).filter(Boolean));
+  const keys = new Set(sl.map((r) => _shortlistMetroKey(r)).filter(Boolean));
+  return (Array.isArray(slugs) ? slugs : []).filter((v) => kept.has(v) || !keys.has(_shortlistMetroKey({ slug: v })));
+}
 export function _execHarvest(node, minted, capPerKind, depth = 0) {
   if (!node || typeof node !== 'object' || depth > 3) return;
   if (Array.isArray(node)) {
@@ -37419,7 +37427,19 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             if (entry.limit_hit) delete entry.depth;
             if (out.ok || out.gated) {
               const fresh = {};
+              // Grok 2026-12-07 (POWER daily, NEW 4): one metro is one finalist (North Kansas City and Kansas City were
+              // two of three picks); every per-finalist read below and the answer see the deduped shortlist.
+              // Grok 2026-12-08 FIBER NEW 5: deduped BEFORE the harvest, which mints the per-finalist market slugs; after it,
+              // the dropped Kansas City still got its own get_pipeline step beside North Kansas City.
+              if (s.tool === 'site_selection_canvas') {
+                for (const body of [out.full, out.result]) {
+                  if (body && typeof body === 'object' && Array.isArray(body.shortlist)) body.shortlist = _dedupeShortlistByMetro(body.shortlist);
+                }
+              }
               _execHarvest(out.full || out.result, fresh, Math.max(maxFan, 3));
+              // FIBER NEW 5: a slug minted from another canvas list (not the shortlist) that names a shortlisted row's metro
+              // under another slug is dropped too: no pipeline read for a market the shortlist does not carry.
+              if (s.tool === 'site_selection_canvas' && Array.isArray(fresh.slug)) fresh.slug = _canvasSlugsOnShortlist(out.full || out.result, fresh.slug);
               // 5.32: facility slugs from a facility search, kept apart from the market-slug pool.
               if (s.tool === 'search_facilities') {
                 const fs = _facilitySlugsFromSearch(out.full || out.result, Math.max(maxFan, 3), args && args.query, s.named_facility || null,
@@ -37429,13 +37449,6 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                   byStep[s.step] = fs;
                   const arr = (minted.facility_slug = minted.facility_slug || []);
                   for (const v of fs) if (!arr.includes(v) && arr.length < Math.max(maxFan, 3)) arr.push(v);
-                }
-              }
-              // Grok 2026-12-07 (POWER daily, NEW 4): one metro is one finalist (North Kansas City and Kansas City were
-              // two of three picks); every per-finalist read below and the answer see the deduped shortlist.
-              if (s.tool === 'site_selection_canvas') {
-                for (const body of [out.full, out.result]) {
-                  if (body && typeof body === 'object' && Array.isArray(body.shortlist)) body.shortlist = _dedupeShortlistByMetro(body.shortlist);
                 }
               }
               const tm = _EXEC_TOOL_MINTS[s.tool];

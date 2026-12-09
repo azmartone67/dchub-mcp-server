@@ -73,3 +73,60 @@ describe('item 6: a stale named row is labelled even when a newer row is fresh',
     expect(f.as_of).toBe('2026-03-30');
   });
 });
+
+describe('NEW 5: xd-a pipeline steps follow the deduped shortlist', () => {
+  it('the canvas shortlist is deduped before the harvest mints market slugs', async () => {
+    const { _execHarvest, _canvasSlugsOnShortlist } = await import('../server.mjs');
+    const { dedupeShortlistByMetro: _dedupeShortlistByMetro } = await import('../lib/cross-domain-answer.mjs');
+    const body = { shortlist: [{ market: 'North Kansas City', slug: 'north-kansas-city-mo', iso: 'SPP' },
+      { market: 'Kansas City', slug: 'kansas-city', iso: 'SPP' }, { market: 'La Vista', slug: 'la-vista-ne', iso: 'SPP' }],
+    top_markets: [{ market_slug: 'kansas-city' }] };
+    body.shortlist = _dedupeShortlistByMetro(body.shortlist);
+    const fresh = {};
+    _execHarvest(body, fresh, 3);
+    expect(_canvasSlugsOnShortlist(body, fresh.slug)).toEqual(['north-kansas-city-mo', 'la-vista-ne']);
+  });
+  it('the executor dedupes before it harvests', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
+    const d = src.indexOf('body.shortlist = _dedupeShortlistByMetro(body.shortlist)');
+    const h = src.indexOf('_execHarvest(out.full || out.result, fresh');
+    expect(d).toBeGreaterThan(0);
+    expect(d).toBeLessThan(h);
+    expect(src.slice(h, h + 600)).toMatch(/fresh\.slug = _canvasSlugsOnShortlist\(/);
+  });
+});
+
+import { marketIntelFact, alignQueueCountDates } from '../lib/cross-domain-answer.mjs';
+
+describe('item 7: xd-b market lines carry the headline market', () => {
+  const s = { tool: 'get_market_intel', step: 1, args: { market: 'ashburn' },
+    p: { market: { name: 'Ashburn' }, stats: { facility_count: 448 }, as_of: '2026-12-08T12:00:00Z', siting: { dcpi: { verdict: 'AVOID', as_of: '2026-12-08' } } } };
+  it('with a label, no line says "Ashburn"', () => {
+    const t = marketIntelFact(s, 'Northern Virginia').map((f) => f.text).join(' ');
+    expect(t).toMatch(/^Northern Virginia: 448 facilities tracked/);
+    expect(t).toMatch(/Northern Virginia Data Center Power Index \(DCPI\) verdict: AVOID/);
+    expect(t).not.toMatch(/Ashburn/);
+  });
+  it('without a label the record name stands', () => {
+    expect(marketIntelFact(s)[0].text).toMatch(/^Ashburn: /);
+  });
+});
+
+describe('item 8: one date for the 312 VA requests', () => {
+  it('the derived timeline line takes the queue step\'s collected date', () => {
+    const f = [
+      { tool: 'get_refined_queue', as_of: null, collected_at: '2026-12-08', text: 'VA: 312 active generation requests (PJM queue file, collected 2026-12-08; a request count, not MW or headroom).' },
+      { tool: 'get_power_availability_timeline', as_of: '2026-12-07', text: 'VA: 312 active generation requests located in the state (PJM queue rows) (DC Hub derived from ISO queues, as of 2026-12-07; congestion context, not a time to power).' }];
+    alignQueueCountDates(f);
+    expect(f[1].text).toContain('DC Hub derived from ISO queues, collected 2026-12-08');
+    expect(f[1].text).not.toContain('2026-12-07');
+  });
+  it('a different count keeps its own date', () => {
+    const f = [
+      { tool: 'get_refined_queue', text: 'VA: 1,312 active generation requests (PJM queue file, collected 2026-12-08).' },
+      { tool: 'get_power_availability_timeline', as_of: '2026-12-07', text: 'VA: 312 active generation requests located in the state (DC Hub derived from ISO queues, as of 2026-12-07; x).' }];
+    alignQueueCountDates(f);
+    expect(f[1].text).toContain('as of 2026-12-07');
+  });
+});
