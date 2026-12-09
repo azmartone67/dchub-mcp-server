@@ -193,6 +193,7 @@ test/compare-isos-coarse-bands.test.mjs
 test/compare-isos-consistency.test.mjs
 test/compare-isos-note-l-e2e.test.mjs
 test/compare-isos-source-composed.test.mjs
+test/comparison-price-each-state-1209.test.mjs
 test/comparison-primary-metro-e2e.test.mjs
 test/comparison-primary-metro.test.mjs
 test/comparison-symmetry.test.mjs
@@ -250,10 +251,12 @@ test/demand-freshness-1126.test.mjs
 test/depth-gate.test.mjs
 test/depth-wall-digest-ask.test.mjs
 test/depth-wall-trial.test.mjs
+test/description-no-routing-jargon-1209.test.mjs
 test/deterministic-install.test.mjs
 test/directories-growth.test.mjs
 test/directories-page.test.mjs
 test/directory-copy-agent-safe-1122.test.mjs
+test/directory-keyless-line-1209.test.mjs
 test/directory-output-schema-contract.test.mjs
 test/directory-partial-unlock-link-1117.test.mjs
 test/directory-safe-copy.test.mjs
@@ -317,6 +320,7 @@ test/facility-row-as-of.test.mjs
 test/facts-eu-zone-autoheal-1023.test.mjs
 test/fetch-as-of.test.mjs
 test/fetch-unverified-listing.test.mjs
+test/fiber-answer-date-1209.test.mjs
 test/fiber-bucket-contract.test.mjs
 test/fiber-carriers-unknown-1208.test.mjs
 test/fiber-email-ask.test.mjs
@@ -441,6 +445,7 @@ test/grok-recheck-1203-evening.test.mjs
 test/grok-recheck-1203.test.mjs
 test/grok-recheck-546-1203.test.mjs
 test/grok-relay-label.test.mjs
+test/grok-siting-asof-1209.test.mjs
 test/grok-three-places-1204.test.mjs
 test/grok-va-chain-1209.test.mjs
 test/grok-wall-hygiene-1008.test.mjs
@@ -793,6 +798,7 @@ test/preview-facility-names-held-1206.test.mjs
 test/preview-names-shown-1208.test.mjs
 test/preview-pipeline-names-held-1206.test.mjs
 test/preview-scope-m21.test.mjs
+test/price-fan-max-steps-1209.test.mjs
 test/pricing-canon-and-go-links.test.mjs
 test/pro-tools-and-unlock-no-plan-name.test.mjs
 test/pro-trial-offer.test.mjs
@@ -824,6 +830,7 @@ test/queue-total-is-derivable-not-paywalled.test.mjs
 test/quota-meter-charged.test.mjs
 test/quota-meter-unbound-anon-frozen.test.mjs
 test/quota-one-statement-1120.test.mjs
+test/rail-envelope-1209.test.mjs
 test/rank-defense-staging.test.mjs
 test/rank-iso-cutoff-1128.test.mjs
 test/rank-iso-index-1129.test.mjs
@@ -1076,3 +1083,5 @@ test/windsurf-path-and-claim-copy.test.mjs
 test/wire-descriptions-1205.test.mjs
 test/withheld-label-1121.test.mjs
 test/write-tool-annotation-accuracy.test.mjs
+test/x03-energy-side-tight-1209.test.mjs
+test/xdb-entity-market-1209.test.mjs

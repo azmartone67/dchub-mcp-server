@@ -34,11 +34,13 @@ const FROZEN = ['/mcp/chatgpt', '/mcp/chatgpt/oauth', '/mcp/claude', '/mcp/muse'
 // sha256 of JSON.stringify({instructions, tools: [{name, title, description, annotations}]}) served on
 // origin/main 7c9058f1 (2026-11-28), stub backend, no client user agent. /mcp/claude and /mcp/muse are re-pinned
 // to the value after #1847 (destructiveHint on the two feedback writes), a change this pin predated.
+// Re-pinned 2026-12-09 on purpose (owner: "add the keyless line to claude and chatgpt"): search_facilities on all
+// four profiles ends "Keyless: names, locations and published MW; specs need a full-access key." Nothing else moved.
 const FROZEN_SHA256 = {
-  '/mcp/chatgpt': '047f965335e0496b',
-  '/mcp/chatgpt/oauth': '047f965335e0496b',
-  '/mcp/claude': '3aa3cf1a9b72e016',
-  '/mcp/muse': '3aa3cf1a9b72e016',
+  '/mcp/chatgpt': '52e0e7ced2c5883a',
+  '/mcp/chatgpt/oauth': '52e0e7ced2c5883a',
+  '/mcp/claude': '7730ed7b5031b930',
+  '/mcp/muse': '7730ed7b5031b930',
 };
 
 let S, httpServer, stub, PORT, prevBase;

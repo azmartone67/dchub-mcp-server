@@ -163,6 +163,7 @@ import { DIRECTORY_PATH, DIRECTORY_PROFILE, isDirectoryTool as _isDirectoryTool,
          directoryToolsList as _chatgptToolsList } from './lib/chatgpt-directory.mjs';
 import { planFreeFieldsStep } from './lib/plan-free-fields.mjs';
 import { leanResponseStep, LEAN_SKIP_TOOLS as _LEAN_SKIP_TOOLS } from './lib/lean-response.mjs';
+import { buildRailEnvelope } from './lib/rail-envelope.mjs';
 import { answerShapeStep as _answerShapeStep } from './lib/answer-shape.mjs';
 import { planProvenanceOnceStep as _planProvenanceOnceStep } from './lib/plan-provenance-once.mjs';
 import { neutralCtaStep as _neutralCtaStep } from './lib/neutral-cta.mjs';
@@ -348,6 +349,7 @@ import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlyStep
 import { redactPreviewFacilitySteps as _redactPreviewFacilitySteps, redactPreviewFacilityToolResult as _redactPreviewFacilityToolResult } from './lib/facility-preview-names.mjs';
 import { factsFromStep as _factsFromStepNR } from './lib/plan-step-facts.mjs';
 import { searchTwinDedupe as _searchTwinDedupe } from './lib/facility-names.mjs';
+import { priceFanMaxSteps as _priceFanMaxSteps } from './lib/price-fan-steps.mjs';
 import { GENERATION_MIX_RE as _GENERATION_MIX_RE, generationMixAsk as _generationMixAsk, generationMixSequence as _generationMixSequence,
   mixGrids as _mixGrids, buildGenerationMixAnswer as _buildGenerationMixAnswer, marketSlugGuard as _marketSlugGuardFor, marketSlugProblem as _marketSlugProblem,
   entityIsos as _entityIsos, stateComparisonSequence as _stateComparisonSequence, namedCampus as _namedCampus,
@@ -472,7 +474,7 @@ import { pairStepFor as _pairStepFor, pairHeldBack as _pairHeldBack, pairHeldNot
 // 5.39 (Grok cross-domain head-to-head, 2026-11-17 night): capacity + grid with no place, power prices on a place, and
 // one answer that names both sides with figures from facts[].
 import { capacityGridAsk as _capacityGridAsk, powerMarketsAsk as _powerMarketsAsk, capacityGridSequence as _capacityGridSequence,
-  energyPriceStep as _energyPriceStep, wholesaleAsked as _wholesaleAsked, WHOLESALE_SCOPE_NOTE as _WHOLESALE_SCOPE_NOTE,
+  energyPriceStep as _energyPriceStep, energyPriceStepsForMarkets as _energyPriceStepsForMarkets, wholesaleAsked as _wholesaleAsked, WHOLESALE_SCOPE_NOTE as _WHOLESALE_SCOPE_NOTE,
   priceNotUsed as _priceNotUsed,
   buildCrossDomainAnswer as _buildCrossDomainAnswer, buildNamedPipelineAnswer as _buildNamedPipelineAnswer, dedupeShortlistByMetro as _dedupeShortlistByMetro, shortlistMetroKey as _shortlistMetroKey } from './lib/cross-domain-answer.mjs';
 import { dcPowerPlaceAsk as _dcPowerPlaceAsk, dcPowerPlaceSequence as _dcPowerPlaceSequence, hostingPoint as _dcHostingPoint,
@@ -29314,6 +29316,7 @@ export function _planQuery(intent, context) {
     const pr = _pairStepFor(top.cls.id, d, seq, { rtos: _EXEC_RTOS, stateIso: _STATE_ISO_META,
       usMarketState: _planUsMarketState, stateScope: _planStateScope, multiState: !!_stateFan || !!d.__stateCompare });
     _pairing = pr.record;
+    if (pr.step && pr.lead) seq.push({ ...pr.lead, step: seq.length + 1 });
     if (pr.step) seq.push({ ...pr.step, step: seq.length + 1 });
   } catch (_e) { _pairing = null; }
   // 5.39 (Grok cross-domain head-to-head): "how do wholesale power prices, grid headroom and the PJM queue affect new
@@ -29324,6 +29327,10 @@ export function _planQuery(intent, context) {
       const ep = _energyPriceStep(text, _pairPlace(d, { rtos: _EXEC_RTOS, stateIso: _STATE_ISO_META,
         usMarketState: _planUsMarketState, stateScope: _planStateScope }), seq.map((x) => x.tool));
       if (ep) seq.push({ ...ep, step: seq.length + 1 });
+      // 5.95 (owner 2026-12-09): markets named in two or more states each get their state's rate.
+      const _o = d.__outlook;
+      const _ms = _o && _o.unresolved && _o.unresolved.kind === 'multiple_markets' && Array.isArray(_o.unresolved.markets) ? _o.unresolved.markets : [];
+      for (const s2 of _energyPriceStepsForMarkets(text, _ms, seq)) seq.push({ ...s2, step: seq.length + 1 });
     }
   } catch (_e) { /* routing must never throw */ }
   // Capacity Source (2026-09-14): a buy/lease intent includes source_capacity.
@@ -29590,7 +29597,7 @@ export function _planQuery(intent, context) {
     }
   }
   if (_pairing && _pairing.status === 'added') {
-    const ps = seq.find((x) => x && x.pair_side);
+    const ps = seq.find((x) => x && x.pair_side && x.tool === _pairing.tool) || seq.find((x) => x && x.pair_side);
     if (ps) _pairing.step = ps.step;
     else { _pairing.status = 'not_added'; _pairing.note = 'The question names a non-US country, so the US pairing step was not run; ' + _pairing.note; delete _pairing.tool; }
   }
@@ -36254,6 +36261,28 @@ export function _composeScopeSection(tax) {
 const _TAXONOMY = (() => {
   try { return JSON.parse(readFileSync(new URL('./canonical/problem_taxonomy.json', import.meta.url), 'utf8')); } catch { return null; /* soft — scope section renders empty */ }
 })();
+// Card 100354 (2026-12-09): the site rail's envelope for discover_tools (lib/rail-envelope.mjs), built from
+// this server's own tools/list answer so its schemas are the served ones. Cached after the first complete
+// build (the /mcp list does not change inside a process); null while a rail tool is unlisted: block omitted.
+let _RAIL_ENVELOPE = null;
+export async function _railEnvelopeFor(srv) {
+  if (_RAIL_ENVELOPE) return _RAIL_ENVELOPE;
+  try {
+    const h = srv && srv.server && srv.server._requestHandlers && srv.server._requestHandlers.get('tools/list');
+    if (typeof h !== 'function') return null;
+    const res = await h({ method: 'tools/list', params: {} }, {});
+    _RAIL_ENVELOPE = buildRailEnvelope(res && res.tools);
+    return _RAIL_ENVELOPE;
+  } catch (_) { return null; }
+}
+// Only on /mcp (and its OAuth path), for a caller with a key, from a non-ChatGPT client: /mcp/chatgpt,
+// /mcp/core and the other profiles keep their reviewed discover_tools answer byte for byte, and what a
+// keyless caller sees is unchanged (an owner call).
+export function _railEnvelopeAllowed() {
+  let keyed = false;
+  try { keyed = !!(getCtx() && getCtx().api_key); } catch (_) { keyed = false; }
+  return keyed && _answerBlocksAllowed() && !_isCleanPlatform();
+}
 
 // ══ r-maturity (2026-08-12) — maturity + the real coverage limits INLINE on
 // every tool in tools/list ══════════════════════════════════════════════════
@@ -37301,6 +37330,12 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // 5.40: a one-place data-center + power plan reads up to six sides in one wave (market, headroom, state queue,
       // feeders, timeline, price): it runs up to 8 steps unless the caller set max_steps.
       if (sc.intent_class === 'dc_power_place' && !(parseInt(a && a.max_steps, 10) > 0)) maxSteps = _DC_POWER_PLACE_MAX_STEPS;
+      // 5.95: each further state's price step (energyPriceStepsForMarkets) gets its own step of room unless the caller
+      // set max_steps, so the second market's price is not the step a default run cuts. Capped at 8.
+      if (!(parseInt(a && a.max_steps, 10) > 0)) {
+        const _pf = (sc.recommended_sequence || []).filter((x) => x && x.price_fan).length;
+        maxSteps = _priceFanMaxSteps(maxSteps, _pf);   // raises only; capacity_grid's 11 stays 11
+      }
       // 5.42: a land search (find_sites first) or a site screen that added the parcel / transmission reads runs up to 8
       // steps unless the caller set max_steps, so the constraint leads after them are not cut.
       if (!(parseInt(a && a.max_steps, 10) > 0) && (sc.recommended_sequence || []).some((x) => x && (x.land_search || x.site_screen))) {
@@ -39837,7 +39872,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
     });
 
   trackedTool(srv, 'get_refined_queue',
-    'Use this when you need interconnection queue projects filtered server-side. Instead of pulling the raw queue into context to filter (token-expensive, error-prone), push the predicates to the data layer and get back ONLY the survivors. Filter by min_mw, max_ttp_months (ISO-level avg interconnection wait), iso (comma-union), state (the project\'s own US state), baseload_only (firm/dispatchable — excludes wind/solar/storage), fuel_type (isolate a specific fuel, e.g. gas or nuclear), and the spatial predicates max_fiber_km + geocoded_only. Returns _entity=queue_results: per-project name, ISO, state/county, fuel_type, capacity_mw, queue_status, estimated_ttp_months, fuel_class, plus (~83% of rows) lat/lng, coordinate_precision, fiber_km, and a compact per-survivor site_evaluation_handoff (ready-to-pipe analyze_site + get_water_risk args) + a by_iso/by_fuel summary. Answers "show me 1 GW+ gas projects that can connect in under three years", "what is in the queue that actually fits my timeline". Try: get_refined_queue min_mw=1000 fuel_type=gas max_ttp_months=34 — "1 GW+ gas in ISOs under 34-month time-to-power." NOTE max_ttp_months is a HARD ISO cut (SPP ~24 is the only ISO under 30, so <=30 can return nothing); use >=34 to include MISO/ERCOT/ISO-NE. Use for high-cardinality siting/arbitrage scans; do NOT use for the ISO-level GW aggregate (use get_interconnection_queue) or a single-site read (use analyze_site). Phase 2 LIVE: pipe a survivor\'s site_evaluation_handoff straight into analyze_site for a one-call composite viability read. CANDIDATE CONTRACT (2026-07-11): every survivor also mints a durable opaque candidate_id + snapshot_id (7-day TTL, deterministic candidate_expired on lapse — never a silent recompute). ZERO-DRIFT CHAINING: pass candidate_id to analyze_site / rank_sites instead of transposing coordinates — downstream reads the FROZEN mint, eliminating param-rename/rounding/lost-context drift. geocoded_only=true guarantees every survivor carries both the handoff AND frozen coordinates. Contract doc: dchub.cloud/docs/candidate-lifecycle.',
+    'Use this when you need interconnection queue projects filtered server-side. Instead of pulling the raw queue into context to filter (token-expensive, error-prone), push the predicates to the data layer and get back ONLY the survivors. Filter by min_mw, max_ttp_months (ISO-level avg interconnection wait), iso (comma-union), state (the project\'s own US state), baseload_only (firm/dispatchable — excludes wind/solar/storage), fuel_type (isolate a specific fuel, e.g. gas or nuclear), and the spatial predicates max_fiber_km + geocoded_only. Returns _entity=queue_results: per-project name, ISO, state/county, fuel_type, capacity_mw, queue_status, estimated_ttp_months, fuel_class, plus (~83% of rows) lat/lng, coordinate_precision, fiber_km, and a compact per-survivor site_evaluation_handoff (ready-to-pipe analyze_site + get_water_risk args) + a by_iso/by_fuel summary. Answers "show me 1 GW+ gas projects that can connect in under three years", "what is in the queue that actually fits my timeline". Try: get_refined_queue min_mw=1000 fuel_type=gas max_ttp_months=34 — "1 GW+ gas in ISOs under 34-month time-to-power." NOTE max_ttp_months is a HARD ISO cut (SPP ~24 is the only ISO under 30, so <=30 can return nothing); use >=34 to include MISO/ERCOT/ISO-NE. Use for high-cardinality siting/arbitrage scans; do NOT use for the ISO-level GW aggregate (use get_interconnection_queue) or a single-site read (use analyze_site). Phase 2 LIVE: pipe a survivor\'s site_evaluation_handoff straight into analyze_site for a one-call composite viability read. CANDIDATE CONTRACT (2026-07-11): every survivor also mints a durable opaque candidate_id + snapshot_id (7-day TTL, deterministic candidate_expired on lapse — never a silent recompute). ZERO-DRIFT CHAINING: pass candidate_id to analyze_site / rank_sites instead of transposing coordinates — downstream reads the FROZEN mint, eliminating param-rename/rounding/lost-context drift. geocoded_only=true guarantees every survivor carries both a candidate_id AND frozen coordinates. Contract doc: dchub.cloud/docs/candidate-lifecycle.',
     { min_mw: N.describe('Minimum project capacity in MW, e.g. 1000 for 1 GW+'),
       max_ttp_months: z.number().int().min(1).max(120).optional().describe('Max time-to-power in months (ISO-level avg interconnection wait; HARD cut keeping projects in ISOs at/under this — PJM ~51, CAISO ~40, ISO-NE ~34, MISO ~34, ERCOT ~33, NYISO ~31, SPP ~24; <=30 leaves only SPP)'),
       iso: S.describe('Restrict to one or more ISOs, comma-separated for a union: PJM, ERCOT, MISO, CAISO, SPP, NYISO, ISONE (ISO-NE). e.g. iso=ERCOT,PJM. Omit for all; combines with max_ttp_months as an intersection'),
@@ -40321,6 +40356,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       const match = (fam) => !q || fam.family.toLowerCase().includes(q) || fam.when.toLowerCase().includes(q)
         || fam.tools.some(t => t.toLowerCase().includes(q)) || (fam.keywords || []).some(k => q.includes(k) || k.includes(q));
       const hits = _TOOL_FAMILIES.filter(match);
+      const rail = _railEnvelopeAllowed() ? await _railEnvelopeFor(srv) : null;
       const sc = { _entity: 'tool_families', ok: true,
         query: a.query || null,
         // r-discovery-coverage (2026-08-02): execute_plan spans every family,
@@ -40377,6 +40413,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
                 fields: _TAXONOMY.fields_not_collected,
               } }
           : {}),
+        // Card 100354 (2026-12-09): the site rail's schemas, predicate meaning and provenance, so an
+        // agent can start get_refined_queue -> get_composite_site_score -> rank_sites from here.
+        ...(rail ? { rail_envelope: rail } : {}),
         // 2026-07-11 provenance differentiator (honest wording, no "only" claims).
         provenance_note: 'DC Hub stamps provenance on responses — per-record verification flags (verified/tracked/published/inferred) + an as_of-dated provenance block — so you can cite the verification LEVEL, not just the number. Quote a record\'s flag and the block\'s `as_of` — "de-duplicated record — DC Hub, as of <as_of>". `verified` is DE-DUPLICATION, not analyst verification: it marks the one record kept for each building after duplicates are merged, and DC Hub does not publish an analyst-verified population at all, so do not call it one. DC Hub\'s platform-wide facility count is pending corroboration, so responses carry no verified/tracked totals: do not quote a platform-wide facility count — not from a response, not from memory, not from this sentence — and describe coverage as "a global data-center facility map". A market answer (get_market_intel stats.facility_count) is that one market\'s count, stated with its basis (stats.headline_basis); quote it as the market\'s count, never as a platform total. Other platform-wide coverage figures (markets, grid assets, deals) are at https://dchub.cloud/api/v1/canon/phrases, each with a value_source; its facility figure is not a corroborated count, so do not quote that one either. Licence is PER LAYER — call summarize_for_citation rather than assuming CC-BY-4.0 over a facility record.',
         _source: 'DC Hub — dchub.cloud' };
@@ -40384,7 +40423,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
     });
 
   trackedTool(srv, 'plan_query',
-    'Use this when you want to see the plan for a data center question without running it (execute_plan runs the same planner and returns the answers). Reach for plan_query only to review, log, diff or audit a plan before executing it yourself. Deterministic keyword routing over the tool registry — no LLM, no network, same intent always returns the same plan. Returns _entity=query_plan {best_tool, intent_confidence + workflow_confidence (dual 0-1: question-read vs executability), reason, planner_rationale, recommended_sequence:[{step, tool, depends_on, estimated_calls, why, args_hint}], execution_waves (steps grouped into concurrency waves), execution_strategy.parallel_groups, execution_estimate {estimated_calls, estimated_latency_ms, parallelizable}, alternatives (each with when + rejected_because), coverage_notes, matched_classes} plus a versioned `replay` (schema_version 1): planner_version, decisions:[{id, step, kind, status, decision, rationale, decision_confidence, depends_on}], rejected:[{id, tool, reason}], execution_graph:{waves, parallel_groups} — auditable and machine-readable, safe to log and diff across versions. args_hint values in <angle brackets> come from the named earlier step — substitute them, never invent them. Pass structured hints via context (lat/lon, iso, market, capacity_mw, candidate_id, state, since) to sharpen the plan. For a family-level browse use discover_tools. This tool plans — it never executes; tools/list stays canonical for schemas.',
+    'Use this when you want to see the plan for a data center question without running it (execute_plan runs the same planner and returns the answers). Reach for plan_query only to review, log, diff or audit a plan before executing it yourself. Deterministic keyword routing over the tool registry — no LLM, no network, same intent always returns the same plan. Returns _entity=query_plan {best_tool, intent_confidence + workflow_confidence (dual 0-1: question-read vs executability), reason, planner_rationale, recommended_sequence:[{step, tool, depends_on, estimated_calls, why, args_hint}], execution_waves (steps that can run in parallel), execution_strategy.parallel_groups, execution_estimate {estimated_calls, estimated_latency_ms, parallelizable}, alternatives (each with when + rejected_because), coverage_notes, matched_classes} plus a versioned `replay` (schema_version 1): planner_version, decisions:[{id, step, kind, status, decision, rationale, decision_confidence, depends_on}], rejected:[{id, tool, reason}], execution_graph:{waves, parallel_groups} — auditable and machine-readable, safe to log and diff across versions. args_hint values in <angle brackets> come from the named earlier step — substitute them, never invent them. Pass structured hints via context (lat/lon, iso, market, capacity_mw, candidate_id, state, since) to sharpen the plan. For a family-level browse use discover_tools. This tool plans — it never executes; tools/list stays canonical for schemas.',
     { intent: z.string().describe('Natural-language description of what you are trying to find out, e.g. "rank markets for a 200MW AI campus" or "how much power is available in ERCOT"'),
       context: z.any().optional().describe('Optional structured hints: {lat, lon, iso, market, capacity_mw, candidate_id, state (2-letter), since} — sharpens args_hint values and routing (e.g. lat/lon boosts the site-analysis route)') },
     async (a) => {
@@ -40801,7 +40840,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
   // grid so every candidate is a point we can cite — see the backend module
   // docstring for why tessellation was rejected.
   trackedTool(srv, 'find_sites',
-    'Use this when the user has no data center site yet and wants candidate search areas (site selection by substation voltage, gas and fiber distance); execute_plan covers a multi-part siting question. THE INVERSE QUERY: every other DC Hub siting tool needs a coordinate you already have — analyze_site scores one, get_composite_site_score grades one, rank_sites orders candidates YOU already enriched, find_alternatives needs a seed facility. This one answers "where should I even be looking?". Returns candidate SEARCH AREAS anchored on real HIFLD substations at or above min_voltage_kv, spatially de-duplicated by cluster_km so a dense metro yields distinct areas instead of 40 near-identical rows, each carrying measured distance to the nearest gas pipeline and fiber route plus any enacted moratorium covering it (the analyze_site rule), and a next_calls handoff. ★ WHAT A CANDIDATE IS NOT: a search area is NOT a parcel, NOT a listing, and NOT land known to be for sale — DC Hub holds no land-ownership or availability data, and hosted parcel boundaries cover only a set of priority data-center counties (VA, IL, TX, OH, UT, OR, IA, WY), so analyze_parcel returns parcel_not_covered on many of these points BY DESIGN. Read each as "start looking here", then score the coordinate with analyze_site. ★ READ constraint_coverage BEFORE CALLING THIS A SCREENED LIST: a constraint filters ONLY when its layer actually answered. If a layer errors, the set comes back UNFILTERED with applied:false plus a reason and an instead, the names repeated in top-level unapplied_constraints and an unapplied_constraints_warning — an unevaluable constraint is never a passed constraint. fiber_distance_km is a straight-line CHORD between a route\'s endpoints, NOT the true polyline path; its basis is stamped on every candidate and get_fiber_readiness at the coordinate is the engineered read. hazard is STATE grain, never a site verdict; moratorium is read at each area\'s anchor (grain stated per row). A geography is REQUIRED — pass state, or lat+lon (+radius_km); without one you get a legible 400 (error_code geography_required), never a nationwide scan. Without full access, coordinates are coarsened to ~11 km and operator/capacity is withheld. Answers "where should I even be looking for 200 MW in Ohio" and "which areas near Dallas sit on 230kV with gas within 5 miles". Try: find_sites state=OH min_voltage_kv=230 max_gas_km=8 — or find_sites lat=39.04 lon=-77.48 radius_km=60 min_voltage_kv=500. Do NOT use to score a site you already have (analyze_site), to rank candidates you already enriched (rank_sites), to find similar FACILITIES to a known one (find_alternatives), or for interconnection-queue survivors (get_refined_queue).',
+    'Use this when the user has no data center site yet and wants candidate search areas (site selection by substation voltage, gas and fiber distance); execute_plan covers a multi-part siting question. THE INVERSE QUERY: every other DC Hub siting tool needs a coordinate you already have — analyze_site scores one, get_composite_site_score grades one, rank_sites orders candidates YOU already enriched, find_alternatives needs a seed facility. This one answers "where should I even be looking?". Returns candidate SEARCH AREAS anchored on real HIFLD substations at or above min_voltage_kv, spatially de-duplicated by cluster_km so a dense metro yields distinct areas instead of 40 near-identical rows, each carrying measured distance to the nearest gas pipeline and fiber route plus any enacted moratorium covering it (the analyze_site rule), and suggested next calls. ★ WHAT A CANDIDATE IS NOT: a search area is NOT a parcel, NOT a listing, and NOT land known to be for sale — DC Hub holds no land-ownership or availability data, and hosted parcel boundaries cover only a set of priority data-center counties (VA, IL, TX, OH, UT, OR, IA, WY), so analyze_parcel returns parcel_not_covered on many of these points BY DESIGN. Read each as "start looking here", then score the coordinate with analyze_site. ★ READ constraint_coverage BEFORE CALLING THIS A SCREENED LIST: a constraint filters ONLY when its layer actually answered. If a layer errors, the set comes back UNFILTERED with applied:false plus a reason and an instead, the names repeated in top-level unapplied_constraints and an unapplied_constraints_warning — an unevaluable constraint is never a passed constraint. fiber_distance_km is a straight-line CHORD between a route\'s endpoints, NOT the true polyline path; its basis is stamped on every candidate and get_fiber_readiness at the coordinate is the engineered read. hazard is STATE grain, never a site verdict; moratorium is read at each area\'s anchor (grain stated per row). A geography is REQUIRED — pass state, or lat+lon (+radius_km); without one you get a legible 400 (error_code geography_required), never a nationwide scan. Without full access, coordinates are coarsened to ~11 km and operator/capacity is withheld. Answers "where should I even be looking for 200 MW in Ohio" and "which areas near Dallas sit on 230kV with gas within 5 miles". Try: find_sites state=OH min_voltage_kv=230 max_gas_km=8 — or find_sites lat=39.04 lon=-77.48 radius_km=60 min_voltage_kv=500. Do NOT use to score a site you already have (analyze_site), to rank candidates you already enriched (rank_sites), to find similar FACILITIES to a known one (find_alternatives), or for interconnection-queue survivors (get_refined_queue).',
     { state: S.describe('2-letter US state to search, e.g. OH — required unless you pass lat + lon'),
       lat: N.describe('Latitude of a search centre, e.g. 39.04 — use with lon (+ radius_km) instead of state'),
       lon: N.describe('Longitude of a search centre, e.g. -77.48'),

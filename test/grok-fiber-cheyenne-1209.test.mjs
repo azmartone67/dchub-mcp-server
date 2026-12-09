@@ -56,3 +56,24 @@ describe('review: a curated metro whose profile lists no exchange is not called 
     expect(out.headline).not.toMatch(/no curated fiber profile/);
   });
 });
+
+describe('Grok 12-09 recheck: a keyless read withholds the IX count', () => {
+  const metroP = { market: 'Cheyenne', summary: null, curated_unavailable: { status: 'unavailable', reason: "no curated carrier profile matches 'Cheyenne'." },
+    presence_carriers: { status: 'ok', total_carriers: 12, total_facilities: 12, as_of: '2026-05-19T12:32:12' } };
+  const conn = (extra) => ({ connectivity: { facilities_nearby: 4, ix_names: [], total_ix_presence: null, total_networks: null,
+    top_facilities: [{ name: 'ACT Cheyenne', ix_count: null, net_count: null }], ...extra }, location: { radius_deg: 0.5 } });
+  const run = (p) => buildFiberAnswer({ intent: 'fiber and IX options in Cheyenne WY' }, [
+    { step: 1, tool: 'get_metro_fiber', status: 'executed', args: { market: 'Cheyenne' }, result: metroP },
+    { step: 2, tool: 'get_peering_intel', status: 'executed', args: { lat: 41.14, lon: -104.82 }, result: p },
+  ], null).headline;
+  it('an empty exchange-kind list is "no internet exchange", not "IX presence"', () => {
+    const h = run(conn({ ix_names_kind: 'exchange' }));
+    expect(h).toMatch(/PeeringDB lists no internet exchange within about 56 km of Cheyenne across the 4 facilities/);
+    expect(h).not.toMatch(/IX presence/);
+  });
+  it('no marker and a withheld count says the count is withheld', () => {
+    const h = run(conn({}));
+    expect(h).toMatch(/the IX count is withheld at this access level/);
+    expect(h).not.toMatch(/IX presence across/);
+  });
+});
