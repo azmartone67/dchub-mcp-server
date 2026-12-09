@@ -16625,16 +16625,22 @@ function _looksLikeFacility(o) {
     && ('power_mw' in o || 'provider' in o || 'latitude' in o
         || 'confidence_score' in o || 'raw_data' in o || 'investment_usd' in o);
 }
-function _maskFacilityFieldsForFree(parsed) {
-  if (Array.isArray(parsed)) return parsed.map(_maskFacilityFieldsForFree);
+// Owner 2026-12-08 ("add MW per row", after Grok's Coloprice head-to-head item 4): a search_facilities row keeps its
+// published building MW (power_mw) at every tier, so an agent can judge size fit from the preview rows. Scoped to the
+// search ROWS: get_facility's single record, the backend list routes and every other MW gate are unchanged, and the
+// keyless trim still caps the row count (trimForTrial, _TYPED_PREVIEW_FIELDS.search_facilities).
+const _FACILITY_ROW_EXTRA_FIELDS = { search_facilities: new Set(['power_mw']) };
+function _maskFacilityFieldsForFree(parsed, name = null) {
+  const extra = (name && _FACILITY_ROW_EXTRA_FIELDS[name]) || null;
+  if (Array.isArray(parsed)) return parsed.map((v) => _maskFacilityFieldsForFree(v, name));
   if (parsed && typeof parsed === 'object') {
     if (_looksLikeFacility(parsed)) {
       const out = {};
-      for (const k of Object.keys(parsed)) if (_FACILITY_FREE_FIELDS.has(k)) out[k] = parsed[k];
+      for (const k of Object.keys(parsed)) if (_FACILITY_FREE_FIELDS.has(k) || (extra && extra.has(k))) out[k] = parsed[k];
       return out;
     }
     const out = {};
-    for (const [k, v] of Object.entries(parsed)) out[k] = _maskFacilityFieldsForFree(v);
+    for (const [k, v] of Object.entries(parsed)) out[k] = _maskFacilityFieldsForFree(v, name);
     return out;
   }
   return parsed;
@@ -16658,7 +16664,7 @@ async function _keyedFreeFacilityResult(result, name, c) {
   let credits = 0;
   try { credits = Number((await _getCredits(c || {})).credits) || 0; } catch (_) { credits = 0; }
   if (credits > 0) return null;
-  const masked = _maskFacilityFieldsForFree(parsed);
+  const masked = _maskFacilityFieldsForFree(parsed, name);
   if (masked && typeof masked === 'object' && !Array.isArray(masked)) {
     masked._upgrade = {
       tier: 'free',
@@ -17542,7 +17548,7 @@ async function _freeFacilityRows(parsed, name, c) {
   if (!KEYED_FACILITY_MASK.has(name)) return parsed;
   let credits = 0;
   try { credits = Number((await _getCredits(c || {})).credits) || 0; } catch (_) { credits = 0; }
-  return credits > 0 ? parsed : _maskFacilityFieldsForFree(parsed);
+  return credits > 0 ? parsed : _maskFacilityFieldsForFree(parsed, name);
 }
 
 // 2026-07-08: grid-headroom premium tier (default OFF, DCHUB_GRID_HEADROOM_TIER).
@@ -18147,6 +18153,8 @@ const _TYPED_PREVIEW_FIELDS = {
   // was spent, so the same ERCOT figure showed in one call and was withheld in the next. The 24h curve, mix
   // and peaks stay gated.
   get_grid_data: new Set(['demand_mw']),
+  // Owner 2026-12-08 ("add MW per row"): a facility search row's published building MW (see _FACILITY_ROW_EXTRA_FIELDS).
+  search_facilities: new Set(['power_mw']),
 };
 const _NO_TYPED_PREVIEW = new Set();
 
@@ -38265,7 +38273,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       return withEndOfBurstHook({ content: _content, structuredContent: _final }, 'execute_plan', c);
     });
 
-  trackedTool(srv, 'search_facilities', 'Use this when the user asks which data centers exist, or who operates in a city, state or country; filters: country, state, city, operator, MW range, tier or text. Returns name, operator, location, market, status and MW where disclosed; each row is flagged verified or unverified_directory_listing. A named campus (name="Stargate Abilene") returns its best matching record first, or says no record matches. For the energy side of the same place, execute_plan adds the local ISO, interconnection queue and power prices. Keyless: names and locations; MW and specs need a full-access key. Ex: "Equinix sites in Virginia over 10 MW."',
+  trackedTool(srv, 'search_facilities', 'Use this when the user asks which data centers exist, or who operates in a city, state or country; filters: country, state, city, operator, MW range, tier or text. Returns name, operator, location, market, status and MW where disclosed; each row is flagged verified or unverified_directory_listing. A named campus (name="Stargate Abilene") returns its best matching record first, or says no record matches. For the energy side of the same place, execute_plan adds the local ISO, interconnection queue and power prices. Keyless: names, locations and published MW; specs need a full-access key. Ex: "Equinix sites in Virginia over 10 MW."',
     { query: S.describe('Free-text search over facility name/operator/location (mapped to the backend `q` param), e.g. "hyperscale Ashburn"'),
       name: S.describe('A named project or campus, e.g. "Stargate Abilene": returns the best matching record first (developer, county, state, status, source_url, as_of; stated MW with full access), or name_lookup.message saying no record matches'),
       country: S.describe('ISO 3166-1 alpha-2 country code, e.g. US, GB, SG'),

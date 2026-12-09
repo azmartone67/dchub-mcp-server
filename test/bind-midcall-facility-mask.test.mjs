@@ -178,11 +178,18 @@ function leadingJson(text) {
 /** The facility row an answer carries: the object itself, or the first row of a list. */
 const rowOf = (lead) => (Array.isArray(lead.facilities) ? lead.facilities[0] : lead) || {};
 
+// Owner decision 2026-12-08 ("add MW per row"): search_facilities rows keep published MW for
+// free callers; get_facility does not. Every other paid needle stays masked on both.
+const MW_NEEDLES = new Set(['power_mw', '48.5']);
+
 function expectKeyedFreeMask(out, label) {
   const row = rowOf(out.lead);
   expect(row.name, `${label}: no facility row came back — the absences below would be vacuous`).toMatch(/^Bindmask DC /);
   expect(row.provider, `${label}: a free field went missing`).toBe('Bindmask Provider');
+  const mwShown = /search_facilities/.test(label);
+  if (mwShown) expect(row.power_mw, `${label}: published MW missing from a search row`).toBe(48.5);
   for (const needle of PAID_NEEDLES) {
+    if (mwShown && MW_NEEDLES.has(needle)) continue;
     expect(leaks(out.text, needle), `${label}: paid field "${needle}" reached the text`).toBe(false);
     expect(leaks(JSON.stringify(out.sc || {}), needle), `${label}: paid field "${needle}" reached structuredContent`).toBe(false);
   }

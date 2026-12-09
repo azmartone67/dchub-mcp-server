@@ -87,7 +87,9 @@ describe('the keyless search_facilities description matches the default', () => 
     it(`${f} does not say keyless facility names are withheld`, () => {
       const t = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
       expect(t).not.toContain('Keyless: city, state and country; facility names, operators, MW and specs need a full-access key');
-      expect(t).toContain('Keyless: names and locations; MW and specs need a full-access key');
+      // Owner 2026-12-08 "add MW per row" (test/mw-per-row-1208.test.mjs): published MW is keyless too.
+      expect(t).toContain('Keyless: names, locations and published MW; specs need a full-access key');
+      expect(t).not.toContain('MW and specs need a full-access key');
     });
   }
 });
