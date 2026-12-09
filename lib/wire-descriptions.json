@@ -65,7 +65,7 @@
   },
   "find_sites": {
     "of": "57fdc0832731",
-    "text": "Use this when the user has no data center site yet and wants candidate search areas (site selection by substation voltage, gas and fiber distance); execute_plan covers a multi-part siting question. THE INVERSE QUERY: returns candidate SEARCH AREAS anchored on real HIFLD substations at or above min_voltage_kv, de-duplicated by cluster_km, each with measured distance to gas pipeline and fiber, any enacted moratorium covering it, and a next_calls handoff. Answers \"where should I even be looking for 200 MW in Ohio\". Try: find_sites state=OH min_voltage_kv=230 max_gas_km=8."
+    "text": "Use this when the user has no data center site yet and wants candidate search areas (site selection by substation voltage, gas and fiber distance); execute_plan covers a multi-part siting question. THE INVERSE QUERY: returns candidate SEARCH AREAS anchored on real HIFLD substations at or above min_voltage_kv, de-duplicated by cluster_km, each with measured distance to gas pipeline and fiber, any enacted moratorium covering it, and suggested next calls. Answers \"where should I even be looking for 200 MW in Ohio\". Try: find_sites state=OH min_voltage_kv=230 max_gas_km=8."
   },
   "generate_site_analysis": {
     "of": "523563b69cd2",
@@ -273,7 +273,7 @@
   },
   "plan_query": {
     "of": "fbd21671cd76",
-    "text": "Use this when you want to see the plan for a data center question without running it (execute_plan runs the same planner and returns the answers). Reach for plan_query only to review, log, diff or audit a plan before executing it yourself. Deterministic keyword routing over the tool registry — no LLM, no network, same intent always returns the same plan: best tool, confidence, recommended sequence, execution waves and a versioned replay. Full guide: read resource dchub://tool-guides/plan_query"
+    "text": "Use this when you want to see the plan for a data center question without running it (execute_plan runs the same planner and returns the answers). Reach for plan_query only to review, log, diff or audit a plan before executing it yourself. Deterministic keyword routing over the tool registry — no LLM, no network, same intent always returns the same plan: best tool, confidence, recommended sequence, parallel step groups and a versioned replay. Full guide: read resource dchub://tool-guides/plan_query"
   },
   "predict_market_trajectory": {
     "of": "4e52519efe1b",

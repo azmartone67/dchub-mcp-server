@@ -250,6 +250,7 @@ test/demand-freshness-1126.test.mjs
 test/depth-gate.test.mjs
 test/depth-wall-digest-ask.test.mjs
 test/depth-wall-trial.test.mjs
+test/description-no-routing-jargon-1209.test.mjs
 test/deterministic-install.test.mjs
 test/directories-growth.test.mjs
 test/directories-page.test.mjs
@@ -317,6 +318,7 @@ test/facility-row-as-of.test.mjs
 test/facts-eu-zone-autoheal-1023.test.mjs
 test/fetch-as-of.test.mjs
 test/fetch-unverified-listing.test.mjs
+test/fiber-answer-date-1209.test.mjs
 test/fiber-bucket-contract.test.mjs
 test/fiber-carriers-unknown-1208.test.mjs
 test/fiber-email-ask.test.mjs
@@ -420,6 +422,7 @@ test/grok-daily-answers-e2e-1120d.test.mjs
 test/grok-daily-routing-1120d-e2e.test.mjs
 test/grok-daily-routing-1120d.test.mjs
 test/grok-fiber-1208.test.mjs
+test/grok-fiber-cheyenne-1209.test.mjs
 test/grok-fixall-1205-e2e.test.mjs
 test/grok-fixall-1205.test.mjs
 test/grok-frankfurt-once-1206.test.mjs
@@ -434,10 +437,12 @@ test/grok-plan-lead-1202.test.mjs
 test/grok-power-daily-1207.test.mjs
 test/grok-profile.test.mjs
 test/grok-qa-1204c.test.mjs
+test/grok-recheck-113-1209.test.mjs
 test/grok-recheck-1203-evening.test.mjs
 test/grok-recheck-1203.test.mjs
 test/grok-recheck-546-1203.test.mjs
 test/grok-relay-label.test.mjs
+test/grok-siting-asof-1209.test.mjs
 test/grok-three-places-1204.test.mjs
 test/grok-wall-hygiene-1008.test.mjs
 test/grok-weekly-1119.test.mjs
@@ -1070,3 +1075,5 @@ test/windsurf-path-and-claim-copy.test.mjs
 test/wire-descriptions-1205.test.mjs
 test/withheld-label-1121.test.mjs
 test/write-tool-annotation-accuracy.test.mjs
+test/x03-energy-side-tight-1209.test.mjs
+test/xdb-entity-market-1209.test.mjs

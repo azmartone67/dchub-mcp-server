@@ -28,10 +28,17 @@ import { isPaidFullOnly } from '../lib/paid-full-only.mjs';
 // Byte-for-byte against origin/main: the next_ask.free -> callable_now rename (owner 2026-11-29) is the one intended
 // difference and is pinned in test/next-ask-field-rename-1129, so it is switched off here by its kill switch.
 process.env.DCHUB_NEXT_ASK_RENAME = '0';
+process.env.DCHUB_ENTITY_ASKED_MARKET = '0';   // Grok recheck 2026-12-09 (xd-b ENTITY), pinned in test/xdb-entity-market-1209
 process.env.DCHUB_TIER_REQUIRED_RESULT = '0';   // same rule: the neutral tier_required values (owner 2026-11-30) are pinned in test/tier-required-result-1130
 process.env.DCHUB_PLAN_STEP_ACCESS_LEVEL = '0';   // same rule (owner 2026-11-30), pinned in test/plan-step-access-1130
 process.env.DCHUB_KEY_UNLOCK_RENAME = '0';   // same rule (owner 2026-11-30), pinned in test/key-unlock-field-1130
 process.env.DCHUB_STEP_AGENT_INSTRUCTION_WHOLE = '0';   // same rule (Grok QA 2026-12-08), pinned in test/step-agent-instruction-whole-1208
+process.env.DCHUB_SEARCH_TWIN_DEDUPE = '0';   // Grok recheck 2026-12-09, pinned in test/grok-recheck-113-1209
+process.env.DCHUB_QUEUE_DATE_ONE_LINE = '0';   // Grok recheck 2026-12-09, pinned in test/grok-recheck-113-1209
+process.env.DCHUB_FACT_SAME_BODY = '0';   // Grok recheck 2026-12-09, pinned in test/grok-recheck-113-1209
+process.env.DCHUB_LEAD_CARRIER_WITHHELD = '0';   // Grok recheck 2026-12-09, pinned in test/grok-recheck-113-1209
+process.env.DCHUB_HAZARD_NRI_BESIDE_FLOOD = '0';   // Grok recheck 2026-12-09, pinned in test/grok-recheck-113-1209
+process.env.DCHUB_SITING_MATCHED_ADDRESS = '0';   // Grok recheck 2026-12-09, pinned in test/grok-recheck-113-1209
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const ROWS = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: 'Row ' + i, market: 'dallas', capacity_mw: 100 + i, score: 50 + i }));
