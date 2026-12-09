@@ -29232,6 +29232,7 @@ export function _planQuery(intent, context) {
     const pr = _pairStepFor(top.cls.id, d, seq, { rtos: _EXEC_RTOS, stateIso: _STATE_ISO_META,
       usMarketState: _planUsMarketState, stateScope: _planStateScope, multiState: !!_stateFan || !!d.__stateCompare });
     _pairing = pr.record;
+    if (pr.step && pr.lead) seq.push({ ...pr.lead, step: seq.length + 1 });
     if (pr.step) seq.push({ ...pr.step, step: seq.length + 1 });
   } catch (_e) { _pairing = null; }
   // 5.39 (Grok cross-domain head-to-head): "how do wholesale power prices, grid headroom and the PJM queue affect new
@@ -29508,7 +29509,7 @@ export function _planQuery(intent, context) {
     }
   }
   if (_pairing && _pairing.status === 'added') {
-    const ps = seq.find((x) => x && x.pair_side);
+    const ps = seq.find((x) => x && x.pair_side && x.tool === _pairing.tool) || seq.find((x) => x && x.pair_side);
     if (ps) _pairing.step = ps.step;
     else { _pairing.status = 'not_added'; _pairing.note = 'The question names a non-US country, so the US pairing step was not run; ' + _pairing.note; delete _pairing.tool; }
   }
