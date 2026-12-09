@@ -100,5 +100,12 @@ describe('3a: the site verdict names its basis; a different composite band is sa
     const a = buildIntentAnswer(ctx, [site, comp('BUILD')], null);
     expect(a.verdict.basis).toBe('site_analysis');
     expect(a.not_established.join(' ')).not.toMatch(/two separate reads/);
+    expect(a.headline).toContain('Composite site score: BUILD band');
+  });
+  it('Grok #728: when they differ, the headline names the composite line its own scope', () => {
+    const a = buildIntentAnswer(ctx, [site, comp('CAUTION')], null);
+    expect(a.headline).toContain('site verdict BUILD');
+    expect(a.headline).toContain('Composite site score (power, fiber, hazard and water only; a separate read from the site verdict): CAUTION band');
+    expect(a.headline).not.toMatch(/Composite site score: CAUTION/);
   });
 });
