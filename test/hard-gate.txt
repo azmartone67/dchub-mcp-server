@@ -442,6 +442,7 @@ test/grok-recheck-1203-evening.test.mjs
 test/grok-recheck-1203.test.mjs
 test/grok-recheck-546-1203.test.mjs
 test/grok-relay-label.test.mjs
+test/grok-siting-asof-1209.test.mjs
 test/grok-three-places-1204.test.mjs
 test/grok-wall-hygiene-1008.test.mjs
 test/grok-weekly-1119.test.mjs
@@ -933,6 +934,7 @@ test/site-owner-handoff-handler.test.mjs
 test/site-owner-handoff.test.mjs
 test/site-point-depth-1120.test.mjs
 test/site-proximity-1208.test.mjs
+test/site-teaser-echo-1209.test.mjs
 test/site-verdict-label.test.mjs
 test/siting-caveat-1120.test.mjs
 test/siting-email-seat.test.mjs

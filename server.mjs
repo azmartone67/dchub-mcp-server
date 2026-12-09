@@ -13642,6 +13642,25 @@ export function _siteTeaser(parsed) {
   if (!verdict && !power) return null;
   return { verdict, power_infrastructure: power, locked: [...SITE_TEASER_LOCKED], note: SITE_TEASER_NOTE };
 }
+// Grok siting chain VA/PJM 2026-12-09 item 6: the keyless analyze_site teaser echoes what the caller sent so a chain
+// can tell which candidate it scored and where the point came from: the caller's own candidate_id (from its args, else
+// the backend's echo.candidate_id) and the backend's coordinate_source (candidate_mint | caller_lat_lon) when present.
+// Nothing else rides it: no coordinates, scores or bands beyond the teaser's own. Absent fields add nothing.
+const _SITE_COORD_SOURCES = new Set(['candidate_mint', 'caller_lat_lon']);
+const _SITE_CAND_ID = /^[A-Za-z0-9_.:-]{1,128}$/;
+export function _siteTeaserEcho(teaser, args, parsed) {
+  if (!teaser || typeof teaser !== 'object') return teaser;
+  try {
+    const own = args && typeof args.candidate_id === 'string' ? args.candidate_id.trim() : '';
+    const be = parsed && parsed.echo && typeof parsed.echo === 'object' && typeof parsed.echo.candidate_id === 'string'
+      ? parsed.echo.candidate_id.trim() : '';
+    const cid = _SITE_CAND_ID.test(own) ? own : _SITE_CAND_ID.test(be) ? be : '';
+    const cs = parsed && typeof parsed.coordinate_source === 'string' && _SITE_COORD_SOURCES.has(parsed.coordinate_source)
+      ? parsed.coordinate_source : '';
+    if (!cid && !cs) return teaser;
+    return { ...teaser, ...(cid ? { candidate_id: cid } : {}), ...(cs ? { coordinate_source: cs } : {}) };
+  } catch (_) { return teaser; }
+}
 const _SITE_LOCKED_LABELS = { overall_score: 'overall score', fiber_connectivity: 'fiber connectivity',
   gas_pipeline_access: 'gas pipeline access', market_conditions: 'market conditions',
   risk_resilience: 'risk and resilience' };
@@ -29233,6 +29252,7 @@ export function _planQuery(intent, context) {
     const pr = _pairStepFor(top.cls.id, d, seq, { rtos: _EXEC_RTOS, stateIso: _STATE_ISO_META,
       usMarketState: _planUsMarketState, stateScope: _planStateScope, multiState: !!_stateFan || !!d.__stateCompare });
     _pairing = pr.record;
+    if (pr.step && pr.lead) seq.push({ ...pr.lead, step: seq.length + 1 });
     if (pr.step) seq.push({ ...pr.step, step: seq.length + 1 });
   } catch (_e) { _pairing = null; }
   // 5.39 (Grok cross-domain head-to-head): "how do wholesale power prices, grid headroom and the PJM queue affect new
@@ -29509,7 +29529,7 @@ export function _planQuery(intent, context) {
     }
   }
   if (_pairing && _pairing.status === 'added') {
-    const ps = seq.find((x) => x && x.pair_side);
+    const ps = seq.find((x) => x && x.pair_side && x.tool === _pairing.tool) || seq.find((x) => x && x.pair_side);
     if (ps) _pairing.step = ps.step;
     else { _pairing.status = 'not_added'; _pairing.note = 'The question names a non-US country, so the US pairing step was not run; ' + _pairing.note; delete _pairing.tool; }
   }
@@ -31156,6 +31176,7 @@ function trackedTool(srv, name, description, schema, rawHandler) {
               const _raw = _noDataGuard(await handler(args));
               const _parsedHl = JSON.parse(_raw?.content?.[0]?.text || '');
               if (_emailOn || _noSid) _teaser = _siteTeaser(_parsedHl);
+              if (_teaser && name === 'analyze_site') _teaser = _siteTeaserEcho(_teaser, args, _parsedHl);
               if (_cmp) _cmpTeaser = _compareSitesTeaser(_parsedHl);
               if (_cmpo) _cmpoTeaser = _compositeTeaser(_parsedHl);
               _siteLoc = _parsedHl && _parsedHl.location;
