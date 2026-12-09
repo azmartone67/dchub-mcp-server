@@ -33,6 +33,21 @@ describe('NEW 1a: search_facilities query "Equinix DA11" lists one row per build
       { name: 'Data Center', city: 'Reno', slug: 'r1' }, { name: 'Data Center', city: 'Reno', slug: 'r2' }] }, {});
     expect(o.data.map((r) => r.slug)).toEqual(['k', 'r1', 'r2']);
   });
+  it('keyed rows (canonical_slug = own slug, as /mcp/claude and /mcp/chatgpt serve them) merge and keep the 18 MW', () => {
+    const keyed = { count: 2, data: [
+      { name: 'Equinix DA11 Dallas', slug: 'eq-da11-9f6f3154', canonical_slug: 'eq-da11-9f6f3154', city: 'Dallas', power_mw: null, address: null },
+      { name: 'Equinix DA11 - Dallas', slug: 'eq-da11-9f840cdb', canonical_slug: 'eq-da11-9f840cdb', city: 'Dallas', power_mw: 18, address: null }] };
+    const o = searchTwinDedupe(keyed, {});
+    expect(o.data.map((r) => r.slug)).toEqual(['eq-da11-9f6f3154']);
+    expect(o.data[0].power_mw).toBe(18);           // the twin fills the keeper's empty field
+    expect(o.data[0].name).toBe('Equinix DA11 Dallas');   // never overwrites a filled one
+    expect(keyed.data[0].power_mw).toBe(null);     // the input is not mutated
+    expect(o.twin_rows_merged).toBe(1);
+    // two generic keyed rows in one city, each its own canonical, still both stay
+    const gen = { data: [{ name: 'Data Center', city: 'Reno', slug: 'r1', canonical_slug: 'r1' },
+      { name: 'Data Center', city: 'Reno', slug: 'r2', canonical_slug: 'r2' }] };
+    expect(searchTwinDedupe(gen, {})).toBe(gen);
+  });
   it('nothing to merge returns the same object; kill switch DCHUB_SEARCH_TWIN_DEDUPE=0', () => {
     const one = { data: [live.data[0]] };
     expect(searchTwinDedupe(one, {})).toBe(one);
