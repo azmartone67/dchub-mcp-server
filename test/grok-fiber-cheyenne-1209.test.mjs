@@ -1,0 +1,58 @@
+// Grok 2026-12-09 FIBER NEW 4 recheck (planner 5.94): "fiber and IX options in Cheyenne WY" planned get_metro_fiber and
+// get_peering_intel with empty args and led "The fiber reads for the place asked ran but returned no figure".
+import { describe, it, expect } from 'vitest';
+import { metroFiberSequence } from '../lib/plan-routing.mjs';
+import { buildFiberAnswer } from '../lib/fiber-answer.mjs';
+
+const outlook = { slug: 'cheyenne', name: 'Cheyenne', state: 'WY', iso: 'WECC', basis: 'dcpi_index' };
+
+describe('a DCPI market with no curated fiber metro', () => {
+  it('names the market on the metro read and waits on a geocoded point for peering', () => {
+    const seq = metroFiberSequence({ __outlook: outlook }, 'fiber and IX options in Cheyenne WY');
+    const mf = seq.find((s) => s.tool === 'get_metro_fiber');
+    const pi = seq.find((s) => s.tool === 'get_peering_intel');
+    expect(mf.args_hint).toEqual({ market: 'Cheyenne' });
+    expect(pi.args_hint).toEqual({ lat: '<site lat>', lon: '<site lon>' });
+    expect(pi.why).toMatch(/Cheyenne, WY/);
+  });
+  it('a curated metro keeps its own point; no place keeps the directory read', () => {
+    const dal = metroFiberSequence({ __outlook: { ...outlook, slug: 'dallas', name: 'Dallas', state: 'TX' } }, 'fiber and IX options in Dallas');
+    expect(dal.find((s) => s.tool === 'get_peering_intel').args_hint.lat).toBeTypeOf('number');
+    const none = metroFiberSequence({}, 'which metro has the most IX options');
+    expect(none.find((s) => s.tool === 'get_peering_intel').args_hint).toEqual({});
+    expect(none.find((s) => s.tool === 'get_metro_fiber').args_hint).toEqual({});
+  });
+});
+
+describe('the answer names the place and says why no curated list answers', () => {
+  const metroP = { market: 'Cheyenne', summary: null, carriers: [],
+    baseline: { as_of: '2026-03-17' },
+    curated_unavailable: { status: 'unavailable', reason: "no curated carrier profile matches 'Cheyenne' (no curated market matches); DC Hub curates 19 US metros in metro_dark_fiber. Call get_metro_fiber with no market for the list." },
+    presence_carriers: { status: 'ok', total_carriers: 12, total_facilities: 12, as_of: '2026-05-19T12:32:12' } };
+  const peerP = { connectivity: { facilities_nearby: 4, ix_names: [], ix_names_basis: 'PeeringDB ixfac + ix, read live', total_ix_presence: 0, total_networks: 13,
+    top_facilities: [{ name: 'ACT Cheyenne', city: 'Cheyenne', ix_count: 0, net_count: 6 }, { name: 'Lunavi - Cheyenne', city: 'Cheyenne', ix_count: 0, net_count: 4 }] },
+    location: { lat: 41.14, lng: -104.82, radius_deg: 0.5 }, citation: { retrieved_at: '2026-12-09T07:19:37Z' } };
+  const run = () => buildFiberAnswer({ intent: 'fiber and IX options in Cheyenne WY' }, [
+    { step: 1, tool: 'get_metro_fiber', status: 'executed', args: { market: 'Cheyenne' }, result: metroP },
+    { step: 2, tool: 'get_peering_intel', status: 'executed', args: { lat: 41.14, lon: -104.82 }, result: peerP },
+  ], null);
+  it('leads with the live IX read at Cheyenne and the curated reason', () => {
+    const h = run().headline;
+    expect(h).toMatch(/PeeringDB lists no internet exchange within about 56 km of Cheyenne across the 4 facilities/);
+    expect(h).toMatch(/No curated exchange list answers instead: no curated carrier profile matches 'Cheyenne'/);
+    expect(h).not.toMatch(/the place asked|returned no figure|Call get_metro_fiber/);
+  });
+});
+
+describe('review: a curated metro whose profile lists no exchange is not called uncurated', () => {
+  it('says the curated profile lists no exchange', () => {
+    const out = buildFiberAnswer({ intent: 'IX options in Phoenix' }, [
+      { step: 1, tool: 'get_metro_fiber', status: 'executed', args: { market: 'Phoenix' },
+        result: { market: 'Phoenix', summary: { total_carriers: 9, key_ix_points: [] }, baseline: { as_of: '2026-03-17' } } },
+      { step: 2, tool: 'get_peering_intel', status: 'executed', args: { lat: 33.45, lon: -112.07 },
+        result: { connectivity: { facilities_nearby: 20, total_ix_presence: 3, ix_names: [], total_networks: 80 }, location: { radius_deg: 0.5 } } },
+    ], null);
+    expect(out.headline).toMatch(/DC Hub's curated Phoenix profile lists no exchange/);
+    expect(out.headline).not.toMatch(/no curated fiber profile/);
+  });
+});
