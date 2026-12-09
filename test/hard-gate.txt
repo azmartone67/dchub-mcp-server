@@ -34,6 +34,7 @@ test/anon-overcap-prose-leaks.test.mjs
 test/anon-public-gas-fiber-blocks-1127.test.mjs
 test/anon-seat-fence.test.mjs
 test/anon-top-tools-snapshot.test.mjs
+test/anon-wall-one-cta-1209.test.mjs
 test/answer-blocks-profile-gate.test.mjs
 test/answer-blocks-stateless.test.mjs
 test/answer-composition-1124.test.mjs

@@ -6698,7 +6698,11 @@ export function _wallOneCtaStep(result, name, c = getCtx()) {
   try {
     if (!_wallOneCtaOn() || !c || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
     if (c.api_key || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
-    return _withOneCta(result);
+    // anon_hard_wall (Grok QA P3 recheck 2026-12-09): its /mcp/connect person's line and the no-email / human_url
+    // alternatives go too, so the wall keeps the /u/ link and one get_api_key step.
+    const sc = result.structuredContent;
+    const limitWall = !!(sc && typeof sc === 'object' && sc.error === 'anon_hard_wall');
+    return _withOneCta(result, { limitWall });
   } catch (_) { return result; }
 }
 // Wall to key (Brain spec 2026-11-22; lib/wall-to-key.mjs). Master DCHUB_WALL_TO_KEY_V1 plus one sub-flag per piece,
