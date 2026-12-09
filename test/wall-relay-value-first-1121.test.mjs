@@ -37,6 +37,7 @@ import * as WPL from '../lib/wall-paid-line.mjs';
 // Byte-for-byte against origin/main: the next_ask.free -> callable_now rename (owner 2026-11-29) is the one intended
 // difference and is pinned in test/next-ask-field-rename-1129, so it is switched off here by its kill switch.
 process.env.DCHUB_NEXT_ASK_RENAME = '0';
+process.env.DCHUB_ENTITY_ASKED_MARKET = '0';   // Grok recheck 2026-12-09 (xd-b ENTITY), pinned in test/xdb-entity-market-1209
 process.env.DCHUB_TIER_REQUIRED_RESULT = '0';   // same rule: the neutral tier_required values (owner 2026-11-30) are pinned in test/tier-required-result-1130
 process.env.DCHUB_PLAN_STEP_ACCESS_LEVEL = '0';   // same rule (owner 2026-11-30), pinned in test/plan-step-access-1130
 process.env.DCHUB_KEY_UNLOCK_RENAME = '0';   // same rule (owner 2026-11-30), pinned in test/key-unlock-field-1130
