@@ -154,7 +154,7 @@ const CASES = [
 ];
 
 for (const { tool, path } of CASES) {
-  describe(`${tool}: the min_mw floor reaches the backend only for a caller who can read capacity`, () => {
+  describe(`${tool}: the min_mw floor reaches the backend for every caller`, () => {
     const ASK = { min_mw: 3000, limit: 20 };
     const up = (out) => out.upstream.filter((u) => u.path === path);
 
@@ -174,25 +174,23 @@ for (const { tool, path } of CASES) {
       expect(out.text).not.toContain('_params_not_applied');
     });
 
+    // Owner 2026-12-08 ("Keyless min_mw filter: approved"): the floor reaches the backend for every caller.
     for (const [label, headers] of [['anonymous', {}], ['free key', { 'x-api-key': K_FREE }], ['identified key', { 'x-api-key': K_ID }]]) {
-      it(`${label}: the floor is not sent, the answer names it`, async () => {
+      it(`${label}: the floor is sent and nothing is reported as ignored`, async () => {
         const s = await openSession(headers);
         const out = await s.call(tool, ASK);
         expect(up(out).length, `${label}: the backend was never asked`).toBe(1);
-        expect(up(out)[0], `${label}: the floor reached the backend`).not.toHaveProperty('min_mw');
-        expect(out.text).toContain('_params_not_applied');
-        expect(out.text).toContain('min_mw');
+        expect(up(out)[0], `${label}: the floor did not reach the backend`).toMatchObject({ min_mw: '3000' });
+        expect(out.text).not.toContain('_params_not_applied');
       });
     }
 
-    it('the upstream request is IDENTICAL whatever floor an unentitled caller supplies', async () => {
+    it('a keyless floor changes the upstream request', async () => {
       const s = await openSession();
       const a = up(await s.call(tool, { min_mw: 5000, limit: 20 }))[0];
-      const b = up(await s.call(tool, { min_mw: 50, limit: 20 }))[0];
       const none = up(await s.call(tool, { limit: 20 }))[0];
       expect(a).toBeTruthy();
-      expect(a).toEqual(none);
-      expect(b).toEqual(none);
+      expect(a).not.toEqual(none);
     });
 
     it('a zero floor is the unset no-op: nothing is reported', async () => {
@@ -205,11 +203,12 @@ for (const { tool, path } of CASES) {
 }
 
 describe('registry', () => {
-  it('lists both tools and keeps rank_markets and search_facilities', () => {
-    expect(READ_GATED_FILTERS.get_power_pipeline).toEqual(['min_mw']);
-    expect(READ_GATED_FILTERS.get_refined_queue).toEqual(['min_mw', 'max_ttp_months']);
-    expect(hasReadGatedFilter('get_refined_queue', { min_mw: 100 })).toBe(true);
-    expect(hasReadGatedFilter('get_refined_queue', { min_mw: 0 })).toBe(false);
-    expect(Object.keys(READ_GATED_FILTERS).sort()).toEqual(['get_global_power', 'get_infra_projects', 'get_power_pipeline', 'get_refined_queue', 'rank_markets', 'search_facilities']);   // global/infra: global-infra-unreadable-floor.test.mjs
+  it('min_mw is no longer gated; max_ttp_months stays gated; rank_markets and search_facilities kept', () => {
+    expect(READ_GATED_FILTERS.get_power_pipeline).toBeUndefined();
+    expect(READ_GATED_FILTERS.get_refined_queue).toEqual(['max_ttp_months']);
+    expect(hasReadGatedFilter('get_refined_queue', { min_mw: 100 })).toBe(false);
+    expect(hasReadGatedFilter('get_power_pipeline', { min_mw: 100 })).toBe(false);
+    expect(hasReadGatedFilter('get_refined_queue', { max_ttp_months: 24 })).toBe(true);
+    expect(Object.keys(READ_GATED_FILTERS).sort()).toEqual(['get_infra_projects', 'get_refined_queue', 'rank_markets', 'search_facilities']);   // infra: global-infra-unreadable-floor.test.mjs
   });
 });

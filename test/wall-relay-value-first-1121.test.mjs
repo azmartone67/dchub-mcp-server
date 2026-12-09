@@ -47,6 +47,7 @@ process.env.DCHUB_FACT_SAME_BODY = '0';   // Grok recheck 2026-12-09, pinned in 
 process.env.DCHUB_LEAD_CARRIER_WITHHELD = '0';   // Grok recheck 2026-12-09, pinned in test/grok-recheck-113-1209
 process.env.DCHUB_HAZARD_NRI_BESIDE_FLOOD = '0';   // Grok recheck 2026-12-09, pinned in test/grok-recheck-113-1209
 process.env.DCHUB_SITING_MATCHED_ADDRESS = '0';   // Grok recheck 2026-12-09, pinned in test/grok-recheck-113-1209
+process.env.DCHUB_KEYLESS_MIN_MW = '0';   // same rule (owner 2026-12-08 keyless min_mw), pinned in test/min-mw-floor-carried
 
 const REPO = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const SHORT = 'https://dchub.cloud/u/abcdef';
