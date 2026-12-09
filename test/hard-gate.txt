@@ -193,6 +193,7 @@ test/compare-isos-coarse-bands.test.mjs
 test/compare-isos-consistency.test.mjs
 test/compare-isos-note-l-e2e.test.mjs
 test/compare-isos-source-composed.test.mjs
+test/comparison-price-each-state-1209.test.mjs
 test/comparison-primary-metro-e2e.test.mjs
 test/comparison-primary-metro.test.mjs
 test/comparison-symmetry.test.mjs

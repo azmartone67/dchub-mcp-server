@@ -473,7 +473,7 @@ import { pairStepFor as _pairStepFor, pairHeldBack as _pairHeldBack, pairHeldNot
 // 5.39 (Grok cross-domain head-to-head, 2026-11-17 night): capacity + grid with no place, power prices on a place, and
 // one answer that names both sides with figures from facts[].
 import { capacityGridAsk as _capacityGridAsk, powerMarketsAsk as _powerMarketsAsk, capacityGridSequence as _capacityGridSequence,
-  energyPriceStep as _energyPriceStep, wholesaleAsked as _wholesaleAsked, WHOLESALE_SCOPE_NOTE as _WHOLESALE_SCOPE_NOTE,
+  energyPriceStep as _energyPriceStep, energyPriceStepsForMarkets as _energyPriceStepsForMarkets, wholesaleAsked as _wholesaleAsked, WHOLESALE_SCOPE_NOTE as _WHOLESALE_SCOPE_NOTE,
   priceNotUsed as _priceNotUsed,
   buildCrossDomainAnswer as _buildCrossDomainAnswer, buildNamedPipelineAnswer as _buildNamedPipelineAnswer, dedupeShortlistByMetro as _dedupeShortlistByMetro, shortlistMetroKey as _shortlistMetroKey } from './lib/cross-domain-answer.mjs';
 import { dcPowerPlaceAsk as _dcPowerPlaceAsk, dcPowerPlaceSequence as _dcPowerPlaceSequence, hostingPoint as _dcHostingPoint,
@@ -29245,6 +29245,10 @@ export function _planQuery(intent, context) {
       const ep = _energyPriceStep(text, _pairPlace(d, { rtos: _EXEC_RTOS, stateIso: _STATE_ISO_META,
         usMarketState: _planUsMarketState, stateScope: _planStateScope }), seq.map((x) => x.tool));
       if (ep) seq.push({ ...ep, step: seq.length + 1 });
+      // 5.95 (owner 2026-12-09): markets named in two or more states each get their state's rate.
+      const _o = d.__outlook;
+      const _ms = _o && _o.unresolved && _o.unresolved.kind === 'multiple_markets' && Array.isArray(_o.unresolved.markets) ? _o.unresolved.markets : [];
+      for (const s2 of _energyPriceStepsForMarkets(text, _ms, seq)) seq.push({ ...s2, step: seq.length + 1 });
     }
   } catch (_e) { /* routing must never throw */ }
   // Capacity Source (2026-09-14): a buy/lease intent includes source_capacity.
@@ -37243,6 +37247,12 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       // 5.40: a one-place data-center + power plan reads up to six sides in one wave (market, headroom, state queue,
       // feeders, timeline, price): it runs up to 8 steps unless the caller set max_steps.
       if (sc.intent_class === 'dc_power_place' && !(parseInt(a && a.max_steps, 10) > 0)) maxSteps = _DC_POWER_PLACE_MAX_STEPS;
+      // 5.95: each further state's price step (energyPriceStepsForMarkets) gets its own step of room unless the caller
+      // set max_steps, so the second market's price is not the step a default run cuts. Capped at 8.
+      if (!(parseInt(a && a.max_steps, 10) > 0)) {
+        const _pf = (sc.recommended_sequence || []).filter((x) => x && x.price_fan).length;
+        if (_pf) maxSteps = Math.min(8, Math.max(maxSteps, 6 + _pf));
+      }
       // 5.42: a land search (find_sites first) or a site screen that added the parcel / transmission reads runs up to 8
       // steps unless the caller set max_steps, so the constraint leads after them are not cut.
       if (!(parseInt(a && a.max_steps, 10) > 0) && (sc.recommended_sequence || []).some((x) => x && (x.land_search || x.site_screen))) {
