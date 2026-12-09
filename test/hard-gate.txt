@@ -440,6 +440,7 @@ test/grok-recheck-1203.test.mjs
 test/grok-recheck-546-1203.test.mjs
 test/grok-relay-label.test.mjs
 test/grok-three-places-1204.test.mjs
+test/grok-va-chain-1209.test.mjs
 test/grok-wall-hygiene-1008.test.mjs
 test/grok-weekly-1119.test.mjs
 test/guided-auth-walls.test.mjs
@@ -806,6 +807,7 @@ test/provenance-envelope-contract-fixture.test.mjs
 test/provenance-withheld-layer-as-of.test.mjs
 test/public-descriptions-no-internal-directives.test.mjs
 test/public-doors-banned-floors.test.mjs
+test/q8-us-grids-first-1209.test.mjs
 test/qa-1007-relay-sid-chatgpt-keyed-walls.test.mjs
 test/qa-marker-forward.test.mjs
 test/qa-p3-cleanups-1123.test.mjs
