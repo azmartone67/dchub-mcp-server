@@ -796,6 +796,7 @@ test/preview-facility-names-held-1206.test.mjs
 test/preview-names-shown-1208.test.mjs
 test/preview-pipeline-names-held-1206.test.mjs
 test/preview-scope-m21.test.mjs
+test/price-fan-max-steps-1209.test.mjs
 test/pricing-canon-and-go-links.test.mjs
 test/pro-tools-and-unlock-no-plan-name.test.mjs
 test/pro-trial-offer.test.mjs
@@ -827,6 +828,7 @@ test/queue-total-is-derivable-not-paywalled.test.mjs
 test/quota-meter-charged.test.mjs
 test/quota-meter-unbound-anon-frozen.test.mjs
 test/quota-one-statement-1120.test.mjs
+test/rail-envelope-1209.test.mjs
 test/rank-defense-staging.test.mjs
 test/rank-iso-cutoff-1128.test.mjs
 test/rank-iso-index-1129.test.mjs
@@ -1081,4 +1083,3 @@ test/withheld-label-1121.test.mjs
 test/write-tool-annotation-accuracy.test.mjs
 test/x03-energy-side-tight-1209.test.mjs
 test/xdb-entity-market-1209.test.mjs
-test/price-fan-max-steps-1209.test.mjs
