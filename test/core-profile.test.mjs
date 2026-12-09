@@ -231,6 +231,8 @@ describe('/mcp/core initialize', () => {
     expect(res.serverInfo.name).toBe('DC Hub Core');
     expect(res.instructions).toBe(C.CORE_INSTRUCTIONS);
     expect(textProblems('instructions', res.instructions)).toEqual([]);
+    // 2026-12-09 (owner, Grok G6): a dated cite line, no domain.
+    expect(res.instructions).toContain('Cite a figure as: DC Hub, as of <the as_of date of the result it came from>.');
     expect(Object.keys(res.capabilities)).toEqual(['tools']);
   });
 
