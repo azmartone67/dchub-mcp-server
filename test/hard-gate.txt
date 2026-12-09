@@ -1070,3 +1070,4 @@ test/windsurf-path-and-claim-copy.test.mjs
 test/wire-descriptions-1205.test.mjs
 test/withheld-label-1121.test.mjs
 test/write-tool-annotation-accuracy.test.mjs
+test/x03-energy-side-tight-1209.test.mjs
