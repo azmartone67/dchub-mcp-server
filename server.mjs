@@ -15320,11 +15320,12 @@ function _leadKeyLineWall(c, ent, name) {
 }
 // One session_key_handed_over row per answer that really carried the session's key (both arms, and with the test off):
 // dchub-backend reads handed_over / keys_made from it. The backend stores the key's hash only.
-function _postKeyHandedOver(c, name, key, via, post) {
+function _postKeyHandedOver(c, name, key, via, post, watch = null) {
   try {
     const tagged = _tagOwnTestTelemetry({ platform: c.platform || '' }, c);
     const body = { event: 'session_key_handed_over', tool: String(name || ''), via, session_id: c.session_id || '', api_key: key,
-      platform: tagged.platform, user_agent: String(c.user_agent || '').slice(0, 300), is_qa: _isQaCaller(c) };
+      platform: tagged.platform, user_agent: String(c.user_agent || '').slice(0, 300), is_qa: _isQaCaller(c),
+      ...(watch && watch.slug ? { watch_market: watch.slug } : {}) };
     if (post) { post('/api/v1/mcp/funnel-event', body); return; }
     if (INTERNAL_KEY) _mxPost('/api/v1/mcp/funnel-event', body);
   } catch (_) { /* telemetry never touches a response */ }
@@ -15345,7 +15346,7 @@ function _searchWallArm(c, name, env, post) {
 }
 // Growth stall item 2: see lib/session-key-at-wall.mjs. Never throws. It never awaits the mint, except in arm B of
 // exp_search_wall_v3: there it returns a promise that waits at most WALL_MINT_WAIT_MS for the key and then answers.
-export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, env = process.env, post = null, waitMs = _SKW.WALL_MINT_WAIT_MS } = {}) {
+export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, env = process.env, post = null, waitMs = _SKW.WALL_MINT_WAIT_MS, args = null } = {}) {
   try {
     if (_isMeasurementClient(c)) return result;   // no key for a scanner that never presents one
     if (!_SKW.sessionKeyAtWallOn(env) || !c || c.loopback_step || _isCleanPlatform()) return result;
@@ -15375,14 +15376,20 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
       // that presents a DIFFERENT key keeps the hand-over for later; it used to spend it silently, so the key reached
       // the caller 7 calls after the first wall instead of on the next one.
       if (!c.api_key || c.api_key === m.skw_key) {
-        _postKeyHandedOver(c, name, m.skw_key, 'next_answer', post);
-        return _SKW.withKeyHandedOver(result, m.skw_key, _appendBeforeFooter, m.skw_v3 ? _connectUrl(m.skw_key) : '');
+        const w = m.skw_v3 && _SKW.watchOn(env) ? m.skw_watch : null;   // the sentence rides the connector-URL form only
+        _postKeyHandedOver(c, name, m.skw_key, 'next_answer', post, w);
+        return _SKW.withKeyHandedOver(result, m.skw_key, _appendBeforeFooter, m.skw_v3 ? _connectUrl(m.skw_key) : '', w);
       }
       m.skw_announced = false;
       sessionMeta.set(sid, m);
       return result;
     }
     if (what !== 'mint') return result;
+    // Fix 2 (DCHUB_KEY_WATCH_AT_HANDOVER, default OFF): the market this first wall asked about becomes the key's watch.
+    if (_SKW.watchOn(env) && !m.skw_watch) {
+      const w = _SKW.watchOf(_EAB.askSubject(args), _wallMarketSlug(args));
+      if (w) { m.skw_watch = w; sessionMeta.set(sid, m); }
+    }
     const arm = _searchWallArm(c, name, env, post);
     // Wall v3 rollout (2026-12-06): with DCHUB_SEARCH_WALL_V3 on, every minting wall waits for its key and hands it over
     // in the wall itself, except the 10% holdout. A caller outside the test's audience (a gateway, a scripted client:
@@ -15408,8 +15415,9 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
       if (!mm || !mm.skw_key || mm.skw_announced) return result;
       mm.skw_announced = true;
       sessionMeta.set(sid, mm);
-      _postKeyHandedOver(c, name, mm.skw_key, 'wall', post);
-      return _SKW.withKeyHandedOver(result, mm.skw_key, _appendBeforeFooter, _connectUrl(mm.skw_key));
+      const w = _SKW.watchOn(env) ? mm.skw_watch : null;
+      _postKeyHandedOver(c, name, mm.skw_key, 'wall', post, w);
+      return _SKW.withKeyHandedOver(result, mm.skw_key, _appendBeforeFooter, _connectUrl(mm.skw_key), w);
     }).catch(() => result);
   } catch (_) { return result; }
 }
@@ -30182,7 +30190,7 @@ function _sourceLineCb(name, fn) {
       // Growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF): one key per MCP session, minted in the background at
       // its first wall, bound to the session, handed over once on the next answer (lib/session-key-at-wall.mjs).
       // Arm B of DCHUB_SEARCH_WALL_V3 (default OFF) waits up to WALL_MINT_WAIT_MS (2.5 s) for the key so it rides this wall.
-      _final = await _sessionKeyAtWallStep(_final, name, c);
+      _final = await _sessionKeyAtWallStep(_final, name, c, { args });
       // Checkout-attribution spec 2026-11-22 section 1 (DCHUB_CHECKOUT_ATTRIB_V1, default OFF): every relay, /licence
       // and /go/* link in the answer carries the signed attribution ref. LAST, so it sees every link the agent gets.
       _final = _arefLinksStep(_final, name, c);
