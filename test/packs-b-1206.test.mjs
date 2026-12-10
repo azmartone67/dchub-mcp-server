@@ -131,6 +131,17 @@ describe('server _packsBStep', () => {
       expect(x.body).toMatchObject({ event: 'pack_offer_shown', tool: OPEN_TOOL, session_id: c.session_id, keyless: true });
     }
   });
+  it('C0 P1: DCHUB_PACK_PRICE_LINE on names "$5 or $10" in the one line; off keeps the plain line', async () => {
+    process.env.DCHUB_PACKS_B = '1';
+    PKB._setPack500LinkIdForTest(P5_ID);
+    const off = await S._packsBStep(capWall(), OPEN_TOOL, ctx(), { post: () => {} });
+    expect(off.content[1].text).toBe(PKB.AGENT_LINE_PREFIX + RELAY);
+    process.env.DCHUB_PACK_PRICE_LINE = '1';
+    const on = await S._packsBStep(capWall(), OPEN_TOOL, ctx(), { post: () => {} });
+    expect(on.content[1].text).toBe(PKB.PRICE_LINE_PREFIX + RELAY);
+    expect(on.structuredContent.pack_offers.map((o) => o.pack)).toEqual(['pack_500', 'pack_10']);
+    delete process.env.DCHUB_PACK_PRICE_LINE;
+  });
   it('flag on, keyed free caller with no balance: offers bound to its key (pk- ref)', async () => {
     process.env.DCHUB_PACKS_B = '1';
     const c = ctx({ api_key: 'dch_live_pkbtestkey' + n, tier: 'free' });

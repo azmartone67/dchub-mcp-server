@@ -6291,7 +6291,9 @@ export async function _packsBStep(result, name, c = getCtx(), { post = null } = 
       [_PKB.OFFER_PACK_10]: _packCheckoutUrlFor(CREDITS_URL, sid, c),
     });
     if (!offers.length) return result;
-    const line = _PKB.agentLine(_SKW.humanUrlOf(sc) || (typeof c._relayEverywhereLink === 'string' ? c._relayEverywhereLink : ''));
+    const _humanUrl = _SKW.humanUrlOf(sc) || (typeof c._relayEverywhereLink === 'string' ? c._relayEverywhereLink : '');
+    // DCHUB_PACK_PRICE_LINE (default OFF): the same line naming "$5 or $10" (Grok C0 P1, 12-09).
+    const line = _PKB.priceLineOn() ? _PKB.priceLine(_humanUrl) : _PKB.agentLine(_humanUrl);
     const out = _PKB.withPackOffers(result, { line, offers });
     if (out !== result) {
       const base = _packsBEventArgs(c, name);
