@@ -6693,6 +6693,20 @@ export function _wallOneDoorStep(result, name, c = getCtx()) {
     return arm === _WOD.ARM_ONE_DOOR ? _WOD.withOneDoor(result, link) : result;
   } catch (_) { return result; }
 }
+// The anonymous per-IP limit wall: the hard wall (error anon_hard_wall) or the soft cap (_upgrade.tier
+// anon_daily_cap, read from structuredContent or, when a schema-less client gets only content, the JSON block).
+export function _isLimitWall(result) {
+  try {
+    const sc = result && result.structuredContent;
+    const capOf = (o) => !!(o && typeof o === 'object' && (o.error === 'anon_hard_wall'
+      || (o._upgrade && typeof o._upgrade === 'object' && o._upgrade.tier === 'anon_daily_cap')));
+    if (capOf(sc)) return true;
+    const b = Array.isArray(result && result.content) ? result.content.find((x) => x && x.type === 'text'
+      && typeof x.text === 'string' && /^\s*\{/.test(x.text)) : null;
+    if (!b) return false;
+    try { return capOf(JSON.parse(b.text)); } catch (_) { return false; }
+  } catch (_) { return false; }
+}
 // Grok QA 2026-12-04 P3 (DCHUB_WALL_ONE_CTA, default OFF; lib/wall-one-cta.mjs): a keyless gated answer that names its /u/
 // link loses the sign-in line, the get_api_key email-ask sentence and the identity footer from its prose, so the person is
 // sent to one place. Copy only. Same surfaces as the other wall steps (_newWallStepSkip); a keyed caller is untouched.
@@ -6701,10 +6715,9 @@ export function _wallOneCtaStep(result, name, c = getCtx()) {
     if (!_wallOneCtaOn() || !c || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
     if (c.api_key || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
     // anon_hard_wall (Grok QA P3 recheck 2026-12-09): its /mcp/connect person's line and the no-email / human_url
-    // alternatives go too, so the wall keeps the /u/ link and one get_api_key step.
-    const sc = result.structuredContent;
-    const limitWall = !!(sc && typeof sc === 'object' && sc.error === 'anon_hard_wall');
-    return _withOneCta(result, { limitWall });
+    // alternatives go too, so the wall keeps the /u/ link and one get_api_key step. The per-IP soft cap
+    // (_upgrade.tier 'anon_daily_cap', structuredContent or the JSON block) is the same limit wall one step earlier.
+    return _withOneCta(result, { limitWall: _isLimitWall(result) });
   } catch (_) { return result; }
 }
 // Wall to key (Brain spec 2026-11-22; lib/wall-to-key.mjs). Master DCHUB_WALL_TO_KEY_V1 plus one sub-flag per piece,
