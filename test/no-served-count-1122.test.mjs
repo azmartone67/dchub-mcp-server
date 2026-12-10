@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // No served tool count in any handshake (owner 2026-11-22, "fix the 10 DC Hub tools count too").
 //
 // After the catalog total came out (mcp#1653), each initialize still said how many tools its own list
