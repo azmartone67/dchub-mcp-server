@@ -6755,7 +6755,12 @@ export function _proseOneHumanLinkStep(result, c = getCtx(), { ownScrub = false,
 export function _wallOneCtaStep(result, name, c = getCtx()) {
   try {
     if (!_wallOneCtaOn() || !c || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
-    if (c.api_key || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
+    // A trial-key caller (dch_trial_, or c.is_trial) reads the same keyless wall copy (_wallCopyV2Step lets it in), so it
+    // gets one CTA too (Grok recheck of mcp!143, 2026-12-10: a fresh keyless session under the cap was handed a trial
+    // key and its get_dchub_recommendation kept the footer, the hand set-up line and the key line tail). Its key line
+    // names bind_email (binds the key it holds); only that line's tail goes. A paid or free key is untouched.
+    const trial = c.is_trial === true || /^dch_trial_/.test(String(c.api_key || ''));
+    if ((c.api_key && !trial) || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
     // anon_hard_wall (Grok QA P3 recheck 2026-12-09): its /mcp/connect person's line and the no-email / human_url
     // alternatives go too, so the wall keeps the /u/ link and one get_api_key step. The per-IP soft cap
     // (_upgrade.tier 'anon_daily_cap', structuredContent or the JSON block) is the same limit wall one step earlier.
