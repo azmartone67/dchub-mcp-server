@@ -6695,17 +6695,36 @@ export function _wallOneDoorStep(result, name, c = getCtx()) {
 }
 // The anonymous per-IP limit wall: the hard wall (error anon_hard_wall) or the soft cap (_upgrade.tier
 // anon_daily_cap, read from structuredContent or, when a schema-less client gets only content, the JSON block).
-export function _isLimitWall(result) {
+// The call's own status comes first (c._limitHit, set by _limitHit on the cap path, or c._wallStatus): with
+// DCHUB_LICENCE_BLOCK=1 (production) _licenceBlockStep runs before the one-CTA step and the soft cap's envelope carries
+// a `licence` key and no `_upgrade`, so the payload alone never matched live (2026-12-09). The payload stays the
+// fallback for a result read without its call's ctx.
+const _ANON_LIMIT_STATUSES = new Set(['anon_daily_cap', 'anon_hard_wall']);
+function _wallEnvelopeIs(result, pred) {
   try {
     const sc = result && result.structuredContent;
-    const capOf = (o) => !!(o && typeof o === 'object' && (o.error === 'anon_hard_wall'
-      || (o._upgrade && typeof o._upgrade === 'object' && o._upgrade.tier === 'anon_daily_cap')));
-    if (capOf(sc)) return true;
+    const ok = (o) => !!(o && typeof o === 'object' && pred(o));
+    if (ok(sc)) return true;
     const b = Array.isArray(result && result.content) ? result.content.find((x) => x && x.type === 'text'
       && typeof x.text === 'string' && /^\s*\{/.test(x.text)) : null;
     if (!b) return false;
-    try { return capOf(JSON.parse(b.text)); } catch (_) { return false; }
+    try { return ok(JSON.parse(b.text)); } catch (_) { return false; }
   } catch (_) { return false; }
+}
+export function _isLimitWall(result, c = null) {
+  try {
+    if (c && typeof c === 'object' && (_ANON_LIMIT_STATUSES.has(c._limitHit) || _ANON_LIMIT_STATUSES.has(c._wallStatus))) {
+      return true;
+    }
+  } catch (_) { /* unreadable ctx: the payload decides */ }
+  return _wallEnvelopeIs(result, (o) => o.error === 'anon_hard_wall'
+    || (o._upgrade && typeof o._upgrade === 'object' && o._upgrade.tier === 'anon_daily_cap'));
+}
+// The paywall: error paid_only (PAID_ONLY_TOOLS), or pro_required, which the keyless wording step renames
+// full_access_required (lib/keyless-plan-wording.mjs WITHHELD_ERROR). Same two places as _isLimitWall.
+const _PAID_WALL_ERRORS = new Set(['paid_only', 'pro_required', 'full_access_required']);
+export function _isPaidWall(result) {
+  return _wallEnvelopeIs(result, (o) => _PAID_WALL_ERRORS.has(o.error));
 }
 // Grok QA 2026-12-04 P3 (DCHUB_WALL_ONE_CTA, default OFF; lib/wall-one-cta.mjs): a keyless gated answer that names its /u/
 // link loses the sign-in line, the get_api_key email-ask sentence and the identity footer from its prose, so the person is
@@ -6717,7 +6736,9 @@ export function _wallOneCtaStep(result, name, c = getCtx()) {
     // anon_hard_wall (Grok QA P3 recheck 2026-12-09): its /mcp/connect person's line and the no-email / human_url
     // alternatives go too, so the wall keeps the /u/ link and one get_api_key step. The per-IP soft cap
     // (_upgrade.tier 'anon_daily_cap', structuredContent or the JSON block) is the same limit wall one step earlier.
-    return _withOneCta(result, { limitWall: _isLimitWall(result) });
+    // The paywall (paid_only / pro_required; 2026-12-09) kept its /mcp/connect doors and a digest ask beside the /u/
+    // link; its own drop set leaves the /u/ link and the one "(agent) ... relay its link" step.
+    return _withOneCta(result, { limitWall: _isLimitWall(result, c), paidWall: _isPaidWall(result) });
   } catch (_) { return result; }
 }
 // Wall to key (Brain spec 2026-11-22; lib/wall-to-key.mjs). Master DCHUB_WALL_TO_KEY_V1 plus one sub-flag per piece,

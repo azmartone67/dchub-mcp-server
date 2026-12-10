@@ -4,6 +4,9 @@
 // `get_api_key` without one." (server.mjs _SESSIONLESS_CAP_TAIL) and the /mcp/connect block "More detail is available
 // at https://dchub.cloud/mcp/connect. Open https://dchub.cloud/mcp/connect to see what it found and how to unlock it."
 // Under one CTA the soft cap now reads like the hard wall: the /u/ link, one get_api_key step, the Source line.
+// Production also has DCHUB_LICENCE_BLOCK=1: _licenceBlockStep replaces `_upgrade` with a `licence` block BEFORE the
+// one-CTA step, so the live soft cap carries no _upgrade.tier at all, and a payload-only _isLimitWall never matched it
+// (the shipped 9c621bbb failed live, 2026-12-09). _isLimitWall now reads the call's own status first (c._limitHit).
 // ANON_DAILY_CAP is read once at import, so the end-to-end case sets it before importing server.mjs. The stubbed
 // /api/v1/relay/short answer must be a real short code (lib/wall-user-line.mjs SHORT_LINK_RE: no o, i, l, 0 or 1), or
 // the relay step falls back to the long /upgrade/h link and the one-CTA step, which needs a /u/ link, stands down.
@@ -73,7 +76,7 @@ describe('server.mjs keyless sessionless calls past the anonymous soft cap (end 
   const FLAGS = { DCHUB_INTERNAL_KEY: 'soft-cap-one-cta-1209', DCHUB_ANON_DAILY_CAP: '30',
     DCHUB_API_BASE: 'https://backend.soft-cap-one-cta.test', DCHUB_WALL_ISERROR: '0', DCHUB_WALL_IDENTITY_V2: '1',
     DCHUB_WALL_VALUE_FIRST: '1', DCHUB_WALL_RELAY_EVERYWHERE: '1', DCHUB_LICENCE_PAGE_V1: '1', DCHUB_WALL_ONE_CTA: '1',
-    DCHUB_EMAIL_ASK_B_COPY: 'u_open' };
+    DCHUB_EMAIL_ASK_B_COPY: 'u_open', DCHUB_LICENCE_BLOCK: '1' };
   const json = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } });
   beforeAll(async () => {
     for (const [k, v] of Object.entries(FLAGS)) { prev[k] = process.env[k]; process.env[k] = v; }
@@ -93,11 +96,13 @@ describe('server.mjs keyless sessionless calls past the anonymous soft cap (end 
     for (const [k, v] of Object.entries(prev)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
   });
   // A distinct IP /24 per case: lib/email-nudge-once.mjs shows the email sentence once per client + IP /24.
+  // Returns the result and the call's ctx (the soft cap's status lives there: _limitHit sets c._limitHit).
   const call = async (tool, args, ip) => {
     const T = TOOLS[tool];
     const a = await T.inputSchema.safeParseAsync(args);
-    return S._ctxALS.run({ tier: 'anonymous', platform: 'claude-code', client_name_raw: 'claude-code', client_ip: ip },
-      () => T.handler(a.data || {}, { signal: new AbortController().signal }));
+    const ctx = { tier: 'anonymous', platform: 'claude-code', client_name_raw: 'claude-code', client_ip: ip };
+    const r = await S._ctxALS.run(ctx, () => T.handler(a.data || {}, { signal: new AbortController().signal }));
+    return [r, ctx];
   };
   const tierOf = (r) => {
     const sc = r.structuredContent || {};
@@ -108,18 +113,31 @@ describe('server.mjs keyless sessionless calls past the anonymous soft cap (end 
   const CASES = [['get_iso_context', { iso: 'PJM' }, '198.51.101.7'], ['get_news', {}, '198.51.102.7'],
     ['get_grid_scoreboard', {}, '198.51.103.7']];
   for (const [tool, args, ip] of CASES) {
-    it(`flag ON, ${tool}: the /u/ link is the one door, one get_api_key step`, async () => {
-      const r = await call(tool, args, ip);
-      expect(tierOf(r)).toBe('anon_daily_cap');
+    it(`flag ON, licence block ON, ${tool}: the /u/ link is the one door, one get_api_key step`, async () => {
+      const [r, ctx] = await call(tool, args, ip);
+      expect(ctx._limitHit).toBe('anon_daily_cap');
+      // The production envelope: a licence block, no _upgrade, in structuredContent and in the JSON block.
+      expect(r.structuredContent.licence).toBeTruthy();
+      expect(tierOf(r)).toBeUndefined();
+      expect(S._isLimitWall(r)).toBe(false);
+      expect(S._isLimitWall(r, ctx)).toBe(true);
       expectOneDoor(prose(r));
-      expect(S._isLimitWall(r)).toBe(true);
     }, 60_000);
   }
+  it('flag ON, licence block OFF: the _upgrade payload still marks the soft cap', async () => {
+    process.env.DCHUB_LICENCE_BLOCK = '0';
+    try {
+      const [r] = await call('get_news', {}, '198.51.104.7');
+      expect(tierOf(r)).toBe('anon_daily_cap');
+      expect(S._isLimitWall(r)).toBe(true);
+      expectOneDoor(prose(r));
+    } finally { process.env.DCHUB_LICENCE_BLOCK = '1'; }
+  }, 60_000);
   it('flag OFF: the soft cap keeps its full copy', async () => {
     process.env.DCHUB_WALL_ONE_CTA = '0';
     try {
-      const r = await call('get_news', {}, '203.0.114.7');
-      expect(tierOf(r)).toBe('anon_daily_cap');
+      const [r, ctx] = await call('get_news', {}, '203.0.114.7');
+      expect(ctx._limitHit).toBe('anon_daily_cap');
       const p = prose(r);
       expect(p).toContain('without one');
       expect(p).toContain('/mcp/connect');
@@ -130,5 +148,12 @@ describe('server.mjs keyless sessionless calls past the anonymous soft cap (end 
     expect(S._isLimitWall(r)).toBe(true);
     expect(S._isLimitWall({ content: [{ type: 'text', text: '{"_upgrade":{"tier":"free"}}' }] })).toBe(false);
     expect(S._isLimitWall({ content: [], structuredContent: { error: 'anon_hard_wall' } })).toBe(true);
+  });
+  it('_isLimitWall reads the call status from the ctx; other limit statuses are not the anonymous wall', () => {
+    const r = { content: [{ type: 'text', text: '{"licence":{"current_tier":"anonymous"}}' }] };
+    expect(S._isLimitWall(r)).toBe(false);
+    expect(S._isLimitWall(r, { _limitHit: 'anon_daily_cap' })).toBe(true);
+    expect(S._isLimitWall(r, { _wallStatus: 'anon_hard_wall' })).toBe(true);
+    expect(S._isLimitWall(r, { _limitHit: 'trial_used', _wallStatus: 'blocked_paid_only' })).toBe(false);
   });
 });

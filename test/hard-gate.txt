@@ -687,6 +687,7 @@ test/pack-sold-as-credits.test.mjs
 test/packs-b-1206.test.mjs
 test/paid-full-only-meter-1123.test.mjs
 test/paid-lift-in-session.test.mjs
+test/paid-only-one-cta-1209.test.mjs
 test/paid-only-plan-and-grid-data-1123.test.mjs
 test/paid-only-six-more-tools-1123.test.mjs
 test/paid-sell-line.test.mjs

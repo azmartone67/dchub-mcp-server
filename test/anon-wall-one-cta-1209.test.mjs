@@ -72,7 +72,8 @@ describe('server.mjs keyless analyze_site past the anonymous hard wall (end to e
   let S, TOOLS, realFetch; const prev = {};
   const FLAGS = { DCHUB_INTERNAL_KEY: 'anon-wall-one-cta-1209', DCHUB_ANON_DAILY_CAP: '30',
     DCHUB_API_BASE: 'https://backend.anon-wall-one-cta.test', DCHUB_WALL_ISERROR: '0', DCHUB_WALL_IDENTITY_V2: '1',
-    DCHUB_WALL_VALUE_FIRST: '1', DCHUB_WALL_RELAY_EVERYWHERE: '1', DCHUB_LICENCE_PAGE_V1: '1', DCHUB_WALL_ONE_CTA: '1' };
+    DCHUB_WALL_VALUE_FIRST: '1', DCHUB_WALL_RELAY_EVERYWHERE: '1', DCHUB_LICENCE_PAGE_V1: '1', DCHUB_WALL_ONE_CTA: '1',
+    DCHUB_LICENCE_BLOCK: '1' };
   const json = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } });
   beforeAll(async () => {
     for (const [k, v] of Object.entries(FLAGS)) { prev[k] = process.env[k]; process.env[k] = v; }
