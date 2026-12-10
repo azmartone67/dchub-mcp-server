@@ -79,9 +79,9 @@ describe('server.mjs _wallOneCtaStep', () => {
     expect(prose(out)).not.toContain('/mcp/oauth');
     expect(prose(out)).not.toContain('get_api_key');
   });
-  it('flag ON: a keyed caller, a ChatGPT client, a plan step and get_api_key are untouched', () => {
+  it('flag ON: a keyed (non-trial) caller, a ChatGPT client, a plan step and get_api_key are untouched', () => {
     process.env[WALL_ONE_CTA_FLAG] = '1';
-    for (const [name, c] of [['analyze_site', ctx({ api_key: 'dch_trial_x' })], ['analyze_site', ctx({ platform: 'chatgpt' })],
+    for (const [name, c] of [['analyze_site', ctx({ api_key: 'dch_live_x' })], ['analyze_site', ctx({ platform: 'chatgpt' })],
       ['analyze_site', ctx({ loopback_step: true })], ['get_api_key', ctx()]]) {
       const r = live();
       expect(S._wallOneCtaStep(r, name, c)).toBe(r);
