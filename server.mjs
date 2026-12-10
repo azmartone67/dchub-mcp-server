@@ -428,6 +428,7 @@ const _linkedPastIpWall = (c) => _CW.handoffLinked(c) || (_linkedAny(c) && proce
 import * as _SKP from './lib/save-key-prompt.mjs';           // Test B, DCHUB_EXP_SAVE_KEY_PROMPT (default OFF)
 import * as _WOD from './lib/wall-one-door.mjs';   // DCHUB_WALL_ONE_DOOR A/B (default OFF)
 import { wallOneCtaOn as _wallOneCtaOn, withOneCta as _withOneCta } from './lib/wall-one-cta.mjs';   // DCHUB_WALL_ONE_CTA (default OFF)
+import { proseOneHumanLinkOn as _proseOneHumanLinkOn, withOneHumanLink as _withOneHumanLink } from './lib/prose-one-human-link.mjs';   // DCHUB_PROSE_ONE_HUMAN_LINK (default OFF)
 import * as _W2K from './lib/wall-to-key.mjs';      // DCHUB_WALL_TO_KEY_V1 + DCHUB_W2K_* sub-flags (all default OFF)
 import * as _RE from './lib/wall-relay-everywhere.mjs';   // DCHUB_WALL_RELAY_EVERYWHERE (default OFF)
 import * as _VF from './lib/wall-value-first.mjs';        // DCHUB_WALL_VALUE_FIRST (default OFF)
@@ -6743,6 +6744,14 @@ export function _isGatedPreview(result) {
 // Grok QA 2026-12-04 P3 (DCHUB_WALL_ONE_CTA, default OFF; lib/wall-one-cta.mjs): a keyless gated answer that names its /u/
 // link loses the sign-in line, the get_api_key email-ask sentence and the identity footer from its prose, so the person is
 // sent to one place. Copy only. Same surfaces as the other wall steps (_newWallStepSkip); a keyed caller is untouched.
+// Grok QA 2026-12-10: one human link in an execute_plan answer's prose (lib/prose-one-human-link.mjs). Not on the
+// directory / Claude / core profiles (their reviewed copy) or a loopback plan step. Flag DCHUB_PROSE_ONE_HUMAN_LINK (OFF).
+export function _proseOneHumanLinkStep(result, c = getCtx(), { ownScrub = false, env = process.env } = {}) {
+  try {
+    if (!_proseOneHumanLinkOn(env) || ownScrub || (c && c.loopback_step)) return result;
+    return _withOneHumanLink(result);
+  } catch (_) { return result; }
+}
 export function _wallOneCtaStep(result, name, c = getCtx()) {
   try {
     if (!_wallOneCtaOn() || !c || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
@@ -30359,6 +30368,10 @@ function _sourceLineCb(name, fn) {
       _final = _planStepAccessStep(_final, c);
       // Owner 2026-11-30 (lib/key-unlock-field.mjs): free_key_unlock leaves as key_unlock, after every internal reader.
       _final = _keyUnlockFieldStep(_final, c);
+      // Grok QA 2026-12-10 (DCHUB_PROSE_ONE_HUMAN_LINK, default OFF; lib/prose-one-human-link.mjs): an execute_plan answer's
+      // prose names one human link. After its /u/ link, a later "More at <connect url>" tail goes. After every step that writes a
+      // "More at" or /u/ link into the prose (the steps below add none). Copy only; JSON blocks and structuredContent are untouched.
+      if (name === 'execute_plan') _final = _proseOneHumanLinkStep(_final, c, { ownScrub });
       // DCPI hold #117162 on keyless answers (owner 2026-11-30, lib/dcpi-hold-verdicts.mjs): a caller with no key gets
       // no DCPI score or verdict for a held market. Runs on plan steps too (a keyless plan's steps are keyless calls),
       // so the plan composes without them. A keyed caller's steps sent keyless (DCHUB_PLAN_STEPS_CALLER_KEY=0) keep
