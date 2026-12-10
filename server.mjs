@@ -6701,6 +6701,39 @@ export function _wallOneDoorStep(result, name, c = getCtx()) {
     return arm === _WOD.ARM_ONE_DOOR ? _WOD.withOneDoor(result, link) : result;
   } catch (_) { return result; }
 }
+// The anonymous per-IP limit wall: the hard wall (error anon_hard_wall) or the soft cap (_upgrade.tier
+// anon_daily_cap, read from structuredContent or, when a schema-less client gets only content, the JSON block).
+// The call's own status comes first (c._limitHit, set by _limitHit on the cap path, or c._wallStatus): with
+// DCHUB_LICENCE_BLOCK=1 (production) _licenceBlockStep runs before the one-CTA step and the soft cap's envelope carries
+// a `licence` key and no `_upgrade`, so the payload alone never matched live (2026-12-09). The payload stays the
+// fallback for a result read without its call's ctx.
+const _ANON_LIMIT_STATUSES = new Set(['anon_daily_cap', 'anon_hard_wall']);
+function _wallEnvelopeIs(result, pred) {
+  try {
+    const sc = result && result.structuredContent;
+    const ok = (o) => !!(o && typeof o === 'object' && pred(o));
+    if (ok(sc)) return true;
+    const b = Array.isArray(result && result.content) ? result.content.find((x) => x && x.type === 'text'
+      && typeof x.text === 'string' && /^\s*\{/.test(x.text)) : null;
+    if (!b) return false;
+    try { return ok(JSON.parse(b.text)); } catch (_) { return false; }
+  } catch (_) { return false; }
+}
+export function _isLimitWall(result, c = null) {
+  try {
+    if (c && typeof c === 'object' && (_ANON_LIMIT_STATUSES.has(c._limitHit) || _ANON_LIMIT_STATUSES.has(c._wallStatus))) {
+      return true;
+    }
+  } catch (_) { /* unreadable ctx: the payload decides */ }
+  return _wallEnvelopeIs(result, (o) => o.error === 'anon_hard_wall'
+    || (o._upgrade && typeof o._upgrade === 'object' && o._upgrade.tier === 'anon_daily_cap'));
+}
+// The paywall: error paid_only (PAID_ONLY_TOOLS), or pro_required, which the keyless wording step renames
+// full_access_required (lib/keyless-plan-wording.mjs WITHHELD_ERROR). Same two places as _isLimitWall.
+const _PAID_WALL_ERRORS = new Set(['paid_only', 'pro_required', 'full_access_required']);
+export function _isPaidWall(result) {
+  return _wallEnvelopeIs(result, (o) => _PAID_WALL_ERRORS.has(o.error));
+}
 // Grok QA 2026-12-04 P3 (DCHUB_WALL_ONE_CTA, default OFF; lib/wall-one-cta.mjs): a keyless gated answer that names its /u/
 // link loses the sign-in line, the get_api_key email-ask sentence and the identity footer from its prose, so the person is
 // sent to one place. Copy only. Same surfaces as the other wall steps (_newWallStepSkip); a keyed caller is untouched.
@@ -6709,10 +6742,11 @@ export function _wallOneCtaStep(result, name, c = getCtx()) {
     if (!_wallOneCtaOn() || !c || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
     if (c.api_key || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
     // anon_hard_wall (Grok QA P3 recheck 2026-12-09): its /mcp/connect person's line and the no-email / human_url
-    // alternatives go too, so the wall keeps the /u/ link and one get_api_key step.
-    const sc = result.structuredContent;
-    const limitWall = !!(sc && typeof sc === 'object' && sc.error === 'anon_hard_wall');
-    return _withOneCta(result, { limitWall });
+    // alternatives go too, so the wall keeps the /u/ link and one get_api_key step. The per-IP soft cap
+    // (_upgrade.tier 'anon_daily_cap', structuredContent or the JSON block) is the same limit wall one step earlier.
+    // The paywall (paid_only / pro_required; 2026-12-09) kept its /mcp/connect doors and a digest ask beside the /u/
+    // link; its own drop set leaves the /u/ link and the one "(agent) ... relay its link" step.
+    return _withOneCta(result, { limitWall: _isLimitWall(result, c), paidWall: _isPaidWall(result) });
   } catch (_) { return result; }
 }
 // Wall to key (Brain spec 2026-11-22; lib/wall-to-key.mjs). Master DCHUB_WALL_TO_KEY_V1 plus one sub-flag per piece,
@@ -35809,6 +35843,20 @@ function _handoffSkip(result, at, name, err) {
   } catch (_) { /* a diagnostic is never worth a response */ }
   return result;
 }
+// The tool's own error answer (a bad or missing argument), not a wall: a top-level `error` that is not a wall's.
+const _WALL_ERRORS = new Set(['anon_hard_wall', 'paid_only', 'pro_required', 'full_access_required']);
+export function _toolErrorAnswer(result) {
+  try {
+    const errOf = (o) => !!(o && typeof o === 'object' && !Array.isArray(o) && typeof o.error === 'string'
+      && o.error && !_WALL_ERRORS.has(o.error));
+    if (errOf(result && result.structuredContent)) return true;
+    const b = Array.isArray(result && result.content) ? result.content.find((x) => x && x.type === 'text'
+      && typeof x.text === 'string' && /^\s*\{/.test(x.text)) : null;
+    if (!b) return false;
+    const sp = _splitLeadingJson(b.text);
+    return errOf(sp ? sp.json : JSON.parse(b.text));
+  } catch (_) { return false; }
+}
 export function _claimHandoffStep(result, name) {
   try {
     if (!_claimHandoffOn()) return _handoffSkip(result, 's1', name);
@@ -35831,6 +35879,10 @@ export function _claimHandoffStep(result, name) {
     // A LIMIT is the IP's, answered by a key on every tool. A preview wall that is a depth wall is not:
     // the decision tools and the single-ask copy keep what they say.
     const isLimit = status === 'anon_daily_cap' || status === 'anon_hard_wall';
+    // DCHUB_WALL_ONE_CTA (Grok QA 2026-12-10): an over-the-limit call whose answer is the tool's own argument
+    // error ("iso required") withheld nothing and has no /u/ link; the limit line here only added a no-email
+    // exit and a /connect pointer. The agent fixes the call; that call gets the limit wall and its one door.
+    if (isLimit && _wallOneCtaOn() && _toolErrorAnswer(result)) return _handoffSkip(result, 's10', name);
     // Item 3 (owner draft 2026-10-16): a keyless decision-tool PREVIEW now carries the line too (its own
     // copy, _claimHandoffDecisionText). With the item-3 switch off it is skipped, as on 10-08.
     // Not on the Grok contract: a Grok wall carries no key or header copy (paywall-contract G3).

@@ -47,6 +47,7 @@ test/answer-question-alias-1121.test.mjs
 test/answer-shape-data-first.test.mjs
 test/arcade-integration.test.mjs
 test/arg-aliases.test.mjs
+test/arg-error-cap-one-cta-1210.test.mjs
 test/arg-error-is-not-a-metered-answer.test.mjs
 test/as-of-record-scope.test.mjs
 test/as-of-retrieval-kind.test.mjs
@@ -701,6 +702,7 @@ test/pack-sold-as-credits.test.mjs
 test/packs-b-1206.test.mjs
 test/paid-full-only-meter-1123.test.mjs
 test/paid-lift-in-session.test.mjs
+test/paid-only-one-cta-1209.test.mjs
 test/paid-only-plan-and-grid-data-1123.test.mjs
 test/paid-only-six-more-tools-1123.test.mjs
 test/paid-sell-line.test.mjs
@@ -981,6 +983,7 @@ test/smithery-freshness-ledger.test.mjs
 test/smithery-gated-tools.test.mjs
 test/smithery-reclaim-terms.test.mjs
 test/snapshot-repairs-missing-keys.test.mjs
+test/soft-cap-one-cta-1209.test.mjs
 test/source-capacity-match.test.mjs
 test/source-pointers-1124.test.mjs
 test/source-pointers-e2e-1124.test.mjs
