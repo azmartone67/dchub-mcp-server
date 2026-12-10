@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // Gemini-safe tools/list schemas (Grok -> Brain 2026-11-27, change 2; lib/gemini-safe-schema.mjs).
 // Live 2026-11-27: /mcp served 14 untyped input properties, 7 bare-type anyOf unions and report_finding's
 // propertyNames. Gemini's function-declaration subset wants a type on every property. Every surface but the

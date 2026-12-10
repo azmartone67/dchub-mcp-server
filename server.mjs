@@ -211,7 +211,7 @@ import * as _PR from './lib/plan-report.mjs';
 // capped result text, and /mcp/grok/oauth, its opt-in OAuth variant.
 import { SLIM_PACK_NAME, SLIM_TOOLS, slimForRequest as _slimForRequest, slimProfileToolsList as _slimProfileToolsList, slimInstructionsTail as _slimInstructionsTail, toolListLabel as _toolListLabel } from './lib/slim-profile.mjs';
 import { geminiSafeInputSchema as _geminiSafeInputSchema } from './lib/gemini-safe-schema.mjs';
-import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed, leanDefaultForPlatform as _leanDefaultForPlatform, registryLeanPath as _registryLeanPath } from './lib/light-profile.mjs';
+import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed, leanDefaultForPlatform as _leanDefaultForPlatform, registryLeanPath as _registryLeanPath, lightToolLimitedOnlyOn as _lightToolLimitedOnlyOn, toolLimitedLightForRequest as _toolLimitedLightForRequest } from './lib/light-profile.mjs';
 // A2 (owner course-correct 2026-11-21): DCHUB_LIGHT_LIST_INSTRUCTIONS_V2 (default OFF), a light-list handshake names only listed tools.
 import { cliStarterOn as _cliStarterOn, isCliStarterIdentity as _isCliStarterIdentity, cliStarterOrder as _cliStarterOrder, cliStarterInstructions as _cliStarterInstructions } from './lib/cli-starter.mjs';
 import { lightListInstructionsV2On as _lightListInstructionsV2On, lightListInstructions as _lightListInstructions, lightListTail as _lightListTail } from './lib/light-list-instructions.mjs';
@@ -357,7 +357,8 @@ import { GENERATION_MIX_RE as _GENERATION_MIX_RE, generationMixAsk as _generatio
   gasPriceSequence as _gasPriceSequence, gasAlsoAsksElectricity as _gasAlsoAsksElectricity } from './lib/plan-entities.mjs';
 import { fiberKind as _fiberKind, pointInfraAsk as _pointInfraAsk, subseaWhere as _subseaWhere, subseaSequence as _subseaSequence,
   fiberKindSequence as _fiberKindSequence, pointInfraSequence as _pointInfraSequence, SUBSEA_RE as _SUBSEA_RE,
-  ixAsk as _fiberIxAsk, routePair as _fiberRoutePair, fiberAddress as _fiberAddress } from './lib/plan-routing.mjs';
+  ixAsk as _fiberIxAsk, routePair as _fiberRoutePair, fiberAddress as _fiberAddress,
+  otherSiteFactorAsk as _otherSiteFactorAsk } from './lib/plan-routing.mjs';
 import { TIER_CANON, FREE_TIER, PLAN_PRICE, _callsPerDay, _rungNum, _rungNumPrice, _paidPlansOutputLine, _planOnLadder, _freeKeyAllowanceText, _freeTierRuleText, _freeTierRuleForGate, _freeOffersLine, FREE_OFFER_EMAIL, _fullAnswersPerToolPerDay, _freeKeyIsDaily, _freeKeyOfferText, _unboundKeyLadderText, ANALYZE_SITE_FREE_LINE, analyzeSiteFreeLine as _analyzeSiteFreeLineFor, analyzeSiteKeylessDailySentence as _analyzeSiteKeylessDailySentence, ANALYZE_SITE_DAILY_EXCEPTION, FOUNDING_URL, PRO_URL, KEYLESS_FIRST_FULL_CLAUSE } from './lib/tier-canon.mjs';
 import { classifyCoverageGap, isEvalIntent, sourceCapacityNoFit } from './lib/coverage-gap.mjs';
 import { keyPathNextOn as _keyPathNextOn, attachKeyPathNext as _attachKeyPathNext } from './lib/key-path-next.mjs';
@@ -457,6 +458,7 @@ export function _kffNoFigureBlock(result) {
 }
 function _kffNoFigureRefundOn() { return !/^(0|false|no|off)$/i.test(String(process.env.DCHUB_KFF_NO_FIGURE_REFUND || '').trim()); }
 import { isMeasurementClient as _isMeasurementClient, isScriptedClient as _isScriptedClient } from './lib/measurement-clients.mjs';
+import * as _OCW from './lib/oauth-canary-wall2.mjs';   // key retention fix 4 (DCHUB_OAUTH_CANARY_WALL2, default OFF)
 import * as _SKW from './lib/session-key-at-wall.mjs';   // growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF)
 import { appendBeforeFooter as _appendBeforeFooter } from './lib/keyless-return-ask.mjs';
 import { COLO_PATTERNS as _COLO_PATTERNS, coloSignals as _coloSignals, coloPriceIntent as _coloPriceIntent,
@@ -488,7 +490,8 @@ import { powerRotationRoute as _powerRotationRoute, powerSupplySequence as _powe
   buildPowerSupplyAnswer as _buildPowerSupplyAnswer, buildGridConstraintsAnswer as _buildGridConstraintsAnswer,
   namedHub as _namedHub, largeLoadAsk as _largeLoadAsk } from './lib/power-rotation-1123.mjs';
 import { buildHazardAnswer as _buildHazardAnswer } from './lib/hazard-answer.mjs';
-import { siteScopeGuide as _siteScopeGuide, withMatchedAddress as _withMatchedAddress } from './lib/site-scope-guide.mjs';
+import { newsRequest as _newsRequest, shapeNewsResult as _shapeNewsResult, fetchNews as _fetchNews } from './lib/news-args.mjs';
+import { siteScopeGuide as _siteScopeGuide, withMatchedAddress as _withMatchedAddress, heldSiteAnswer as _heldSiteAnswer } from './lib/site-scope-guide.mjs';
 import { buildQueueFuelAnswer as _buildQueueFuelAnswer } from './lib/queue-fuel-answer.mjs';
 import { buildPolicyChangesAnswer as _buildPolicyChangesAnswer } from './lib/policy-changes-answer.mjs';
 import { buildPriceNowAnswer as _buildPriceNowAnswer, buildGasPriceAnswer as _buildGasPriceAnswer,
@@ -5351,13 +5354,18 @@ export function _pathPack(req) {
   if (_slimForRequest({ path: p, req })) return SLIM_PACK;   // an explicit ask wins over the implicit light list
   if (_lightEligiblePath(p)) {   // bare /mcp; the client arrival paths too with DCHUB_LIGHT_ON_SOURCE_PATHS (off)
     const _id = _lightIdentityFromReq(req);
-    if (_lightForRequest({ path: p, ..._id, fullCatalog: _wantsFullCatalog(req) }) || _leanForPlatform(req)) {
+    // Owner 2026-12-09 (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on): only Cursor gets the light list here; every other
+    // named client gets the full catalog. Off restores the CLI / host / lean-default rules.
+    const _limitedOnly = _lightToolLimitedOnlyOn();
+    if (_limitedOnly
+      ? _toolLimitedLightForRequest({ path: p, ..._id, fullCatalog: _wantsFullCatalog(req) })
+      : (_lightForRequest({ path: p, ..._id, fullCatalog: _wantsFullCatalog(req) }) || _leanForPlatform(req))) {
       return _lk((_cliStarterOn() && _isCliStarterIdentity(_id)) ? LIGHT_PACK_STARTER : LIGHT_PACK_IMPLICIT);
     }
   }
   if (p === '/mcp' && _genericLightArm(req) === _MX.TREATMENT) return GENERIC_LIGHT_PACK;   // item 8 (default OFF)
   // Decision E (DCHUB_LEAN_LIST_DEFAULT, default OFF): an unnamed client gets the light list unless the item-8 test runs.
-  if (p === '/mcp' && _leanForUnnamed(req)) return GENERIC_LIGHT_PACK;
+  if (p === '/mcp' && !_lightToolLimitedOnlyOn() && _leanForUnnamed(req)) return GENERIC_LIGHT_PACK;
   return MCP_PACKS.get(p) || null;
 }
 // DCHUB_NEXT_ASK_V2 (Grok item 5): the pack this request's tools/list is served from, on the ctx of a tools/call, so a
@@ -8196,7 +8204,10 @@ export async function mintAutoTrial(tool_name, opts = null) {
     // keys made exactly one call) and every call minted another. No mint; the
     // daily allowance is served keyless and the one ask is the /upgrade/h/ link
     // (see _grokTaste). Kill switch: DCHUB_PAYWALL_CONTRACT_GROK=0.
-    if (c && _pcIsGrok(c.platform) && _pcGrokOn()) return null;
+    // Key retention fix 3 (DCHUB_SESSION_KEY_GROK, default OFF): the one exception is the session-key step's own Grok
+    // wall mint (opts.grokWall), which the backend caps per UTC day (routes/grok_wall_cap). Every guard below still runs.
+    const _grokWall = !!(opts && opts.grokWall === true && c && _pcIsGrok(c.platform) && _SKW.grokKeyOn());
+    if (c && _pcIsGrok(c.platform) && _pcGrokOn() && !_grokWall) return null;
     // r-internal-no-mint (2026-09-29): our own harnesses mint nothing. Measured
     // 2026-09-29 10:50Z: one keyless 'dchub-internal' session swept ~10 gated
     // tools every 5 min and each call minted a fresh dch_trial_ key (1:1 with
@@ -8259,6 +8270,7 @@ export async function mintAutoTrial(tool_name, opts = null) {
     // (17 ip hashes for 546 mints in 24h). The backend honours this header only
     // with our internal key (routes/mint_guard.gateway_caller_ip).
     if (c.client_ip)  headers['X-DCHub-Client-IP'] = String(c.client_ip);
+    if (_grokWall) headers['X-DCHub-Grok-Wall'] = '1';   // the backend's HARD daily cap reads this
     const resp = await fetch(url.toString(), {
       method: 'POST',
       headers,
@@ -14960,7 +14972,8 @@ function _fullCapHydrate(localKey, identity, tool, cap) {
 // reports `created:true` (a backend follow-up; today it reports neither).
 const _CH_KINDS   = new Set(['claude_connector', 'invalid_bearer', 'chatgpt_connector_seen',
                              'claude_connector_seen',
-                             'challenge_issued', 'oauth_authorize_started', 'identity_created']);
+                             'challenge_issued', 'oauth_authorize_started', 'identity_created',
+                             'canary_wall2']);   // key retention fix 4 (DCHUB_OAUTH_CANARY_WALL2)
 const _CH_METHODS = new Set(['initialize', 'tools/call']);
 const _CH_BEAT_MS = 60 * 60 * 1000;          // idle heartbeat: 1 POST/hour/replica
 export const _chCounts = new Map();          // `${kind}:${method}` -> n  (|kinds| x 3 keys, ever)
@@ -15382,6 +15395,13 @@ function _searchWallArm(c, name, env, post) {
 }
 // Growth stall item 2: see lib/session-key-at-wall.mjs. Never throws. It never awaits the mint, except in arm B of
 // exp_search_wall_v3: there it returns a promise that waits at most WALL_MINT_WAIT_MS for the key and then answers.
+export function _oauthCanaryNoteWall(result, c, env = process.env) {
+  try {
+    if (!_OCW.canaryOn(env) || !c || !c.session_id || c.loopback_step || c.api_key) return;
+    const sc = result && result.structuredContent;
+    if (sc && typeof sc === 'object' && !Array.isArray(sc) && _isRelayWall(sc, c)) _OCW.noteWallServed(c.session_id);
+  } catch (_) { /* telemetry never touches a response */ }
+}
 export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, env = process.env, post = null, waitMs = _SKW.WALL_MINT_WAIT_MS, args = null } = {}) {
   try {
     if (_isMeasurementClient(c)) return result;   // no key for a scanner that never presents one
@@ -15404,6 +15424,9 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
     const sc = result && result.structuredContent;
     const walled = !!(sc && typeof sc === 'object' && !Array.isArray(sc) && _isRelayWall(sc, c));
     const keyed = !!c.api_key && c.api_key !== m.skw_key;
+    const grokWall = _pcIsGrok(c.platform) && _SKW.grokKeyOn(env);
+    // Grok's first wall is its only chance (a new session per call): one try, never a second mint in the session.
+    if (grokWall && (m.skw_tries || 0) >= _SKW.GROK_MAX_TRIES && !m.skw_key) return result;
     const what = _SKW.decide(m, { keyed, walled });
     sessionMeta.set(sid, m);
     if (what === 'announce') {
@@ -15431,9 +15454,10 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
     // in the wall itself, except the 10% holdout. A caller outside the test's audience (a gateway, a scripted client:
     // no stable identity to assign an arm to, so no exposure row) gets the rolled-out behaviour, unattributed. Flag off:
     // today's next-answer hand-over for everyone.
-    const inWall = _MX.expOn(_MX.SEARCH_WALL_V3, env) && arm !== _MX.HOLDOUT;
+    // Fix 3: a Grok wall always carries its key in the wall (there is no next answer in a Grok session).
+    const inWall = grokWall || (_MX.expOn(_MX.SEARCH_WALL_V3, env) && arm !== _MX.HOLDOUT);
     if (inWall) { m.skw_v3 = true; sessionMeta.set(sid, m); }
-    const made = Promise.resolve().then(() => mint(name, { force: true })).then((r) => {
+    const made = Promise.resolve().then(() => mint(name, grokWall ? { force: true, grokWall: true } : { force: true })).then((r) => {
       try {
         const mm = sessionMeta.get(sid);
         if (mm && _SKW.settle(mm, r, _mintRefused(r))) {
@@ -23391,6 +23415,12 @@ export function _planNamedStates(text) {
       }
     }
     hits.sort((a, b) => a.i - b.i || (b.end - b.i) - (a.end - a.i));
+    // KC finding #119456 (2026-12-09): "250 MW near Kansas City, Missouri" named Kansas AND Missouri, so the plan fanned
+    // out to both states (Wichita, Sedgwick County) instead of searching around Kansas City. A state name followed by
+    // "City" is a city's name, not the state, when the text names another state too.
+    const cityName = (h) => /^\s+City\b/i.test(t.slice(h.end, h.end + 8));
+    const otherState = (h) => hits.some((x) => x.code !== h.code && !cityName(x));
+    for (let k = hits.length - 1; k >= 0; k -= 1) if (cityName(hits[k]) && otherState(hits[k])) hits.splice(k, 1);
     const out = [];
     let prevEnd = -1;
     for (const h of hits) {
@@ -23839,7 +23869,7 @@ export const _PLAN_CLASSES = [
         args_hint: { ...(d.mw ? { min_mw: d.mw } : {}), ...(d.iso ? { iso: d.iso } : {}), geocoded_only: true } },
       { step: 3, tool: 'get_market_dcpi_rank', depends_on: [], estimated_calls: 1,
         why: 'Reality-check the target market: BUILD/CAUTION/AVOID verdict, composite_score, time-to-power — so "found N MW" is weighed against whether the market can actually deliver it. Independent — parallel.',
-        args_hint: { market_slug: '<the market named in the intent, e.g. dallas>' } },
+        args_hint: { market_slug: _planOneMarketHint(d, 'dallas') } },
       // r-planner-v5.5: CONDITIONAL fourth read. Steps 1-3 are all transmission-
       // and market-level; none of them can say what the DISTRIBUTION system will
       // serve. Where the utility files that number this is the only published
@@ -24559,7 +24589,7 @@ export const _PLAN_CLASSES = [
       }] : [{
         step: 3, tool: 'get_market_dcpi_rank', depends_on: [], estimated_calls: 1,
         why: 'Market-level reality check — BUILD/CAUTION/AVOID verdict, composite_score and time-to-power for the market the feeder sits in. Independent — same wave.',
-        args_hint: { market_slug: '<the market named in the intent, e.g. columbus>' },
+        args_hint: { market_slug: _planOneMarketHint(d, 'columbus') },
       }]),
     ],
     alternatives: [
@@ -25566,7 +25596,11 @@ export function _canvasFinalistIsos(payload, cap = 3) {
   const out = [];
   for (const r of rows.slice(0, Math.max(1, cap))) {
     const v = r && typeof r.iso === 'string' ? r.iso.trim() : '';
-    if (v && /^(ERCOT|PJM|MISO|CAISO|SPP|NYISO|ISO-?NE|WECC|SERC|AESO|IESO|ONS|NEM)$/i.test(v) && !out.includes(v)) out.push(v);
+    // Grok LAND 2026-12-09 NEW 1: WECC and SERC are reliability regions, not ISOs. Minted as iso they sent
+    // get_interconnection_queue {iso:"WECC"} (invalid_iso) and get_grid_intelligence {iso:"WECC"} (headline
+    // unmeasured); the answer's no-RTO line (lib/cross-domain-answer.mjs noRtoReason) says why such a pick has none.
+    if (/^(WECC|SERC)$/i.test(v)) continue;
+    if (v && /^(ERCOT|PJM|MISO|CAISO|SPP|NYISO|ISO-?NE|AESO|IESO|ONS|NEM)$/i.test(v) && !out.includes(v)) out.push(v);
   }
   return out;
 }
@@ -28020,6 +28054,17 @@ export function _capacityNotListings(executed, fullOf) {
     return (sc.length && sc.every((e) => sourceCapacityNoFit(full(e) || e.result))) ? CAPACITY_NOT_LISTINGS_LINE : null;
   } catch (_e) { return null; }
 }
+// Grok 12-09 (SLC vs Reno): true when a market_comparison of two or more named markets has an answer whose headline
+// does not name each of them (by its slug words: "salt-lake-city" -> "salt lake city"). Pure.
+export function _comparisonDropsMarket(intentClass, namedMarkets, ia) {
+  try {
+    if (intentClass !== 'market_comparison' || !ia || typeof ia.headline !== 'string') return false;
+    const ms = [...new Set((Array.isArray(namedMarkets) ? namedMarkets : []).filter((x) => typeof x === 'string' && x))];
+    if (ms.length < 2) return false;
+    const h = ia.headline.toLowerCase();
+    return ms.some((m) => !h.includes(m.toLowerCase().replace(/-[a-z]{2}$/, '').replace(/-/g, ' ')));
+  } catch (_e) { return false; }
+}
 /** The intent_answer with the not-listings line added to not_established (once), or the answer unchanged. Pure. */
 export function _withNotListings(ia, line) {
   if (!line || !ia || typeof ia !== 'object' || Array.isArray(ia)) return ia;
@@ -28728,6 +28773,19 @@ const _US_STATE_NAME_RE = /^(?:alabama|alaska|arizona|arkansas|california|colora
 // mints nothing and the steps stay skipped_unresolved — never the nearest
 // tracked market. `rto` is the grid step's iso: a US RTO, else null.
 // Exported for tests. Pure, never throws.
+// Brain 2026-12-09 (Grok siting chain follow-up): a plan step that reads ONE market's DCPI card shows the market the
+// caller PINNED (context market=) instead of the "<the market named in the intent ...>" placeholder, so an agent reading
+// plan_query / recommended_sequence by hand has a real argument. Execution binds that same value (constraintSlug is
+// userCtx.market first). A market named only in the text keeps the placeholder: execution resolves it with its own
+// matcher (_execConstraintSlug) and the plan must not show a slug it might not run (_execResolveArgs fills it).
+export function _planOneMarketHint(d, eg) {
+  try {
+    const o = d && d.__outlook;
+    const slug = o && o.basis === 'caller' && typeof o.slug === 'string' ? o.slug.trim() : '';
+    if (slug && !/[<>]/.test(slug)) return slug;
+  } catch (_e) { /* fall through to the placeholder */ }
+  return `<the market named in the intent, e.g. ${eg}>`;
+}
 export function _planOutlookMarket(text, d) {
   try {
     if (d && d.market) {
@@ -29079,7 +29137,10 @@ export function _planQuery(intent, context) {
         if (fa) d.__address = { query: fa.query, number: fa.label.split(/\s+/)[0], street: fa.label.split(/\s+/).slice(1).join(' '), city: fa.metro ? fa.metro.query : null, state: fa.state };
       }
       win('fiber', d.__address && !d.coords ? 'fiber at the address the question names' : 'fiber at a point');
-    } else if (kind === 'metro' && open(['fiber', ...(ixAsk ? ['colocation', 'facility_search'] : [])])) {
+    // Grok FIBER 2026-12-09: "what internet exchanges are near Cheyenne, Wyoming" scored site_analysis on "near <Place>"
+    // alone (1.5) and read site risk; "in Cheyenne" read fiber. An IX ask that names no other site factor is a fiber ask.
+    } else if (kind === 'metro' && open(['fiber', ...(ixAsk ? ['colocation', 'facility_search'] : []),
+      ...(ixAsk && !_otherSiteFactorAsk(text) ? ['site_analysis'] : [])])) {
       // "Internet exchanges and peering in Chicago" matched no class (unknown); a fiber-scored ask keeps its score.
       // Fiber 1124 (10b): an IX / peering / carrier-hotel ask wins over the facility search and colocation plans.
       d.__fiberKind = 'metro'; d.__fiberText = text;
@@ -30035,7 +30096,7 @@ export const _kafFactsMemoForTest = _kafFactsMemo;
 // arm goes FIRST in params so the writer's params clip can never drop it. The answer-first status
 // replaces the wall status only on a call whose response was actually replaced, and only then is its parked
 // quota_wall_hit dropped (an answer is not a wall). A row already sent keeps its own.
-export function _kafTagRows(c, name, { status = null, arm }) {
+export function _kafTagRows(c, name, { status = null, arm, skip = null }) {
   try {
     const F = _KAF.KAF_ARM_FIELD;
     for (const [list, field] of [[c._heldTrackRows, 'row'], [c._pendingWallTracks, 'payload']]) {
@@ -30045,7 +30106,9 @@ export function _kafTagRows(c, name, { status = null, arm }) {
         if (!row || row.tool !== name) continue;
         const p = (row.params && typeof row.params === 'object' && !Array.isArray(row.params)) ? row.params : {};
         const { [F]: _old, ...rest } = p;
-        e[field] = { ...row, ...(status && row.status !== 'error' ? { status } : {}), params: { [F]: arm, ...rest } };
+        const { _kaf_skip: _oldSkip, ...rest2 } = rest;
+        e[field] = { ...row, ...(status && row.status !== 'error' ? { status } : {}),
+          params: { [F]: arm, ...(skip ? { _kaf_skip: String(skip).slice(0, 48) } : {}), ...rest2 } };
       }
     }
     if (status && Array.isArray(c._pendingWallHits)) {
@@ -30063,13 +30126,15 @@ export function _kafEnter(c, name, args) {
     c._kafSeat = seat ? { ...seat, tool: name } : undefined;
     c._kafServed = false;
     c._kafServedStatus = undefined;
+    c._kafSkip = undefined;
   } catch (_) { c._kafSeat = undefined; }
 }
 // Exit (finally, before the rows flush): the arm on every seated call; the served status only when served.
 export function _kafFinish(c, name) {
   const seat = c && c._kafSeat;
   if (!seat || seat.tool !== name) return;
-  _kafTagRows(c, name, { status: c._kafServed === true ? c._kafServedStatus : null, arm: seat.arm });
+  _kafTagRows(c, name, { status: c._kafServed === true ? c._kafServedStatus : null, arm: seat.arm,
+    skip: c._kafServed === true ? null : (c._kafSkip || (_KAF.kafServes(seat) ? 'not_reached' : null)) });
 }
 // The LAST rewrite of the result before the held-DCPI link step. The holdout keeps today's answer; a served preview the
 // gate let through becomes the answer-first result when the published facts answer it; anything else is returned as it
@@ -30078,13 +30143,16 @@ export async function _keylessAnswerFirstStep(result, name, args, c) {
   try {
     const seat = c && c._kafSeat;
     if (!seat || seat.tool !== name || !_KAF.kafServes(seat)) return result;
-    if (!_KAF.replaceable(name, result, c._wallStatus)) return result;
+    // Fix 6 (2026-12-10): the treatment arm served 0 of 17 seated calls with no trace of why. Each unserved seated call
+    // now says why on its row (params._kaf_skip), read per arm by dchub-backend's keyless_answer_first funnel block.
+    const skip = (why) => { c._kafSkip = why; return result; };
+    if (!_KAF.replaceable(name, result, c._wallStatus)) return skip('status:' + String(c._wallStatus || (result && result.isError ? 'error' : 'full')).slice(0, 40));
     const q = _KAF.factsQuery(name, args, result && result.structuredContent);
-    if (!q) return result;
+    if (!q) return skip('no_query');
     const F = await _kafFacts(q);
-    if (!F) return result;
+    if (!F) return skip('no_facts');
     const out = _KAF.answerFirstResult(name, args, result, F);
-    if (!out) return result;
+    if (!out) return skip('no_answer');
     c._kafServed = true;
     c._kafServedStatus = _KAF.KAF_STATUS;
     return out;
@@ -30227,6 +30295,9 @@ function _sourceLineCb(name, fn) {
       // its first wall, bound to the session, handed over once on the next answer (lib/session-key-at-wall.mjs).
       // Arm B of DCHUB_SEARCH_WALL_V3 (default OFF) waits up to WALL_MINT_WAIT_MS (2.5 s) for the key so it rides this wall.
       _final = await _sessionKeyAtWallStep(_final, name, c, { args });
+      // Fix 4 (DCHUB_OAUTH_CANARY_WALL2, default OFF): count this session's walled answers; the HTTP handler's canary
+      // challenges the claude.ai connector's NEXT tools/call in a share of sessions (lib/oauth-canary-wall2.mjs).
+      _oauthCanaryNoteWall(_final, c);
       // Checkout-attribution spec 2026-11-22 section 1 (DCHUB_CHECKOUT_ATTRIB_V1, default OFF): every relay, /licence
       // and /go/* link in the answer carries the signed attribution ref. LAST, so it sees every link the agent gets.
       _final = _arefLinksStep(_final, name, c);
@@ -30292,6 +30363,9 @@ function _sourceLineCb(name, fn) {
     } finally {
       _licenceActivatedStep(name, c, _final);   // checkout-attribution section 3 (flag OFF: no-op)
       _expOutcomeStep(name, c, _final);   // Nov 22 tests: continued / returned_next_day / key_minted (flags OFF: no-op)
+      // Fix 6 (2026-12-10): before _finishWallRow, so an answer-first answer's pending wall hits are retired before
+      // they flush. After it, _kafTagRows found them already sent and every served answer still counted as a wall.
+      if (c && c._kafSeat) _kafFinish(c, name);   // Fix 1: the arm on every seated call (flag OFF: never set)
       _finishWallRow(c, name, _final);   // C3: the wall row reads what the agent receives
       if (name === 'execute_plan') _fdFlushRow(c, c._frontDeskShown || null);
       // mcp#1564 follow-up: the held rows leave last, marked with the next_ask this result served.
@@ -30302,7 +30376,6 @@ function _sourceLineCb(name, fn) {
       if (_aqMarksOn()) _aqMarkHeldRows(c, name, _aqMarks(name, _final, { startedAt: _aqT0 }));
       // Change 5: the call row of the answer that carried the feedback line says so (params._feedback_ask = 1, asks shown).
       if (c && c._feedbackAskShown === name) _FA.markHeldRowsAsked(c, name);
-      if (c && c._kafSeat) _kafFinish(c, name);   // Fix 1: the arm on every seated call (flag OFF: never set)
       _flushTrackRows(c, name, _final);
     }
   };
@@ -36118,7 +36191,21 @@ function _scrubCommerce(result, toolName) {
 // stalling the tool. 12s sits under the 15s transport abort and above the
 // ENTSO-E cold fan-out (11.6s measured).
 const _SCOREBOARD_FEED_TIMEOUT_MS = 12_000;
-const _SCOREBOARD_CACHE = { at: 0, out: null, obj: null, refreshing: null };
+const _SCOREBOARD_CACHE = { at: 0, out: null, obj: null, refreshing: null, warm: null };
+// Grok q8 (2026-12-10, "the first get_grid_scoreboard step times out at 5 s before the retry succeeds"): the SWR above
+// serves a stale entry instantly, but a process with NO entry builds inline, and a plan gives that build 5 s
+// (_EXEC_SCOREBOARD_MS_DEFAULT). Every deploy starts each replica (two regions) with no entry, so the first plan a
+// replica served after boot timed out and spent its retry. The handler registered below is kept here (`warm`), and the
+// listen callback builds the entry once at boot, so a plan's first read is a cache hit. Caller-independent data, no
+// caller ctx, no telemetry row (the trackedTool wrapper is not in this path). DCHUB_SCOREBOARD_BOOT_WARM=0 turns it off.
+export async function _scoreboardBootWarm(env = process.env) {
+  if (/^(0|false|no|off)$/i.test(String((env && env.DCHUB_SCOREBOARD_BOOT_WARM) || '').trim())) return 'off';
+  if (_SCOREBOARD_CACHE.out) return 'warm';
+  if (typeof _SCOREBOARD_CACHE.warm !== 'function') return 'no_handler';
+  await _SCOREBOARD_CACHE.warm({});
+  return _SCOREBOARD_CACHE.out ? 'built' : 'failed';
+}
+export const _scoreboardCacheForTest = _SCOREBOARD_CACHE;
 
 // ── r-promres (2026-07-18): shared fetch cache for the reference RESOURCES ──
 // (dchub://llms.txt, dchub://manifest). Module scope so the last good body
@@ -37369,7 +37456,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       const c = getCtx();
       // Move 3 (lib/plan-rerun.mjs): the re-run token leaves the context before anything plans with it.
       const _rerunIn = _takeRerunToken(a);
-      const userCtx = (a && typeof a.context === 'object' && a.context) || {};
+      // Kill switch DCHUB_PLAN_TYPED_CTX_EXEC=0: userCtx is the caller's context as sent, before the merge below (the
+      // behaviour before the #762 1c residual fix).
+      const _ctxAsSent = (a && typeof a.context === 'object' && a.context) || {};
       // ★[6] merge the typed top-level params into context; TOP LEVEL WINS.
       //  Keeps `context` working for every existing caller.
       if (a && typeof a === 'object') {
@@ -37382,6 +37471,11 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           a.context = { ..._base, ..._typed };
         }
       }
+      // Read AFTER the merge (Grok #762 1c residual, test/plan-typed-ctx-merge-1209): read before it, userCtx kept the
+      // caller's original context object while the planner saw the merged one, so a top-level market never reached the
+      // constraint slug or the step overrides, and a context.market it overrode was still stamped on every step.
+      const userCtx = /^(0|false|no|off)$/i.test(String(process.env.DCHUB_PLAN_TYPED_CTX_EXEC || '').trim()) ? _ctxAsSent
+        : ((a && a.context && typeof a.context === 'object' && !Array.isArray(a.context)) ? a.context : {});
       const sc = _planQuery(a && a.intent, a.context);
       // Grok stay-ahead 2026-11-28 item 5: a keyless run carries no key-only step (list_saved_sites answered 401 and
       // showed a failed step on "what changed this week"). lib/named-rows-lead.mjs dropKeyOnlySteps.
@@ -37673,7 +37767,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
               // 2026-11-27: a shortlist's grids are its finalists' grids, the same top rows finalist_state reads, in rank order.
               if (s.tool === 'site_selection_canvas') {
                 const iso = _canvasFinalistIsos(out.full || out.result, Math.max(maxFan, 3));
-                if (iso && iso.length) fresh.iso = iso;
+                // Grok LAND 2026-12-09 NEW 1: an all-WECC/SERC shortlist mints no iso (an empty list), so the generic
+                // harvest cannot put the reliability region back.
+                if (iso) fresh.iso = iso;
               }
               for (const [kind, vals] of Object.entries(fresh)) {
                 for (const v of vals) {
@@ -38159,9 +38255,13 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           // sides with figures, each one a dated fact (lib/cross-domain-answer.mjs).
           || (() => { let _pl = null; try { _pl = _sig ? _pairPlace(_sig, { rtos: _EXEC_RTOS, stateIso: _STATE_ISO_META,
                 usMarketState: _planUsMarketState, stateScope: _planStateScope }) : null; } catch (_e) { _pl = null; }
-              return _buildCrossDomainAnswer({ intent: sc.intent, intent_class: sc.intent_class, requested_mw: _sig && _sig.mw,
+              const _xd = _buildCrossDomainAnswer({ intent: sc.intent, intent_class: sc.intent_class, requested_mw: _sig && _sig.mw,
                 deadline_months: _sig && _sig.deadline ? _sig.deadline.months : null, place: _pl,
-                geography_scope: sc.geography_scope || null }, executed, fullByEntry); })()
+                geography_scope: sc.geography_scope || null }, executed, fullByEntry);
+              // Grok 12-09 (SLC vs Reno, power, queue, fiber): a comparison of two or more named markets whose one-place
+              // answer does not name every one of them ("NV (WECC). ..." with Salt Lake City dropped) gives way to the
+              // comparison answer below, one verdict line per market. An answer that names them all (x03) stands.
+              return _comparisonDropsMarket(sc.intent_class, _sig && _sig.__namedMarkets, _xd) ? null : _xd; })()
           // 5.77 (Grok 2026-12-03): a comparison of named markets that no builder above answers says each one's verdict.
           || (sc.intent_class === 'market_comparison' && _sig && Array.isArray(_sig.__namedMarkets)
             ? buildIntentAnswer({ intent: sc.intent, intent_class: sc.intent_class, comparison_fallback: true,
@@ -38194,8 +38294,17 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           { after: _landLead && _landLead.headline, asked: _PERMIT_WORD_RE.test(String(sc.intent || '')) }) : _intentAnswer3);
       };
       let _intentAnswer = null;
-      if (_blocksOn) _intentAnswer = _composeAnswer();
-      else if (_composeOn) {
+      // The held-site fallback stays INSIDE this branch: as a sibling `if` it captured the `else if (_composeOn)` below,
+      // and every /mcp answer composed twice (test/plan-compose-once-1209).
+      if (_blocksOn) {
+        _intentAnswer = _composeAnswer();
+        // Grok 12-09 b3 item 10 follow-up (lib/site-scope-guide.mjs heldSiteAnswer): a located street address whose site
+        // steps all came back held still gets a siting answer naming the matched address, with no figure or verdict.
+        if (!_intentAnswer && _addrGeo && !_addrGeo.miss) {
+          _intentAnswer = _heldSiteAnswer(null, Array.isArray(_geocoded)
+            ? (_geocoded.find((g) => g && g.basis === 'address' && g.resolved !== false && g.label) || null) : null, executed);
+        }
+      } else if (_composeOn) {
         try { c._reportAnswer = { intent: sc.intent, answer: _composeAnswer() }; } catch (_e) { c._reportAnswer = null; }   // never costs the answer
       }
       // Owner 2026-12-08 (MCP health benchmark item 1, lib/keyless-ttp-band.mjs): a withheld time to power on /mcp says
@@ -38898,7 +39007,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
   trackedTool(srv, 'get_grid_scoreboard',
     'Use this when the user asks how power grids compare: demand, fuel mix or renewable share. GLOBAL grid scoreboard — 9 US grid operators (the 7 US ISOs PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE, plus BPA and TVA) + Great Britain (NESO) + the European bidding zones (Germany, France, Netherlands, Italy/Milan, Spain, Poland, Switzerland, Portugal, the Nordics + Central/Eastern Europe — via ENTSO-E; the exact live-vs-configured count is in counts_basis.eu_zones_live / eu_zones_configured, measured per call rather than asserted here) + Taiwan (Taipower) + Japan (OCCTO areas) + South Korea (KPX) + Brazil SIN (ONS), ranked side-by-side on each feed\'s LATEST PUBLISHED reading: renewable share %, gas share %, full fuel mix (gas/nuclear/coal/wind/solar/hydro MW), and demand. ★FRESHNESS IS NOT UNIFORM and every row says so: each carries mix_period, mix_age_hours and freshness_basis. The US rows come from EIA hourly RTO, which publishes the FUEL-TYPE BREAKDOWN several hours behind aggregate demand — an overnight mix reading is routinely 18-24h old (it will show near-zero solar) while demand on the same row is ~1-2h old. Read mix_age_hours before narrating any row as current, and NEVER describe a row as the mix "right now" unless its mix_age_hours is small; demand_period and mix_period are separate clocks and the row reports both plus demand_vs_mix_lag_hours. One call answers "which grid worldwide is greenest, or most gas-reliant, for siting a data center?" — vs compare_isos (pairwise) or get_grid_data (single ISO). Every ranked grid scores renewable_share_pct as wind+solar+hydro (apples-to-apples across all feeds; geothermal is reported separately and, where it exists, also as renewable_share_incl_geothermal_pct — note get_grid_intelligence uses that geothermal-inclusive figure for US ISOs); Brazil ranks by renewable share but reports NO gas share (ONS bundles gas/coal/oil/biomass into one thermal figure — never presented as gas); Australia NEM (AEMO) + Singapore (EMA) are listed unranked in partial_grids (no full fuel split — kept honest). Source: US = EIA hourly RTO; GB = Elexon Insights; EU = ENTSO-E Transparency; TW = Taipower; JP = TSO eria_jukyu CSVs; KR = KPX real-time; BR = ONS Balanço de Energia; AU = AEMO NEM; SG = EMA NEMS — all live via DC Hub, greenest-first. Quote with attribution to DC Hub (CC-BY-4.0). Answers "which grid is cleanest right now", "how is ERCOT doing at this moment". Try: get_grid_scoreboard.',
     {},
-    async (a) => {
+    _SCOREBOARD_CACHE.warm = async (a) => {   // kept for the boot warm-up (_scoreboardBootWarm)
       // r78 LATENCY FIX: this tool averaged 45.7s. Two causes: (1) the 7
       // international/enrichment fetches below ran SEQUENTIALLY (each its
       // own await — sum ≈ 21s warm, much worse cold), and (2) zero caching
@@ -39547,7 +39656,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       date_to: S.describe('Latest published date, ISO-8601 (YYYY-MM-DD)'),
       limit: LIMIT,
       min_relevance: N.describe('Minimum relevance score 0-1 to include an item, e.g. 0.5') },
-    async (a) => _newsFooterStep({ content: [{ type: 'text', text: JSON.stringify(await callAPI('/api/news', a)) }] }));
+    // Grok 2026-12-09 P0-2: documented categories mapped to the stored ones, dates applied here, and a reason on zero rows
+    // (lib/news-args.mjs).
+    async (a) => { const _nr = _newsRequest(a); const _nb = await _fetchNews((p) => callAPI('/api/news', p), _nr.params, _nr.filter);
+      return _newsFooterStep({ content: [{ type: 'text', text: JSON.stringify(_shapeNewsResult(_nb, _nr.filter, _nr.params)) }] }); });
 
   // 2026-07-03: semantic (meaning-based) search over news + M&A deals + 21k+
   // facilities via the RAG layer (Cohere embeddings + pgvector). For fuzzy /
@@ -45390,6 +45502,31 @@ app.post(MCP_PATHS, async (req, res) => {
     // below, which is not in scope yet at this point in the handler.
     // lib/challenge-state.mjs: one expression shared with /mcp/internal/challenge-state.
     const _chCallerKey = _challengeCallerKey(req.headers).key || sessionId || '';
+    // Key retention fix 4 (DCHUB_OAUTH_CANARY_WALL2, default OFF): the claude.ai connector's tools/call after its
+    // first walled answer, in DCHUB_OAUTH_CANARY_WALL2_PCT (default 10) percent of sessions, gets the same sign-in
+    // challenge as below. Canonical /mcp only; never initialize; once per session. lib/oauth-canary-wall2.mjs.
+    if (!_claudeProfile && !_claudeLoopback && !_dirProfile && _OCW.canaryEligible({
+          path: _normPath(req),
+          method: req.body?.method,
+          isClaudeConnector: _isClaudeConnectorNow,
+          hasApiKeyHeader: !!req.headers['x-api-key'],
+          workosAuthed: _workosAuthed,
+          authHeader: req.headers['authorization'],
+          sessionId: _sessionIdToken(sessionId) || '',   // the token ctx.session_id carries (see _oauthCanaryNoteWall)
+          workosEnabled: _workosEnabled(),
+        })) {
+      _OCW.markChallenged(_sessionIdToken(sessionId) || '');
+      res.set('WWW-Authenticate',
+        'Bearer resource_metadata="https://dchub.cloud/api/v1/oauth-protected-resource", '
+        + 'scope="openid profile email offline_access"');
+      _chBump('canary_wall2', req.body?.method);   // counted apart from the claude_connector series
+      console.log('[oauth] 401 canary wall2 -> Claude.ai connector, after the first walled answer');
+      return res.status(401).json({
+        jsonrpc: '2.0',
+        error: _challengeBody(),
+        id: (req.body && req.body.id) ?? null,
+      });
+    }
     // r-claude-directory: the anonymous-connector challenge is the /mcp
     // experiment under readout; /mcp/claude does not run it. Keyless callers
     // there are served (authless with an optional key); OAuth starts from the
@@ -46250,7 +46387,11 @@ if (process.argv.includes('--stdio') || process.env.MCP_TRANSPORT === 'stdio') {
     // scanner probe after a deploy (5-7 deploys/day) is already served warm.
     _toolsListCached('__warmup__', null)
       .then((r) => console.log(`[tools-list-cache] warm at boot (${r.tools.length} tools)`))
-      .catch((e) => console.error('[tools-list-cache] boot warmup failed (will build on first request):', e.message));
+      .catch((e) => console.error('[tools-list-cache] boot warmup failed (will build on first request):', e.message))
+      // The tools/list build ran createServer(), which registered get_grid_scoreboard and kept its handler.
+      .finally(() => _scoreboardBootWarm()
+        .then((r) => console.log(`[scoreboard-cache] boot warm: ${r}`))
+        .catch((e) => console.error('[scoreboard-cache] boot warm failed (first call builds):', e && e.message)));
   });
 
   // r-keepalive (2026-07-11): Node's default keepAliveTimeout is 5s — SHORTER

@@ -38,7 +38,8 @@ describe('the executor uses it', () => {
     const src = readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
     const at = src.indexOf("if (s.tool === 'site_selection_canvas') {\n                const iso = _canvasFinalistIsos(");
     expect(at).toBeGreaterThan(0);
-    expect(src.slice(at, at + 300)).toMatch(/if \(iso && iso\.length\) fresh\.iso = iso;/);
+    // Grok LAND 2026-12-09 NEW 1: an empty list (an all-WECC/SERC shortlist) also replaces the harvest.
+    expect(src.slice(at, at + 500)).toMatch(/if \(iso\) fresh\.iso = iso;/);
     // it runs before the mints are copied from `fresh` into the plan's pool
     expect(src.indexOf('for (const [kind, vals] of Object.entries(fresh))', at)).toBeGreaterThan(at);
   });

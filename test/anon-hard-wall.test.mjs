@@ -48,6 +48,11 @@ const untilHung = (n) => new Promise((resolve) => {
 
 beforeAll(async () => {
   srv = http.createServer((req, res) => {
+    // 2026-12-09 (main pipeline 3177114398, smoke 3/3): "MULT=0 ... leaves the soft cap intact" read count 0
+    // (fail-open) once in 40 main runs while the stub answered 999999. The likely cause is a pooled keep-alive
+    // socket that this server had already closed, reused by the next fetch. One connection per request rules
+    // that out; no assertion changes.
+    res.setHeader('Connection', 'close');
     if (!req.url.startsWith('/api/v1/mcp/anon-usage')) { res.writeHead(404); res.end('{}'); return; }
     fetches += 1;
     if (mode === 'hang') { hangSeen += 1; hangNotify(); return; }  // never responds -> timeout

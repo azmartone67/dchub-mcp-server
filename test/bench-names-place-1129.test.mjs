@@ -86,7 +86,8 @@ describe('a two-market place answer puts each market\'s figures under its name',
   it('Dallas and Phoenix each lead their own figures', () => {
     const a = buildCrossDomainAnswer({ intent: 'Compare Dallas and Phoenix for data center capacity and grid headroom', intent_class: 'market_comparison' },
       ex, new Map(ex.map((e) => [e, e.result])));
-    expect(a.headline).toContain('Data centers: Dallas 367 facilities, 4,012 MW tracked (as of 2026-11-03); Phoenix 246 facilities, 3,100 MW tracked (as of 2026-11-03).');
+    // Grok #764 (2026-12-09): the markets share one date, so it is said once at the end of the line.
+    expect(a.headline).toContain('Data centers: Dallas 367 facilities, 4,012 MW tracked; Phoenix 246 facilities, 3,100 MW tracked (as of 2026-11-03).');
   });
   it('one market: unchanged (no name prefix)', () => {
     const one = [ex[0], ex[2]];
