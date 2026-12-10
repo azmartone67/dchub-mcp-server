@@ -533,6 +533,7 @@ test/keyless-wall-anon-cap-daily-reset.test.mjs
 test/keyless-wall-email-first.test.mjs
 test/keyless-wall-grok-audit.test.mjs
 test/keyless-wall-lib.test.mjs
+test/keyline-depth-one-cta-1210.test.mjs
 test/kff-energy-back-1130.test.mjs
 test/kff-grid-data-backend-gate-1119.test.mjs
 test/kff-no-figure-refund-1201.test.mjs
