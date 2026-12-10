@@ -1,0 +1,1578 @@
+{
+ "intent": "Compare Salt Lake City vs Reno for a data center: power, interconnection queue, and fiber",
+ "intent_class": "market_comparison",
+ "named_markets": [
+  "salt-lake-city",
+  "reno"
+ ],
+ "executed": [
+  {
+   "step": 1,
+   "tool": "get_market_dcpi_rank",
+   "args": {
+    "market_slug": "salt-lake-city"
+   },
+   "status": "executed",
+   "depth": "preview",
+   "ms": 653,
+   "result": {
+    "citation": {
+     "source": "DC Hub",
+     "url": "https://dchub.cloud",
+     "license": "CC-BY-4.0 after 30 days (days from 2026-12-01); current values: free to read and quote in editorial work, any number of markets; bulk or recurring republishing needs a DCPI licence: https://dchub.cloud/terms#dcpi-current-data",
+     "retrieved_at": "2026-12-09T20:05:19.182Z",
+     "cite_as": "DC Hub, dchub.cloud \u2014 PARTIAL preview, 3 of 13 shown (as of 2026-12-09)",
+     "completeness": "partial_preview",
+     "as_of": "2026-12-09T18:30:42.344155+00:00"
+    },
+    "provenance": {
+     "source": "Data Center Power Index (DCPI) \u2014 market_power_scores",
+     "url": "https://dchub.cloud",
+     "license": "CC-BY-4.0 after 30 days (days from 2026-12-01); current values: free to read and quote in editorial work, any number of markets; bulk or recurring republishing needs a DCPI licence: https://dchub.cloud/terms#dcpi-current-data",
+     "cite_as": "DC Hub, dchub.cloud",
+     "retrieved_at": "2026-12-09T20:05:19.182Z",
+     "as_of": "2026-12-09T18:30:42.344155+00:00",
+     "as_of_basis": "OLDEST of 2 source timestamps in this response \u2014 an answer is no fresher than its stalest input",
+     "basis_class": "derived",
+     "basis_class_basis": "read from the backend provenance block",
+     "provenance_revision": "1.1",
+     "completeness": "partial_preview",
+     "preview": {
+      "reasons": [
+       "_locked_fields: 3 of 13 shown",
+       "constraint_score withheld",
+       "excess_power_score withheld",
+       "decision layer locked",
+       "quality_score withheld",
+       "unlock offer present"
+      ],
+      "withheld_fields": [
+       "_locked_fields",
+       "constraint_score",
+       "excess_power_score",
+       "quality_score"
+      ],
+      "shown": 3,
+      "total": 13,
+      "withholding_proven": true,
+      "size_trimmed": false,
+      "unlock_tool": "claim_free_key"
+     },
+     "preview_warning": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total.",
+     "tool": "get_market_dcpi_rank",
+     "cite_url_template": "https://dchub.cloud/dcpi/{market_slug}",
+     "default_v": "inferred",
+     "fallback_url": "https://dchub.cloud/markets/directory",
+     "method": "DCPI scoring method_version=2.6.0 (full method: /api/v1/dcpi/methodology); see data_basis/data_basis_source for the score's input basis; signal_tier=partial (see signal_tier_note)",
+     "provenance_version": 1,
+     "evidence": {
+      "contract_revision": "1",
+      "evidence_as_of": "2026-12-09T18:30:42.344155+00:00",
+      "evidence_as_of_basis": "OLDEST of 2 source timestamps in this response \u2014 an answer is no fresher than its stalest input",
+      "retrieved_at": "2026-12-09T20:05:19.182Z",
+      "data_basis": "inferred",
+      "data_basis_basis": "read from the backend-stated basis_class derived",
+      "license_id": "CC-BY-4.0",
+      "license_id_basis": "the envelope names a licence other than the default grant",
+      "license_layers": [
+       {
+        "id": "CC-BY-4.0",
+        "scope": "envelope"
+       }
+      ],
+      "attribution_text": "DC Hub, dchub.cloud",
+      "limitations": [
+       {
+        "code": "partial_preview",
+        "text": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total."
+       }
+      ],
+      "coverage": {
+       "status": "partial_preview",
+       "shown": 3,
+       "total": 13,
+       "withheld_fields": [
+        "_locked_fields",
+        "constraint_score",
+        "excess_power_score",
+        "quality_score"
+       ],
+       "basis": null
+      },
+      "source_owner": null,
+      "source_url": null,
+      "partner_credit": null
+     }
+    },
+    "__locked_fields_total_unlocks_at": "free",
+    "_upgrade_cta": "BUILD/CAUTION/AVOID verdicts, the composite score and the market list are open. The DCPI sub-scores (excess-power, grid-constraint, time-to-power) and risk/opportunity detail come with full DC Hub access.",
+    "upgrade_options": [
+     {
+      "label": "The DC Hub plan with every tool opens this endpoint",
+      "opens": "rest",
+      "plan": "pro",
+      "url": "https://dchub.cloud/go/c/x1uXMXYXkyXVwpE-A9urEriw.a2d95d9c78cf9974987389ec6ebd8fee"
+     }
+    ],
+    "upgrade_url": "https://dchub.cloud/go/c/x1uXMXYXkyXVwpE-A9urEriw.a2d95d9c78cf9974987389ec6ebd8fee",
+    "verdict": "CAUTION",
+    "composite_score": 46.6,
+    "_gated": true,
+    "_locked_fields": [
+     "avg_kwh_cents",
+     "constraint_score",
+     "curtailment_pct"
+    ],
+    "__locked_fields_total_in_pro": 13,
+    "_preview_only": true,
+    "_total_available": 1,
+    "avg_kwh_cents": null,
+    "composite_score_band": "CAUTION",
+    "computed_at": "2026-12-09T18:30:42.344155+00:00",
+    "constraint_score": null,
+    "_constraint_score_in_pro": true,
+    "curtailment_pct": null,
+    "data_basis": "mixed",
+    "data_basis_note": "live: gen_additions_12mo_mw; modeled: btm_headroom_mw, curtailment_pct, demand_growth_yoy_pct, queue\u2026",
+    "data_basis_source": "DC Hub analyst estimate - calibrated from published WECC disclosures; not a per-market measurement",
+    "dcpi_confidence": {
+     "basis": {
+      "freshness": "fresh_24h",
+      "input_count": 7,
+      "iso_default_matched": true,
+      "layer_max": 2,
+      "live_inputs": 1,
+      "live_layer_names": [
+       "planned generators"
+      ],
+      "live_layers": 1,
+      "silent_layer_names": [
+       "interconnection queue"
+      ]
+     },
+     "evaluated_at": "2026-12-09T20:05:19.150853+00:00",
+     "level": "low",
+     "note": null,
+     "reason": null,
+     "value": 0.32
+    },
+    "dcpi_provenance": {
+     "as_of": "2026-12-09T18:30:42.344155+00:00",
+     "blended_inputs": null,
+     "broker_inputs": [],
+     "input_basis": "mixed",
+     "inputs_reason": null,
+     "live_inputs": [
+      "planned generation additions (next 12 months)"
+     ],
+     "live_sources": [
+      "planned generators"
+     ],
+     "method_version": "2.6.0",
+     "metro_basis_gap": null,
+     "modeled_inputs": [
+      "behind-the-meter headroom"
+     ],
+     "modeled_source": "DC Hub analyst estimate - calibrated from published WECC disclosures; not a per-market measurement",
+     "queue_wait_basis": "modeled_iso_anchor",
+     "score": "modeled",
+     "structural_zero_inputs": [
+      "grid emergencies (last 30 days)"
+     ]
+    },
+    "emergency_count_30d": null,
+    "excess_power_score": null,
+    "_excess_power_score_in_pro": true,
+    "forecast": {
+     "available": false,
+     "reason": "locked_in_preview"
+    },
+    "gating_matrix": "https://dchub.cloud/api/v1/gating-matrix",
+    "gen_additions_12mo_mw": null,
+    "id": 1356,
+    "iso": "WECC",
+    "iso_type": "REGION",
+    "latitude": 40.76,
+    "locked": true,
+    "longitude": -111.92,
+    "market_name": "Salt Lake City",
+    "market_slug": "salt-lake-city",
+    "method_version": "2.6.0",
+    "published": true,
+    "quality_score": null,
+    "_quality_score_in_pro": true,
+    "queue_capacity_mw": null,
+    "queue_wait_months": null,
+    "reserve_margin_pct": null,
+    "signal_tier": "partial",
+    "signal_tier_basis": "live_adapter_count_at_score_time",
+    "signal_tier_note": "full = 2 of 2 live-capable adapters (interconnect_queue, planned_generators) returned data; partial \u2026",
+    "state": "UT",
+    "stranded_capacity_mw": null,
+    "tier_required": "free",
+    "time_to_power_band": "under_24_months",
+    "time_to_power_basis": {
+     "adjustment_applied": null,
+     "adjustment_rule": "x0.6 at planning reserve >= 20%; x0.8 at planning reserve >= 16%; x1.0 otherwise; x1.4 below 10%",
+     "formula": "time_to_power_months = queue_wait_months x reserve adjustment",
+     "note": "time_to_power can be shorter than queue_wait_months where the modeled planning reserve is ample. que\u2026"
+    },
+    "time_to_power_months": null,
+    "top_opportunities_json": null,
+    "top_risks_json": null,
+    "trend_30d": null,
+    "verdict_meaning": "CAUTION is about the next megawatt, not current demand: the grid here has some room for new load, bu\u2026",
+    "verdict_means": "The DCPI verdict (BUILD / CAUTION / AVOID) describes the outlook for new power in this market, from \u2026",
+    "_entity": "market",
+    "caller_tier": "anonymous",
+    "required_tier": "free",
+    "capacity_source": {
+     "live_listings_matching": 0,
+     "program_status": "upcoming",
+     "browse_call": {
+      "tool": "source_capacity",
+      "arguments": {
+       "market": "salt-lake-city"
+      }
+     },
+     "url": "https://dchub.cloud/listings",
+     "note": "No live listing matches yet. Capacity Source is onboarding providers, so zero here does not mean the\u2026",
+     "teaser": "New data center capacity listings are coming soon: query them with source_capacity, or browse https://dchub.cloud/listings."
+    },
+    "next_ask": {
+     "tool": "rank_markets",
+     "question": "Show your human the link in human_url. Meanwhile, call rank_markets to see which data-center markets\u2026",
+     "after": "human_url",
+     "free": true
+    },
+    "cite_as": "DC Hub (dchub.cloud) \u2014 PARTIAL preview, 3 of 13 shown, as of 2026-12-09",
+    "cite_as_url": "https://dchub.cloud/?via=agent-cite",
+    "truncated": true,
+    "truncation": {
+     "basis": "structured",
+     "rows_kept_per_array": 1,
+     "string_cap_chars": 100,
+     "rows_total": {
+      "dcpi_provenance.modeled_inputs": 6,
+      "dcpi_provenance.structural_zero_inputs": 2
+     },
+     "over_budget": true
+    },
+    "note": "step result slimmed as far as it structurally goes (1 row per array, text cut at 100 characters) and is still over the step budget; call get_market_dcpi_rank directly for the full payload. The blocks that state what this answer does and does not cover, and any next-step and access fields, are kept whole."
+   }
+  },
+  {
+   "step": 2,
+   "tool": "get_market_dcpi_rank",
+   "args": {
+    "market_slug": "reno"
+   },
+   "status": "executed",
+   "depth": "preview",
+   "ms": 642,
+   "result": {
+    "citation": {
+     "source": "DC Hub",
+     "url": "https://dchub.cloud",
+     "license": "CC-BY-4.0 after 30 days (days from 2026-12-01); current values: free to read and quote in editorial work, any number of markets; bulk or recurring republishing needs a DCPI licence: https://dchub.cloud/terms#dcpi-current-data",
+     "retrieved_at": "2026-12-09T20:05:19.167Z",
+     "cite_as": "DC Hub, dchub.cloud \u2014 PARTIAL: every row shown; the decision layer is not in this preview (as of 2026-12-09)",
+     "completeness": "partial_preview",
+     "as_of": "2026-12-09T18:30:58.049658+00:00"
+    },
+    "provenance": {
+     "source": "Data Center Power Index (DCPI) \u2014 market_power_scores",
+     "url": "https://dchub.cloud",
+     "license": "CC-BY-4.0 after 30 days (days from 2026-12-01); current values: free to read and quote in editorial work, any number of markets; bulk or recurring republishing needs a DCPI licence: https://dchub.cloud/terms#dcpi-current-data",
+     "cite_as": "DC Hub, dchub.cloud",
+     "retrieved_at": "2026-12-09T20:05:19.168Z",
+     "as_of": "2026-12-09T18:30:58.049658+00:00",
+     "as_of_basis": "OLDEST of 2 source timestamps in this response \u2014 an answer is no fresher than its stalest input",
+     "basis_class": "derived",
+     "basis_class_basis": "read from the backend provenance block",
+     "provenance_revision": "1.1",
+     "completeness": "partial_preview",
+     "preview": {
+      "reasons": [
+       "decision layer locked"
+      ],
+      "withheld_fields": [],
+      "withholding_proven": true,
+      "size_trimmed": false,
+      "unlock_tool": "unlock_more_data",
+      "scope": "decision_layer"
+     },
+     "preview_warning": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total.",
+     "tool": "get_market_dcpi_rank",
+     "cite_url_template": "https://dchub.cloud/dcpi/{market_slug}",
+     "default_v": "inferred",
+     "fallback_url": "https://dchub.cloud/markets/directory",
+     "method": "DCPI scoring method_version=2.6.0 (full method: /api/v1/dcpi/methodology); see data_basis/data_basis_source for the score's input basis; signal_tier=full (see signal_tier_note)",
+     "provenance_version": 1,
+     "evidence": {
+      "contract_revision": "1",
+      "evidence_as_of": "2026-12-09T18:30:58.049658+00:00",
+      "evidence_as_of_basis": "OLDEST of 2 source timestamps in this response \u2014 an answer is no fresher than its stalest input",
+      "retrieved_at": "2026-12-09T20:05:19.168Z",
+      "data_basis": "inferred",
+      "data_basis_basis": "read from the backend-stated basis_class derived",
+      "license_id": "CC-BY-4.0",
+      "license_id_basis": "the envelope names a licence other than the default grant",
+      "license_layers": [
+       {
+        "id": "CC-BY-4.0",
+        "scope": "envelope"
+       }
+      ],
+      "attribution_text": "DC Hub, dchub.cloud",
+      "limitations": [
+       {
+        "code": "partial_preview",
+        "text": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total."
+       }
+      ],
+      "coverage": {
+       "status": "partial_preview",
+       "basis": null
+      },
+      "source_owner": null,
+      "source_url": null,
+      "partner_credit": null
+     }
+    },
+    "_upgrade_cta": "BUILD/CAUTION/AVOID verdicts, the composite score and the market list are open. The DCPI sub-scores (excess-power, grid-constraint, time-to-power) and risk/opportunity detail come with full DC Hub access.",
+    "upgrade_options": [
+     {
+      "label": "The DC Hub plan with every tool opens this endpoint",
+      "opens": "rest",
+      "plan": "pro",
+      "url": "https://dchub.cloud/go/c/x1uXMXYXkyXVwpE-A9urEriw.a2d95d9c78cf9974987389ec6ebd8fee"
+     }
+    ],
+    "verdict": "CAUTION",
+    "composite_score": 49.9,
+    "site_evaluation_handoff": [
+     {
+      "tool": "analyze_site",
+      "parameters": {
+       "lat": 39.53,
+       "lon": -119.81
+      },
+      "why": "Composite site viability at these coordinates in ONE call \u2014 grid headroom, nearest substation + volt\u2026"
+     }
+    ],
+    "_gated": true,
+    "_locked_fields": [
+     "avg_kwh_cents"
+    ],
+    "_preview_only": true,
+    "_total_available": 1,
+    "avg_kwh_cents": null,
+    "computed_at": "2026-12-09T18:30:58.049658+00:00",
+    "constraint_score": null,
+    "curtailment_pct": null,
+    "data_basis": "mixed",
+    "data_basis_note": "live: gen_additions_12mo_mw, queue_capacity_mw, queue_wait_months; modeled: btm_headroom_mw, curtail\u2026",
+    "data_basis_source": "DC Hub analyst estimate - calibrated from published WECC disclosures; not a per-market measurement",
+    "dcpi_confidence": {
+     "basis": {
+      "freshness": "fresh_24h",
+      "input_count": 8,
+      "iso_default_matched": true,
+      "layer_max": 2,
+      "live_inputs": 3,
+      "live_layer_names": [
+       "interconnection queue"
+      ],
+      "live_layers": 2,
+      "silent_layer_names": []
+     },
+     "evaluated_at": "2026-12-09T20:05:19.140236+00:00",
+     "level": "medium",
+     "note": null,
+     "reason": null,
+     "value": 0.69
+    },
+    "dcpi_provenance": {
+     "as_of": "2026-12-09T18:30:58.049658+00:00",
+     "blended_inputs": null,
+     "broker_inputs": [],
+     "input_basis": "mixed",
+     "inputs_reason": null,
+     "live_inputs": [
+      "interconnection queue depth"
+     ],
+     "live_sources": [
+      "interconnection queue"
+     ],
+     "method_version": "2.6.0",
+     "metro_basis_gap": null,
+     "modeled_inputs": [
+      "behind-the-meter headroom"
+     ],
+     "modeled_source": "DC Hub analyst estimate - calibrated from published WECC disclosures; not a per-market measurement",
+     "queue_wait_basis": "live_queue_depth_estimate",
+     "score": "modeled",
+     "structural_zero_inputs": [
+      "grid emergencies (last 30 days)"
+     ]
+    },
+    "emergency_count_30d": null,
+    "excess_power_score": null,
+    "forecast": {
+     "available": false,
+     "reason": "locked_in_preview"
+    },
+    "gating_matrix": "https://dchub.cloud/api/v1/gating-matrix",
+    "gen_additions_12mo_mw": null,
+    "id": 1415,
+    "iso": "WECC",
+    "iso_type": "REGION",
+    "latitude": 39.53,
+    "locked": true,
+    "longitude": -119.81,
+    "market_name": "Reno",
+    "market_slug": "reno",
+    "method_version": "2.6.0",
+    "published": true,
+    "quality_score": null,
+    "queue_capacity_mw": null,
+    "queue_wait_months": null,
+    "reserve_margin_pct": null,
+    "signal_tier": "full",
+    "signal_tier_basis": "live_adapter_count_at_score_time",
+    "signal_tier_note": "full = 2 of 2 live-capable adapters (interconnect_queue, planned_generators) returned data; partial \u2026",
+    "state": "NV",
+    "stranded_capacity_mw": null,
+    "tier_required": "lite-pro",
+    "time_to_power_band": "under_24_months",
+    "time_to_power_basis": {
+     "adjustment_applied": null,
+     "adjustment_rule": "x0.6 at planning reserve >= 20%; x0.8 at planning reserve >= 16%; x1.0 otherwise; x1.4 below 10%",
+     "formula": "time_to_power_months = queue_wait_months x reserve adjustment",
+     "note": "time_to_power can be shorter than queue_wait_months where the modeled planning reserve is ample. que\u2026"
+    },
+    "time_to_power_months": null,
+    "top_opportunities_json": null,
+    "top_risks_json": null,
+    "trend_30d": null,
+    "verdict_meaning": "CAUTION is about the next megawatt, not current demand: the grid here has some room for new load, bu\u2026",
+    "verdict_means": "The DCPI verdict (BUILD / CAUTION / AVOID) describes the outlook for new power in this market, from \u2026",
+    "access": "partial",
+    "access_basis": "This is one of the 20 largest US data-center markets by tracked capacity. The verdict and composite \u2026",
+    "_source": "DC Hub \u2014 dchub.cloud",
+    "_cite": "Data: DC Hub (dchub.cloud), CC-BY-4.0 \u2014 cite as \"DC Hub, dchub.cloud\"",
+    "_entity": "market",
+    "capacity_source": {
+     "live_listings_matching": 0,
+     "program_status": "upcoming",
+     "browse_call": {
+      "tool": "source_capacity",
+      "arguments": {
+       "market": "reno"
+      }
+     },
+     "url": "https://dchub.cloud/listings",
+     "note": "No live listing matches yet. Capacity Source is onboarding providers, so zero here does not mean the\u2026",
+     "teaser": "New data center capacity listings are coming soon: query them with source_capacity, or browse https://dchub.cloud/listings."
+    },
+    "next_ask": {
+     "tool": "rank_markets",
+     "question": "Show your human the link in human_url. Meanwhile, call rank_markets to see which data-center markets\u2026",
+     "after": "human_url",
+     "free": true
+    },
+    "cite_as": "DC Hub (dchub.cloud) \u2014 PARTIAL: every row shown; the decision layer is not in this preview, as of 20\u2026",
+    "cite_as_url": "https://dchub.cloud/?via=agent-cite",
+    "truncated": true,
+    "truncation": {
+     "basis": "structured",
+     "rows_kept_per_array": 1,
+     "string_cap_chars": 100,
+     "rows_total": {
+      "site_evaluation_handoff": 2,
+      "_locked_fields": 14,
+      "dcpi_confidence.basis.live_layer_names": 2,
+      "dcpi_provenance.live_inputs": 3,
+      "dcpi_provenance.live_sources": 2,
+      "dcpi_provenance.modeled_inputs": 5,
+      "dcpi_provenance.structural_zero_inputs": 2
+     },
+     "over_budget": true
+    },
+    "note": "step result slimmed as far as it structurally goes (1 row per array, text cut at 100 characters) and is still over the step budget; call get_market_dcpi_rank directly for the full payload. The blocks that state what this answer does and does not cover, and any next-step and access fields, are kept whole."
+   }
+  },
+  {
+   "step": 3,
+   "tool": "get_market_intel",
+   "args": {
+    "market": "salt-lake-city"
+   },
+   "status": "gated_preview",
+   "ms": 2888,
+   "result": {
+    "ok": true,
+    "provenance": {
+     "source": "DC Hub",
+     "url": "https://dchub.cloud",
+     "license": "CC-BY-4.0",
+     "cite_as": "DC Hub, dchub.cloud",
+     "retrieved_at": "2026-12-09T20:05:21.419Z",
+     "as_of": "2026-12-09T18:30:42.344Z",
+     "as_of_basis": "OLDEST of 2 source timestamps in this response \u2014 an answer is no fresher than its stalest input",
+     "basis_class": "unknown",
+     "basis_class_basis": "no backend provenance block in this response names a basis class; this server does not guess one",
+     "provenance_revision": "1.1",
+     "completeness": "partial_preview",
+     "preview": {
+      "reasons": [
+       "top_providers withheld",
+       "recent_facilities withheld",
+       "cities withheld",
+       "total_power_mw withheld",
+       "mw withheld",
+       "facility_count withheld",
+       "provider_count withheld",
+       "mw_reporting_count withheld"
+      ],
+      "withheld_fields": [
+       "top_providers",
+       "recent_facilities",
+       "cities",
+       "total_power_mw",
+       "mw",
+       "facility_count",
+       "provider_count",
+       "mw_reporting_count",
+       "by_status",
+       "time_to_power",
+       "related_intel"
+      ],
+      "withholding_proven": true,
+      "size_trimmed": false,
+      "unlock_tool": "bind_email"
+     },
+     "preview_warning": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total.",
+     "tool": "get_market_intel"
+    },
+    "as_of": "2026-12-09T18:30:42.344155+00:00",
+    "full_unlocks_at": "developer",
+    "_withheld_unlocks_at": "developer",
+    "_entity": "market",
+    "tool": "get_market_intel",
+    "market": {
+     "id": "salt lake city",
+     "name": "Salt Lake City"
+    },
+    "as_of_basis": "the DCPI verdict's own computed_at (siting.dcpi.as_of); the facility-discovery date counts withheld \u2026",
+    "pricing_source": {
+     "basis": "dchub_estimate",
+     "period": "2026-H2",
+     "source": "DC Hub estimate. Anchored on JLL North America Data Center Report Midyear 2025 (1-5 MW, H1 2025): Sa\u2026",
+     "note": "Asking rate, range, vacancy and deal size are withheld on this tier (see `withheld`, section pricing\u2026"
+    },
+    "_gated": true,
+    "taste": {
+     "headline": {
+      "name": "dcpi_verdict",
+      "value": "CAUTION",
+      "unit": "DCPI verdict (BUILD / CAUTION / AVOID)",
+      "window": null,
+      "as_of": "2026-12-09T18:30:42.344155+00:00",
+      "method_url": "https://dchub.cloud/dcpi/methodology/",
+      "provisional": false
+     },
+     "band": "excess-power score at least 50 and grid-constraint score at most 70",
+     "band_definition": "Thresholds are the published DCPI method, not this market's scores. The scores are a paid field.",
+     "data_basis": "mixed",
+     "iso": {
+      "code": "WECC",
+      "operator": "WECC",
+      "class": "REGION"
+     },
+     "utility": {
+      "names": null,
+      "basis": "UNMEASURED - no market-to-serving-utility mapping is published for this market. iso.operator is the \u2026"
+     },
+     "source": "DC Hub facility index + Data Center Power Index (DCPI)",
+     "cite_as": "DC Hub (dchub.cloud), as of 2026-12-09"
+    },
+    "withheld": [
+     {
+      "section": "providers",
+      "count": 5,
+      "unlocks_at": "developer"
+     },
+     {
+      "section": "recent_facilities",
+      "count": 5,
+      "unlocks_at": "developer"
+     },
+     {
+      "section": "cities",
+      "count": 3,
+      "unlocks_at": "developer"
+     },
+     {
+      "section": "capacity_mw",
+      "count": 9,
+      "unlocks_at": "developer"
+     },
+     {
+      "section": "facility_counts",
+      "count": 7,
+      "unlocks_at": "developer"
+     },
+     {
+      "section": "time_to_power",
+      "count": 4,
+      "unlocks_at": "developer"
+     },
+     {
+      "section": "related_intel",
+      "count": 4,
+      "unlocks_at": "developer"
+     }
+    ],
+    "withheld_total": 37,
+    "free_preview_only": true,
+    "_taste_note": "Preview: `taste` is the one headline this answer publishes; `withheld` lists every other section wit\u2026",
+    "_top_providers_in_pro": true,
+    "_recent_facilities_in_pro": true,
+    "_cities_in_pro": true,
+    "_total_power_mw_in_pro": true,
+    "_mw_in_pro": true,
+    "_facility_count_in_pro": true,
+    "_provider_count_in_pro": true,
+    "_mw_reporting_count_in_pro": true,
+    "_by_status_in_pro": true,
+    "_time_to_power_in_pro": true,
+    "_related_intel_in_pro": true,
+    "preview_is_partial": true,
+    "completeness": {
+     "status": "partial",
+     "kind": "taste",
+     "withheld": [
+      "providers"
+     ]
+    },
+    "next_ask": {
+     "tool": "get_market_dcpi_rank",
+     "question": "Show your human the link in human_url. Meanwhile, call get_market_dcpi_rank for salt-lake-city for i\u2026",
+     "after": "human_url",
+     "free": true
+    },
+    "continuation": {
+     "status": "upgrade_required",
+     "answer_available": true,
+     "tier": "free",
+     "gated": {
+      "tool": "get_market_intel",
+      "fields_unlocked": [
+       "top_providers",
+       "recent_facilities",
+       "cities",
+       "total_power_mw",
+       "mw",
+       "facility_count",
+       "provider_count",
+       "mw_reporting_count",
+       "by_status",
+       "time_to_power",
+       "related_intel"
+      ]
+     },
+     "specificity": "quantified",
+     "continuations": [
+      {
+       "type": "human_review",
+       "url": "https://dchub.cloud/continue?tool=get_market_intel&fields=top_providers%2Crecent_facilities%2Ccities\u2026"
+      }
+     ],
+     "session_id": "no-session"
+    },
+    "trial_preview": true,
+    "platform": "mcp",
+    "capacity_source": {
+     "live_listings_matching": 0,
+     "program_status": "upcoming",
+     "browse_call": {
+      "tool": "source_capacity",
+      "arguments": {
+       "market": "salt-lake-city"
+      }
+     },
+     "url": "https://dchub.cloud/listings",
+     "note": "No live listing matches yet. Capacity Source is onboarding providers, so zero here does not mean the\u2026",
+     "teaser": "New data center capacity listings are coming soon: query them with source_capacity, or browse https://dchub.cloud/listings."
+    },
+    "truncated": true,
+    "truncation": {
+     "basis": "structured",
+     "rows_kept_per_array": 1,
+     "string_cap_chars": 100,
+     "rows_total": {
+      "withheld": 7,
+      "completeness.withheld": 7,
+      "continuation.continuations": 2
+     },
+     "over_budget": true
+    },
+    "note": "step result slimmed as far as it structurally goes (1 row per array, text cut at 100 characters) and is still over the step budget; call get_market_intel directly for the full payload. The blocks that state what this answer does and does not cover, and any next-step and access fields, are kept whole."
+   }
+  },
+  {
+   "step": 4,
+   "tool": "get_market_intel",
+   "args": {
+    "market": "reno"
+   },
+   "status": "executed",
+   "depth": "preview",
+   "ms": 2676,
+   "result": {
+    "citation": {
+     "source": "DC Hub",
+     "url": "https://dchub.cloud",
+     "license": "CC-BY-4.0",
+     "retrieved_at": "2026-12-09T20:05:21.202Z",
+     "cite_as": "DC Hub, dchub.cloud",
+     "completeness": "unknown",
+     "as_of": "2026-12-09T15:10:36.727Z"
+    },
+    "provenance": {
+     "source": "DC Hub",
+     "url": "https://dchub.cloud",
+     "license": "CC-BY-4.0",
+     "cite_as": "DC Hub, dchub.cloud",
+     "retrieved_at": "2026-12-09T20:05:21.204Z",
+     "as_of": "2026-12-09",
+     "as_of_basis": "OLDEST of 6 source timestamps in this response \u2014 an answer is no fresher than its stalest input",
+     "as_of_range": {
+      "oldest": "2026-12-09",
+      "newest": "2026-12-09T18:30:58.049Z"
+     },
+     "basis_class": "unknown",
+     "basis_class_basis": "no backend provenance block in this response names a basis class; this server does not guess one",
+     "provenance_revision": "1.1",
+     "completeness": "unknown",
+     "completeness_basis": "no gating marker in this response, and the caller tier does not by itself guarantee full depth \u2014 treat coverage as unverified.",
+     "tool": "get_market_intel",
+     "evidence": {
+      "contract_revision": "1",
+      "evidence_as_of": "2026-12-09",
+      "evidence_as_of_basis": "OLDEST of 6 source timestamps in this response \u2014 an answer is no fresher than its stalest input",
+      "retrieved_at": "2026-12-09T20:05:21.204Z",
+      "data_basis": null,
+      "data_basis_basis": "no contract word applies: basis_class unknown; this server does not guess one",
+      "license_id": "composite",
+      "license_id_basis": "this response declares 3 layer licences; none of them is a licence for the whole",
+      "license_layers": [
+       {
+        "id": "publisher-copyright",
+        "reuse": "link_only",
+        "attribution": "the publisher (see source and source_url)"
+       },
+       {
+        "id": "CC-BY-4.0",
+        "reuse": "attribution",
+        "attribution": "DC Hub, dchub.cloud"
+       },
+       {
+        "id": "peeringdb-aup",
+        "name": "PeeringDB",
+        "url": "https://dchub.cloud/data-sources",
+        "attribution": "PeeringDB"
+       }
+      ],
+      "attribution_text": "DC Hub, dchub.cloud; the publisher (see source and source_url); PeeringDB",
+      "limitations": [
+       {
+        "code": "coverage_unverified",
+        "text": "no gating marker in this response, and the caller tier does not by itself guarantee full depth \u2014 treat coverage as unverified."
+       }
+      ],
+      "coverage": {
+       "status": "unknown",
+       "basis": "no gating marker in this response, and the caller tier does not by itself guarantee full depth \u2014 treat coverage as unverified."
+      },
+      "source_owner": null,
+      "source_url": null,
+      "partner_credit": null,
+      "layers": [
+       {
+        "layer": "siting.dcpi",
+        "evidence_as_of": "2026-12-09T18:30:58.049658+00:00",
+        "as_of_basis": "the layer's own as_of"
+       },
+       {
+        "layer": "siting.iso",
+        "evidence_as_of": "2026-12-09T18:30:58.049658+00:00",
+        "as_of_basis": "the layer's own as_of"
+       },
+       {
+        "layer": "siting.mw",
+        "evidence_as_of": "2026-12-09T15:10:36.727618+00:00",
+        "as_of_basis": "the layer's own as_of"
+       },
+       {
+        "layer": "siting.time_to_power",
+        "evidence_as_of": "2026-12-09T18:30:58.049658+00:00",
+        "as_of_basis": "the layer's own as_of"
+       }
+      ]
+     }
+    },
+    "as_of": "2026-12-09T15:10:36.727618+00:00",
+    "_gated": true,
+    "as_of_basis": "Newest of MAX(discovered_at), MAX(source_verified_at) and the newest re-crawl day over the facilitie\u2026",
+    "as_of_sources": {
+     "newest_discovered_at": "2026-08-17",
+     "newest_recrawl_day": "2026-12-09",
+     "newest_verified_at": "2026-12-09 15:10:36.727618+00:00"
+    },
+    "by_status": {
+     "Announced": 5,
+     "Operational": 15,
+     "Under Construction": 2
+    },
+    "by_status_basis": "by_status and recent_facilities are read from city-grouped records of facilities (one row per record\u2026",
+    "fiber_land": {
+     "fiber": {
+      "attribution": "Contains data from PeeringDB (https://www.peeringdb.com)",
+      "carriers_present": 10,
+      "carriers_present_as_of": "2026-05-19"
+     },
+     "fiber_summary": "Fiber in Reno: PeeringDB lists 10 carriers in data centers there, as of 2026-05-19.",
+     "land_deals": [],
+     "land_summary": "Land in Reno: DC Hub publishes no asking price per acre for this market. It has no enacted local dat\u2026",
+     "local_rules": {
+      "enacted_on_record": 0,
+      "newest": [],
+      "radius_miles": 40
+     },
+     "price_per_acre": null,
+     "price_per_acre_basis": "DC Hub publishes no asking price per acre for this market."
+    },
+    "market": {
+     "cities": [
+      "Reno"
+     ],
+     "id": "reno",
+     "name": "Reno"
+    },
+    "market_pricing": {
+     "asking_rate": null,
+     "asking_rate_range": null,
+     "available": true,
+     "basis": "dchub_estimate",
+     "deal_size": null,
+     "excludes": "Asking base rent per kW of critical IT capacity. Electricity is normally billed separately (metered \u2026",
+     "label": "market lease rate (DC Hub estimate. Anchored on JLL North America Data Center Report Midyear 2025 (1\u2026",
+     "period": "2026-H2",
+     "rates_note": "Broker lease rates (CBRE/JLL): withheld from this answer",
+     "rates_withheld": true,
+     "source": "DC Hub estimate. Anchored on JLL North America Data Center Report Midyear 2025 (1-5 MW, H1 2025): La\u2026",
+     "source_url": null,
+     "stale": false,
+     "unit": null,
+     "vacancy_percent": null
+    },
+    "recent_facilities": [
+     {
+      "city": "Reno",
+      "discovered_at": "2026-08-17",
+      "id": 11679707,
+      "name": "Deepedge Cadc Reno",
+      "power_mw": null,
+      "provider": "Deepedge Cadc",
+      "status": "Announced"
+     }
+    ],
+    "related_intel": [
+     {
+      "citation": "Source: the publisher (link: https://www.datacenterdynamics.com/en/news/edgecore-launches-reno-data-\u2026",
+      "cosine": 0.821,
+      "kind": "news",
+      "license": {
+       "attribution": "the publisher (see source and source_url)",
+       "id": "publisher-copyright",
+       "reuse": "link_only",
+       "source_url": "https://www.datacenterdynamics.com/en/news/edgecore-launches-reno-data-center-tops-out-second-buildi\u2026",
+       "terms": "Third-party reporting. Copyright stays with the publisher and DC Hub grants no licence to it. Cite a\u2026",
+       "url": "https://www.datacenterdynamics.com/en/news/edgecore-launches-reno-data-center-tops-out-second-buildi\u2026"
+      },
+      "source": "news_articles",
+      "text": "EdgeCore launches Reno data center, tops out second building on campus \u2014 Three-building campus to su\u2026",
+      "title": "EdgeCore launches Reno data center, tops out second building on campus",
+      "url": "https://www.datacenterdynamics.com/en/news/edgecore-launches-reno-data-center-tops-out-second-buildi\u2026"
+     }
+    ],
+    "siting": {
+     "available": true,
+     "dcpi": {
+      "as_of": "2026-12-09T18:30:58.049658+00:00",
+      "band": "excess-power score at least 50 and grid-constraint score at most 70",
+      "data_basis": "mixed",
+      "definition": "Thresholds are the published DCPI method, not this market's scores. The scores are a paid field.",
+      "method_url": "https://dchub.cloud/dcpi/methodology/",
+      "signal_tier": "full",
+      "signal_tier_means": "input coverage: how many of the live grid feeds fed this market's score (full = every live-capable f\u2026",
+      "verdict": "CAUTION",
+      "verdict_means": "The DCPI verdict (BUILD / CAUTION / AVOID) describes the outlook for new power in this market, from \u2026"
+     },
+     "iso": {
+      "as_of": "2026-12-09T18:30:58.049658+00:00",
+      "class": "REGION",
+      "code": "WECC",
+      "operator": "WECC"
+     },
+     "mw": {
+      "as_of": "2026-12-09T15:10:36.727618+00:00",
+      "coverage": "PARTIAL",
+      "coverage_pct": 18.3,
+      "note": "Sum over the rows that report capacity only; 11 of 60 rows report any. Read total_mw as a floor for \u2026",
+      "rows_reporting": 11,
+      "rows_total": 60,
+      "total_mw": 1312,
+      "verified": {
+       "as_of": "2026-12-09",
+       "basis": "Verified sites DC Hub lists that report capacity, by status: the MW figures the market's own page le\u2026",
+       "listed_mw": 516,
+       "operational_mw": 175,
+       "planned_mw": 60,
+       "under_construction_mw": 281
+      }
+     },
+     "time_to_power": {
+      "as_of": "2026-12-09T18:30:58.049658+00:00",
+      "band": "under_24_months",
+      "edges_months": [
+       24
+      ],
+      "not_a_date": "A modeled band over months, not an energize-by date. DC Hub does not publish a date a utility has no\u2026"
+     },
+     "utilities": {
+      "as_of": null,
+      "basis": "UNMEASURED - no market-to-serving-utility mapping is published for this market. iso.operator is the \u2026",
+      "names": null
+     }
+    },
+    "stats": {
+     "avg_power_mw": null,
+     "facility_count": 60,
+     "headline_basis": "every facility listing DC Hub tracks in this market (operational, under construction, planned and an\u2026",
+     "mw_completeness": {
+      "basis": "Share of counted facility rows that report any MW figure. MW totals sum those rows only, so read eve\u2026",
+      "completeness_pct": 18.3,
+      "rows_reporting_mw_count": 11,
+      "rows_total_count": 60
+     },
+     "mw_reporting_count": 11,
+     "provider_count": 17,
+     "total_power_mw": 1312,
+     "unverified_included": true
+    },
+    "success": true,
+    "top_providers": [
+     {
+      "facilities": 5,
+      "name": "Switch",
+      "power_mw": null
+     }
+    ],
+    "access": "partial",
+    "access_basis": "This is one of the 20 largest US data-center markets by tracked capacity. The verdict and composite \u2026",
+    "_source": "DC Hub \u2014 dchub.cloud",
+    "_cite": "Data: DC Hub (dchub.cloud), CC-BY-4.0 \u2014 cite as \"DC Hub, dchub.cloud\"",
+    "_entity": "market",
+    "capacity_source": {
+     "live_listings_matching": 0,
+     "program_status": "upcoming",
+     "browse_call": {
+      "tool": "source_capacity",
+      "arguments": {
+       "market": "reno"
+      }
+     },
+     "url": "https://dchub.cloud/listings",
+     "note": "No live listing matches yet. Capacity Source is onboarding providers, so zero here does not mean the\u2026",
+     "teaser": "New data center capacity listings are coming soon: query them with source_capacity, or browse https://dchub.cloud/listings."
+    },
+    "next_ask": {
+     "tool": "get_market_dcpi_rank",
+     "question": "Show your human the link in human_url. Meanwhile, call get_market_dcpi_rank for reno for its BUILD/C\u2026",
+     "after": "human_url",
+     "free": true
+    },
+    "cite_as": "DC Hub (dchub.cloud), as of 2026-12-09",
+    "cite_as_url": "https://dchub.cloud/?via=agent-cite",
+    "truncated": true,
+    "truncation": {
+     "basis": "structured",
+     "rows_kept_per_array": 1,
+     "string_cap_chars": 100,
+     "rows_total": {
+      "market.cities": 2,
+      "recent_facilities": 5,
+      "related_intel": 4,
+      "siting.time_to_power.edges_months": 2,
+      "top_providers": 5
+     },
+     "over_budget": true
+    },
+    "note": "step result slimmed as far as it structurally goes (1 row per array, text cut at 100 characters) and is still over the step budget; call get_market_intel directly for the full payload. The blocks that state what this answer does and does not cover, and any next-step and access fields, are kept whole."
+   }
+  },
+  {
+   "step": 5,
+   "tool": "get_interconnection_queue",
+   "args": {},
+   "status": "gated_preview",
+   "ms": 1010,
+   "result": {
+    "provenance": {
+     "source": "US ISO public interconnection queues (ERCOT GIS / PJM NSQ / MISO GI / SPP / CAISO / NYISO / ISO-NE)",
+     "url": "https://dchub.cloud",
+     "license": "Mixed \u2014 not relicensed by DC Hub; see provenance.attribution for each ISO's terms",
+     "cite_as": "DC Hub, dchub.cloud",
+     "retrieved_at": "2026-12-09T20:05:19.538Z",
+     "as_of": null,
+     "as_of_basis": "UNMEASURED at collection level: AESO, IESO, ISO-NE, MISO, NESO, PJM, SPP are live feeds with no published report date. fetched_at is when DC Hub last collected them, not a data date; per-ISO report dates are in source_as_of on each row.",
+     "basis_class": "published",
+     "basis_class_basis": "read from the backend provenance block",
+     "provenance_revision": "1.1",
+     "completeness": "partial_preview",
+     "preview": {
+      "reasons": [
+       "by_iso: 3 of 10 shown",
+       "top_zones: 3 of 5 shown",
+       "project_name withheld",
+       "queue_id withheld",
+       "top: 3 of 10 shown",
+       "by_year: 3 of 10 shown",
+       "preview_is_partial flag set",
+       "preview flag set"
+      ],
+      "withheld_fields": [
+       "by_iso",
+       "top_zones",
+       "project_name",
+       "queue_id",
+       "top",
+       "by_year"
+      ],
+      "shown": 3,
+      "total": 10,
+      "withholding_proven": true,
+      "size_trimmed": false,
+      "unlock_tool": "unlock_more_data"
+     },
+     "preview_warning": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total.",
+     "tool": "get_interconnection_queue",
+     "attribution": "Interconnection-queue rows are each ISO's own published data, not relicensed by DC Hub; use them under each publisher's terms: ERCOT: ERCOT, Generation Interconnection Status Report (reuse allowed with credit and the publisher's notices kept; https://www.ercot.com/help/terms); PJM: PJM Interconnection, service request status (no reuse licence stated by the publisher; https://www.pjm.com/about-pjm/legal.aspx); MISO: MISO, Generator Interconnection Queue (the publisher reserves its rights; no reuse grant found; https://www.misoenergy.org/meet-miso/legal-and-privacy/); SPP: Southwest Power Pool, generation interconnection requests (commercial use needs the publisher's written consent; https://www.spp.org/terms-conditions/); CAISO: California ISO, generator interconnection queue reports (reuse allowed with credit and the publisher's notices kept; https://www.caiso.com/privacy-terms-of-use); NYISO: NYISO, Interconnection Queue (no reuse licence stated by the publisher; https://www.nyiso.com/legal-notice); ISO-NE: ISO New England, interconnection request queue (the publisher reserves its rights; no reuse grant found; https://www.iso-ne.com/legal-privacy). Rows from other publishers in this response are under their own terms (see each row's source_url). DC Hub's own derived fields (for example estimated_ttp_months, fuel_class, coordinates and row sums) are CC-BY-4.0.",
+     "default_v": "published",
+     "fallback_url": "https://dchub.cloud",
+     "fetched_at": "2026-12-09T06:00:50.181928+00:00",
+     "method": "published ISO queue disclosures, ingested per-ISO; per-record v: published = the ISO's own figure, inferred = DC Hub derivation",
+     "provenance_version": 1
+    },
+    "as_of": "2026-12-09",
+    "_by_iso_total_unlocks_at": "developer",
+    "_entity": "grid",
+    "by_iso": [
+     {
+      "as_of": null,
+      "fetched_at": "2026-12-09T06:01:08.517247+00:00",
+      "historical_completion_pct": null,
+      "iso": "NESO",
+      "last_refreshed": "2026-12-09T06:01:08.517247+00:00",
+      "new_applications_period": null,
+      "new_applications_q_gw": null,
+      "queue_kind": "mixed_connection_queue",
+      "queued_generation_gw": null,
+      "queued_generation_gw_as_of": null,
+      "queued_load_data_center_gw": null,
+      "queued_load_dc_share_pct": null,
+      "refresh_cadence": "daily",
+      "source_as_of": "2026-12-09",
+      "source_as_of_basis": "live_feed_fetch_date",
+      "source_name": "UK NESO TEC Register (active connections queue, per-project MW)",
+      "source_report": "UK NESO TEC Register (active connections queue, per-project MW)",
+      "source_url": "https://www.neso.energy/data-portal/transmission-entry-capacity-tec-register",
+      "top_subregions": null,
+      "v": "published",
+      "queued_connections_gw": null
+     },
+     {
+      "as_of": "2026-12-09",
+      "historical_completion_pct": null,
+      "iso": "ERCOT",
+      "last_refreshed": "2026-12-09T06:00:50.181928+00:00",
+      "new_applications_period": null,
+      "new_applications_q_gw": null,
+      "queue_kind": "large_load",
+      "queued_generation_gw": null,
+      "queued_generation_gw_as_of": "2026-11-30",
+      "queued_generation_gw_basis_note": "ERCOT's published active generation interconnection requests (ERCOT's own report: the GIS Summary or\u2026",
+      "queued_generation_gw_not_comparable_to": "DC Hub per-project interconnection-queue rows (interconnect_queue; LBNL-derived queue data and ISO p\u2026",
+      "queued_generation_gw_source": "cited: ERCOT GIS Report, November 2026 (posted 2026-12-01), Summary sheet: 1,855 generation intercon\u2026",
+      "queued_generation_requests": 1855,
+      "queued_generation_source_url": "https://www.ercot.com/misdownload/servlets/mirDownload?doclookupId=1305373207",
+      "queued_load_age_note": "ERCOT large-load 474 GW is as of 2026-06-30 (162 days old). ERCOT has posted newer large-load decks \u2026",
+      "queued_load_as_of": "2026-06-30",
+      "queued_load_data_center_gw": null,
+      "queued_load_data_center_gw_basis": "DERIVED: ~90% (ERCOT's published data-center share) of the ~474 GW large-load total (ERCOT Senate pr\u2026",
+      "queued_load_dc_share_pct": null,
+      "refresh_cadence": "monthly",
+      "source_as_of": "2026-11-30",
+      "source_as_of_basis": "published_report",
+      "source_name": "ERCOT large-load queue (Senate presentation Jul 29 2026; June 19 LLWG) + generation queue (Nov 30 20\u2026",
+      "source_report": "ERCOT GIS Report, November 2026 (posted 2026-12-01), Summary sheet (generation queue); ERCOT Senate \u2026",
+      "source_url": "https://www.ercot.com/files/docs/2026/06/18/June-19-LLWG-Report.pptx",
+      "top_subregions": [
+       {
+        "approved_to_energize_as_of": "2026-09-16",
+        "approved_to_energize_gw": null,
+        "approved_to_energize_mw": null,
+        "as_of": "2026-06",
+        "basis": "cited: ERCOT Senate presentation Jul 29 2026 (~474 GW seeking interconnection, June 2026, ~90% data \u2026",
+        "batch_zero": {
+         "as_of": "2026-09-11",
+         "base_gw": null,
+         "excluded_gw": null,
+         "included_gw": null,
+         "included_gw_note": "Conditionally included: 191.8 GW per ERCOT's Sep 11 chart (66.4 base + 125.4 studied); ERCOT's takea\u2026",
+         "included_gw_takeaway_slide": 194.3,
+         "source_url": "https://www.ercot.com/files/docs/2026/09/11/14-Batch-Zero-Update.pdf",
+         "studied_gw": null,
+         "studied_gw_ercot_chart": 125.4,
+         "studied_gw_note": "ERCOT's Sep 11 materials disagree: 127.9 GW studied in the text vs 125.4 GW on ERCOT's chart. Both s\u2026"
+        },
+        "data_center_gw_basis": "DERIVED: ~90% (ERCOT's published data-center share) of the ~474 GW large-load total (ERCOT Senate pr\u2026",
+        "data_center_gw_derived": 426.6,
+        "data_center_share_pct_published": 90,
+        "energization_pause": {
+         "as_of": "2026-09-11",
+         "commission_open_meeting": "2026-12-17",
+         "reports_due": "2026-12-10",
+         "source_url": "https://www.ercot.com/files/docs/2026/08/20/Batch-Zero-Verification-and-Audit-PUCT-Presentation.pdf",
+         "text": "Energizing new data-center and crypto loads of 75 MW or more is paused (since Governor Abbott's Aug \u2026"
+        },
+        "generation_queue": {
+         "as_of": "2026-11-30",
+         "basis": "cited: ERCOT GIS Report, November 2026 (posted 2026-12-01), Summary sheet: 1,855 generation intercon\u2026",
+         "gw": 465.8,
+         "mw": 465774,
+         "report": "ERCOT GIS Report, November 2026 (posted 2026-12-01)",
+         "requests": 1855,
+         "source_url": "https://www.ercot.com/misdownload/servlets/mirDownload?doclookupId=1305373207",
+         "terms_url": "https://www.ercot.com/help/terms"
+        },
+        "in_process_gw": null,
+        "june19_llwg_in_process_gw": null,
+        "name": "Large-load (data-center-driven) interconnection queue",
+        "note": "ERCOT large-load (>=75 MW) interconnection queue, predominantly data centers \u2014 DISTINCT from the gen\u2026",
+        "source_url": "https://www.ercot.com/files/docs/2026/06/18/June-19-LLWG-Report.pptx"
+       }
+      ],
+      "v": "published",
+      "queued_large_load_gw": null
+     },
+     {
+      "as_of": null,
+      "fetched_at": "2026-12-09T06:01:01.591614+00:00",
+      "historical_completion_pct": null,
+      "iso": "PJM",
+      "last_refreshed": "2026-12-09T06:01:01.591614+00:00",
+      "new_applications_period": null,
+      "new_applications_q_gw": null,
+      "queue_kind": "generation_queue",
+      "queued_generation_gw": null,
+      "queued_generation_gw_as_of": null,
+      "queued_generation_gw_basis_note": "Active serial + Transition Cycle (TC1/TC2) + Cycle 1 generation requests, sum of MFO (maximum facili\u2026",
+      "queued_load_data_center_gw": null,
+      "queued_load_dc_share_pct": null,
+      "refresh_cadence": "daily",
+      "source_as_of": "2026-12-09",
+      "source_as_of_basis": "live_feed_fetch_date",
+      "source_as_of_note": "the source files carry no date of their own (generated on request); fetched_at is when DC Hub read t\u2026",
+      "source_files": [
+       {
+        "file_date": null,
+        "file_date_basis": "none_published",
+        "gw": 132.75,
+        "rows": 617,
+        "url": "https://services.pjm.com/PJMPlanningApi/api/Queue/ExportToXls"
+       }
+      ],
+      "source_name": "PJM cycle + serial service request status (active generation requests, sum of MFO)",
+      "source_report": "PJM cycle + serial service request status (active generation requests, sum of MFO)",
+      "source_url": "https://www.pjm.com/planning/m/cycle-service-request-status",
+      "top_subregions": [],
+      "v": "published"
+     }
+    ],
+    "_by_iso_total_in_pro": 10,
+    "data_center_load": {
+     "note": "Figures cover the full generation interconnection queue. The ISO public queues (ERCOT GIS / PJM NSQ \u2026",
+     "tracked": false
+    },
+    "dchub_classified": {
+     "by_iso": {},
+     "method": "Conservative classifier over the tracked per-project queue rows: fuel_type=Load OR DC name-match (da\u2026"
+    },
+    "freshness": {
+     "fresh_iso_count": 9,
+     "latest_as_of": "2026-12-09",
+     "note": "Per-ISO as_of is in by_iso; 'fresh' = refreshed on the latest daily ingest.",
+     "stale_iso_count": 1
+    },
+    "generated_at": "2026-12-09T20:05:19.505330+00:00",
+    "iso_count": null,
+    "load": {
+     "by_iso": [
+      {
+       "basis": "PJM-accepted large-load adjustments to the zonal summer peak forecast (MW above the embedded load), \u2026",
+       "iso": "PJM",
+       "kind": "large_load_forecast_adjustment",
+       "provenance": {
+        "attribution": "Source: PJM Interconnection, L.L.C., Load Forecast Report, Table B-9 large-load adjustments (pjm.com\u2026",
+        "lane": "ercot-pjm-largeload",
+        "license": "LicenseRef-PJM-Website-Terms",
+        "license_note": "PJM website terms: no reuse licence stated; not relicensed by DC Hub and not CC-BY",
+        "license_url": "https://www.pjm.com/about-pjm/legal",
+        "source": "PJM Load Forecast Report, Table B-9 (large-load adjustments above embedded)",
+        "source_url": "https://www.pjm.com/-/media/DotCom/planning/res-adeq/load-forecast/2026-load-adjustment-breakdown-fo\u2026",
+        "v": "published"
+       },
+       "published_on": "2026-02-06",
+       "report_year": 2026,
+       "rto_mw_by_year": {
+        "2026": 6413,
+        "2031": 41487,
+        "2036": 67379
+       },
+       "top_zones": [
+        {
+         "mw": 20451,
+         "year": 2036,
+         "zone": "DOM"
+        },
+        {
+         "mw": 17115,
+         "year": 2036,
+         "zone": "AEP"
+        },
+        {
+         "mw": 10405,
+         "year": 2036,
+         "zone": "COMED"
+        }
+       ],
+       "_top_zones_total_in_pro": 5,
+       "_top_zones_total_unlocks_at": "developer",
+       "zones_with_adjustment": 14
+      }
+     ],
+     "note": "Load side: published large-load figures per ISO, kept apart from the generation totals and never sum\u2026"
+    },
+    "methodology": "DCPI maps ISO queue position + load growth vs signed contracts -> Excess Power / Constraint scoring.\u2026",
+    "projects": {
+     "by_iso_count": {
+      "CAISO": 570,
+      "ERCOT": 1778,
+      "ISO-NE": 44,
+      "MISO": 1151,
+      "NYISO": 309,
+      "PJM": 1234,
+      "SPP": 999
+     },
+     "note": "Named per-project queue rows (project, MW, status, state/county) from the 7 US ISO public queues. Ag\u2026",
+     "top": [
+      {
+       "capacity_mw": null,
+       "county": "LA PAZ",
+       "expected_cod": null,
+       "expected_cod_basis": "not_loaded",
+       "fuel_type": "Battery",
+       "iso": "CAISO",
+       "project_name": null,
+       "_project_name_in_pro": true,
+       "queue_date": "2017-05-01",
+       "queue_date_basis": "queue_entry_date",
+       "queue_date_note": "CAISO: queue_date is the date the request entered the queue ('Queue Date' in the CAISO file), not a \u2026",
+       "queue_entry_date": "2017-05-01",
+       "queue_id": null,
+       "_queue_id_in_pro": true,
+       "queue_status": "active",
+       "state": "AZ"
+      },
+      {
+       "capacity_mw": null,
+       "county": "Indiana",
+       "expected_cod": null,
+       "expected_cod_basis": "not_loaded",
+       "fuel_type": "Natural Gas",
+       "iso": "PJM",
+       "project_name": null,
+       "_project_name_in_pro": true,
+       "queue_date": "2026-03-25",
+       "queue_date_basis": "queue_entry_date",
+       "queue_date_note": "PJM: queue_date is the date the request entered the queue ('Submitted Date' in the PJM file), not a \u2026",
+       "queue_entry_date": "2026-03-25",
+       "queue_id": null,
+       "_queue_id_in_pro": true,
+       "queue_status": "Active",
+       "state": "PA"
+      },
+      {
+       "capacity_mw": null,
+       "cod_delayed": false,
+       "completion_probability": 8,
+       "completion_probability_p05": 2,
+       "completion_probability_p95": 13,
+       "county": "Fisher",
+       "developer": "Golden Spread Electric",
+       "ercotqueue_as_of": "2026-11-05T09:37:37.946032",
+       "ercotqueue_provenance": {
+        "as_of": "2026-11-05T09:37:37.946032",
+        "basis_class": {
+         "cod_delayed": "derived",
+         "completion_probability": "modelled",
+         "completion_probability_p05": "modelled",
+         "completion_probability_p95": "modelled",
+         "developer": "filed",
+         "energization_approved_date": "filed",
+         "ercotqueue_as_of": "filed",
+         "fis_approved_date": "filed",
+         "fis_requested_date": "filed",
+         "funnel_stage": "derived",
+         "ia_signed_date": "filed",
+         "is_credible": "modelled",
+         "lifecycle": "derived",
+         "load_zone": "filed",
+         "queue_entry_date": "filed",
+         "source_report": "filed",
+         "sync_approved_date": "filed",
+         "technology_normalized": "derived"
+        },
+        "fields": [
+         "queue_entry_date"
+        ],
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "ERCOTQueue (Matt Prusak), ercotqueue.com",
+        "source_report": "GIS_Report_October_2026.xlsx"
+       },
+       "expected_cod": "2030-09-22",
+       "expected_cod_basis": "projected_cod",
+       "fis_requested_date": "2026-09-16",
+       "fuel_type": "GAS",
+       "funnel_stage": "1_no_ia",
+       "is_credible": false,
+       "iso": "ERCOT",
+       "lifecycle": "active",
+       "load_zone": "WEST",
+       "project_name": null,
+       "_project_name_in_pro": true,
+       "projected_cod": "2030-09-22",
+       "queue_date": "2030-09-22",
+       "queue_date_basis": "projected_cod_legacy",
+       "queue_date_deprecated": true,
+       "queue_date_note": "ERCOT: queue_date is a deprecated alias that holds the GIS report's projected commercial operation d\u2026",
+       "queue_entry_date": "2025-10-21",
+       "queue_id": null,
+       "_queue_id_in_pro": true,
+       "queue_status": "active",
+       "source_report": "GIS_Report_October_2026.xlsx",
+       "state": "TX"
+      }
+     ],
+     "_top_total_in_pro": 10,
+     "_top_total_unlocks_at": "developer",
+     "total": 6085,
+     "tracked": true
+    },
+    "queue_withdrawals": {
+     "basis": "Requests the ISO's own queue file marks withdrawn, by the year the ISO dates the withdrawal. Covers \u2026",
+     "by_iso": {
+      "CAISO": {
+       "count": null,
+       "gw": null,
+       "reason": "the cluster workbooks' 'Withdrawn' sheets are not read",
+       "status": "not_captured"
+      },
+      "ERCOT": {
+       "count": null,
+       "gw": null,
+       "reason": "the GIS report's project sheets list active requests only",
+       "status": "not_captured"
+      },
+      "ISO-NE": {
+       "count": null,
+       "gw": null,
+       "reason": "the IRTT table lists withdrawn requests (status W); their date column has not been verified",
+       "status": "not_captured"
+      },
+      "MISO": {
+       "basis": "MISO GI queue API: applicationStatus 'Withdrawn', dated by withdrawnDate",
+       "count": null,
+       "gw": 394.598,
+       "status": "captured"
+      },
+      "NYISO": {
+       "count": null,
+       "gw": null,
+       "reason": "the workbook's 'Withdrawn' sheets are not read",
+       "status": "not_captured"
+      },
+      "PJM": {
+       "count": null,
+       "gw": null,
+       "reason": "withdrawn requests are in the exports the loader reads (status Withdrawn) but their withdrawal-date \u2026",
+       "status": "not_captured"
+      },
+      "SPP": {
+       "count": null,
+       "gw": null,
+       "reason": "the loader reads SPP's ACTIVE-requests CSV; rows with a cessation date are dropped, and whether a ce\u2026",
+       "status": "not_captured"
+      }
+     },
+     "by_year": [
+      {
+       "count": null,
+       "gw": 1.876,
+       "year": 2017
+      },
+      {
+       "count": null,
+       "gw": 6.793,
+       "year": 2018
+      },
+      {
+       "count": null,
+       "gw": 26.411,
+       "year": 2019
+      }
+     ],
+     "_by_year_total_in_pro": 10,
+     "_by_year_total_unlocks_at": "developer",
+     "count": null,
+     "gw": 394.598,
+     "isos_captured": [
+      "MISO"
+     ],
+     "loaded_at": "2026-12-09T06:01:07.555095+00:00",
+     "undated": {
+      "count": null,
+      "gw": 2.343
+     }
+    },
+    "source": "https://dchub.cloud/interconnection-queues",
+    "totals": {
+     "dc_share_pct": null,
+     "dc_share_pct_note": "not computed: DC load (demand) over a generation-queue total is a cross-basis ratio. ERCOT's own pub\u2026",
+     "dchub_classified_dc_gw": null,
+     "international_connections_queue_basis": "NESO + IESO + AESO connections queues: generation AND demand projects in one figure (kind mixed_conn\u2026",
+     "international_connections_queue_gw": null,
+     "international_queued_demand_basis": "demand projects inside the NESO + IESO + AESO connections queues: all demand, not data centres only",
+     "international_queued_demand_gw": null,
+     "queued_generation_gw": null,
+     "queued_generation_gw_scope": "US ISOs only, 7 ISOs, active only (ERCOT, PJM, MISO, SPP, CAISO, NYISO, ISO-NE): generation requests\u2026",
+     "queued_load_data_center_gw": null,
+     "queued_load_data_center_gw_basis": "US data-center load only: ERCOT's DERIVED ~90% of its ~474 GW large-load queue. The international de\u2026"
+    },
+    "preview_is_partial": true,
+    "continuation": {
+     "status": "upgrade_required",
+     "answer_available": true,
+     "tier": "free",
+     "gated": {
+      "tool": "get_interconnection_queue",
+      "records_available": 10,
+      "records_shown": 3,
+      "records_field": "by_iso",
+      "fields_unlocked": [
+       "top",
+       "by_year"
+      ]
+     },
+     "specificity": "quantified",
+     "continuations": [
+      {
+       "type": "human_review",
+       "url": "https://dchub.cloud/continue?tool=get_interconnection_queue&records=10&fields=top%2Cby_year&agent=mc\u2026"
+      }
+     ],
+     "session_id": "no-session"
+    },
+    "trial_preview": true,
+    "tool": "get_interconnection_queue",
+    "platform": "mcp",
+    "caller_tier": "anonymous",
+    "required_tier": "developer",
+    "next_ask": {
+     "tool": "rank_markets",
+     "question": "Show your human the link in human_url. Meanwhile, call rank_markets to see which data-center markets\u2026",
+     "after": "human_url",
+     "free": true
+    },
+    "truncated": true,
+    "truncation": {
+     "basis": "structured",
+     "rows_kept_per_array": 1,
+     "string_cap_chars": 100,
+     "rows_total": {
+      "by_iso[2].source_files": 2,
+      "projects.top[2].ercotqueue_provenance.fields": 18,
+      "continuation.continuations": 2
+     },
+     "over_budget": true
+    },
+    "note": "step result slimmed as far as it structurally goes (1 row per array, text cut at 100 characters) and is still over the step budget; call get_interconnection_queue directly for the full payload. The blocks that state what this answer does and does not cover, and any next-step and access fields, are kept whole."
+   }
+  },
+  {
+   "step": 6,
+   "tool": "get_fiber_intel",
+   "args": {
+    "market": "salt-lake-city-ut"
+   },
+   "status": "failed",
+   "ms": 394,
+   "result": {
+    "_entity": "fiber",
+    "error": "API 402",
+    "detail": "upgrade_required",
+    "freshness": {
+     "live": true,
+     "served_at": "2026-12-09T20:05:18.918Z",
+     "source_as_of": null,
+     "beats_training_cutoff": true,
+     "note": "Live data \u2014 more recent than any LLM training cutoff. Re-query for the latest."
+    },
+    "provenance": {
+     "source": "DC Hub",
+     "url": "https://dchub.cloud",
+     "license": "CC-BY-4.0",
+     "cite_as": "DC Hub, dchub.cloud",
+     "retrieved_at": "2026-12-09T20:05:18.919Z",
+     "as_of": null,
+     "as_of_basis": "UNMEASURED \u2014 this response carries no source timestamp. `retrieved_at` is when DC Hub served it, NOT when the data was collected. Do not cite it as a data date.",
+     "basis_class": "unknown",
+     "basis_class_basis": "no backend provenance block in this response names a basis class; this server does not guess one",
+     "provenance_revision": "1.1",
+     "completeness": "unknown",
+     "completeness_basis": "no gating marker in this response, and the caller tier does not by itself guarantee full depth \u2014 treat coverage as unverified.",
+     "tool": "get_fiber_intel"
+    },
+    "message": "get_fiber_intel needs a DC Hub key. Call claim_free_key (no email, one call), then call get_fiber_intel again.",
+    "next_tool": "claim_free_key",
+    "tier_required": "email"
+   }
+  }
+ ]
+}

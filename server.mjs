@@ -357,7 +357,8 @@ import { GENERATION_MIX_RE as _GENERATION_MIX_RE, generationMixAsk as _generatio
   gasPriceSequence as _gasPriceSequence, gasAlsoAsksElectricity as _gasAlsoAsksElectricity } from './lib/plan-entities.mjs';
 import { fiberKind as _fiberKind, pointInfraAsk as _pointInfraAsk, subseaWhere as _subseaWhere, subseaSequence as _subseaSequence,
   fiberKindSequence as _fiberKindSequence, pointInfraSequence as _pointInfraSequence, SUBSEA_RE as _SUBSEA_RE,
-  ixAsk as _fiberIxAsk, routePair as _fiberRoutePair, fiberAddress as _fiberAddress } from './lib/plan-routing.mjs';
+  ixAsk as _fiberIxAsk, routePair as _fiberRoutePair, fiberAddress as _fiberAddress,
+  otherSiteFactorAsk as _otherSiteFactorAsk } from './lib/plan-routing.mjs';
 import { TIER_CANON, FREE_TIER, PLAN_PRICE, _callsPerDay, _rungNum, _rungNumPrice, _paidPlansOutputLine, _planOnLadder, _freeKeyAllowanceText, _freeTierRuleText, _freeTierRuleForGate, _freeOffersLine, FREE_OFFER_EMAIL, _fullAnswersPerToolPerDay, _freeKeyIsDaily, _freeKeyOfferText, _unboundKeyLadderText, ANALYZE_SITE_FREE_LINE, analyzeSiteFreeLine as _analyzeSiteFreeLineFor, analyzeSiteKeylessDailySentence as _analyzeSiteKeylessDailySentence, ANALYZE_SITE_DAILY_EXCEPTION, FOUNDING_URL, PRO_URL, KEYLESS_FIRST_FULL_CLAUSE } from './lib/tier-canon.mjs';
 import { classifyCoverageGap, isEvalIntent, sourceCapacityNoFit } from './lib/coverage-gap.mjs';
 import { keyPathNextOn as _keyPathNextOn, attachKeyPathNext as _attachKeyPathNext } from './lib/key-path-next.mjs';
@@ -488,7 +489,8 @@ import { powerRotationRoute as _powerRotationRoute, powerSupplySequence as _powe
   buildPowerSupplyAnswer as _buildPowerSupplyAnswer, buildGridConstraintsAnswer as _buildGridConstraintsAnswer,
   namedHub as _namedHub, largeLoadAsk as _largeLoadAsk } from './lib/power-rotation-1123.mjs';
 import { buildHazardAnswer as _buildHazardAnswer } from './lib/hazard-answer.mjs';
-import { siteScopeGuide as _siteScopeGuide, withMatchedAddress as _withMatchedAddress } from './lib/site-scope-guide.mjs';
+import { newsRequest as _newsRequest, shapeNewsResult as _shapeNewsResult, fetchNews as _fetchNews } from './lib/news-args.mjs';
+import { siteScopeGuide as _siteScopeGuide, withMatchedAddress as _withMatchedAddress, heldSiteAnswer as _heldSiteAnswer } from './lib/site-scope-guide.mjs';
 import { buildQueueFuelAnswer as _buildQueueFuelAnswer } from './lib/queue-fuel-answer.mjs';
 import { buildPolicyChangesAnswer as _buildPolicyChangesAnswer } from './lib/policy-changes-answer.mjs';
 import { buildPriceNowAnswer as _buildPriceNowAnswer, buildGasPriceAnswer as _buildGasPriceAnswer,
@@ -23357,6 +23359,12 @@ export function _planNamedStates(text) {
       }
     }
     hits.sort((a, b) => a.i - b.i || (b.end - b.i) - (a.end - a.i));
+    // KC finding #119456 (2026-12-09): "250 MW near Kansas City, Missouri" named Kansas AND Missouri, so the plan fanned
+    // out to both states (Wichita, Sedgwick County) instead of searching around Kansas City. A state name followed by
+    // "City" is a city's name, not the state, when the text names another state too.
+    const cityName = (h) => /^\s+City\b/i.test(t.slice(h.end, h.end + 8));
+    const otherState = (h) => hits.some((x) => x.code !== h.code && !cityName(x));
+    for (let k = hits.length - 1; k >= 0; k -= 1) if (cityName(hits[k]) && otherState(hits[k])) hits.splice(k, 1);
     const out = [];
     let prevEnd = -1;
     for (const h of hits) {
@@ -23805,7 +23813,7 @@ export const _PLAN_CLASSES = [
         args_hint: { ...(d.mw ? { min_mw: d.mw } : {}), ...(d.iso ? { iso: d.iso } : {}), geocoded_only: true } },
       { step: 3, tool: 'get_market_dcpi_rank', depends_on: [], estimated_calls: 1,
         why: 'Reality-check the target market: BUILD/CAUTION/AVOID verdict, composite_score, time-to-power — so "found N MW" is weighed against whether the market can actually deliver it. Independent — parallel.',
-        args_hint: { market_slug: '<the market named in the intent, e.g. dallas>' } },
+        args_hint: { market_slug: _planOneMarketHint(d, 'dallas') } },
       // r-planner-v5.5: CONDITIONAL fourth read. Steps 1-3 are all transmission-
       // and market-level; none of them can say what the DISTRIBUTION system will
       // serve. Where the utility files that number this is the only published
@@ -24525,7 +24533,7 @@ export const _PLAN_CLASSES = [
       }] : [{
         step: 3, tool: 'get_market_dcpi_rank', depends_on: [], estimated_calls: 1,
         why: 'Market-level reality check — BUILD/CAUTION/AVOID verdict, composite_score and time-to-power for the market the feeder sits in. Independent — same wave.',
-        args_hint: { market_slug: '<the market named in the intent, e.g. columbus>' },
+        args_hint: { market_slug: _planOneMarketHint(d, 'columbus') },
       }]),
     ],
     alternatives: [
@@ -25532,7 +25540,11 @@ export function _canvasFinalistIsos(payload, cap = 3) {
   const out = [];
   for (const r of rows.slice(0, Math.max(1, cap))) {
     const v = r && typeof r.iso === 'string' ? r.iso.trim() : '';
-    if (v && /^(ERCOT|PJM|MISO|CAISO|SPP|NYISO|ISO-?NE|WECC|SERC|AESO|IESO|ONS|NEM)$/i.test(v) && !out.includes(v)) out.push(v);
+    // Grok LAND 2026-12-09 NEW 1: WECC and SERC are reliability regions, not ISOs. Minted as iso they sent
+    // get_interconnection_queue {iso:"WECC"} (invalid_iso) and get_grid_intelligence {iso:"WECC"} (headline
+    // unmeasured); the answer's no-RTO line (lib/cross-domain-answer.mjs noRtoReason) says why such a pick has none.
+    if (/^(WECC|SERC)$/i.test(v)) continue;
+    if (v && /^(ERCOT|PJM|MISO|CAISO|SPP|NYISO|ISO-?NE|AESO|IESO|ONS|NEM)$/i.test(v) && !out.includes(v)) out.push(v);
   }
   return out;
 }
@@ -27986,6 +27998,17 @@ export function _capacityNotListings(executed, fullOf) {
     return (sc.length && sc.every((e) => sourceCapacityNoFit(full(e) || e.result))) ? CAPACITY_NOT_LISTINGS_LINE : null;
   } catch (_e) { return null; }
 }
+// Grok 12-09 (SLC vs Reno): true when a market_comparison of two or more named markets has an answer whose headline
+// does not name each of them (by its slug words: "salt-lake-city" -> "salt lake city"). Pure.
+export function _comparisonDropsMarket(intentClass, namedMarkets, ia) {
+  try {
+    if (intentClass !== 'market_comparison' || !ia || typeof ia.headline !== 'string') return false;
+    const ms = [...new Set((Array.isArray(namedMarkets) ? namedMarkets : []).filter((x) => typeof x === 'string' && x))];
+    if (ms.length < 2) return false;
+    const h = ia.headline.toLowerCase();
+    return ms.some((m) => !h.includes(m.toLowerCase().replace(/-[a-z]{2}$/, '').replace(/-/g, ' ')));
+  } catch (_e) { return false; }
+}
 /** The intent_answer with the not-listings line added to not_established (once), or the answer unchanged. Pure. */
 export function _withNotListings(ia, line) {
   if (!line || !ia || typeof ia !== 'object' || Array.isArray(ia)) return ia;
@@ -28694,6 +28717,19 @@ const _US_STATE_NAME_RE = /^(?:alabama|alaska|arizona|arkansas|california|colora
 // mints nothing and the steps stay skipped_unresolved — never the nearest
 // tracked market. `rto` is the grid step's iso: a US RTO, else null.
 // Exported for tests. Pure, never throws.
+// Brain 2026-12-09 (Grok siting chain follow-up): a plan step that reads ONE market's DCPI card shows the market the
+// caller PINNED (context market=) instead of the "<the market named in the intent ...>" placeholder, so an agent reading
+// plan_query / recommended_sequence by hand has a real argument. Execution binds that same value (constraintSlug is
+// userCtx.market first). A market named only in the text keeps the placeholder: execution resolves it with its own
+// matcher (_execConstraintSlug) and the plan must not show a slug it might not run (_execResolveArgs fills it).
+export function _planOneMarketHint(d, eg) {
+  try {
+    const o = d && d.__outlook;
+    const slug = o && o.basis === 'caller' && typeof o.slug === 'string' ? o.slug.trim() : '';
+    if (slug && !/[<>]/.test(slug)) return slug;
+  } catch (_e) { /* fall through to the placeholder */ }
+  return `<the market named in the intent, e.g. ${eg}>`;
+}
 export function _planOutlookMarket(text, d) {
   try {
     if (d && d.market) {
@@ -29045,7 +29081,10 @@ export function _planQuery(intent, context) {
         if (fa) d.__address = { query: fa.query, number: fa.label.split(/\s+/)[0], street: fa.label.split(/\s+/).slice(1).join(' '), city: fa.metro ? fa.metro.query : null, state: fa.state };
       }
       win('fiber', d.__address && !d.coords ? 'fiber at the address the question names' : 'fiber at a point');
-    } else if (kind === 'metro' && open(['fiber', ...(ixAsk ? ['colocation', 'facility_search'] : [])])) {
+    // Grok FIBER 2026-12-09: "what internet exchanges are near Cheyenne, Wyoming" scored site_analysis on "near <Place>"
+    // alone (1.5) and read site risk; "in Cheyenne" read fiber. An IX ask that names no other site factor is a fiber ask.
+    } else if (kind === 'metro' && open(['fiber', ...(ixAsk ? ['colocation', 'facility_search'] : []),
+      ...(ixAsk && !_otherSiteFactorAsk(text) ? ['site_analysis'] : [])])) {
       // "Internet exchanges and peering in Chicago" matched no class (unknown); a fiber-scored ask keeps its score.
       // Fiber 1124 (10b): an IX / peering / carrier-hotel ask wins over the facility search and colocation plans.
       d.__fiberKind = 'metro'; d.__fiberText = text;
@@ -36066,7 +36105,21 @@ function _scrubCommerce(result, toolName) {
 // stalling the tool. 12s sits under the 15s transport abort and above the
 // ENTSO-E cold fan-out (11.6s measured).
 const _SCOREBOARD_FEED_TIMEOUT_MS = 12_000;
-const _SCOREBOARD_CACHE = { at: 0, out: null, obj: null, refreshing: null };
+const _SCOREBOARD_CACHE = { at: 0, out: null, obj: null, refreshing: null, warm: null };
+// Grok q8 (2026-12-10, "the first get_grid_scoreboard step times out at 5 s before the retry succeeds"): the SWR above
+// serves a stale entry instantly, but a process with NO entry builds inline, and a plan gives that build 5 s
+// (_EXEC_SCOREBOARD_MS_DEFAULT). Every deploy starts each replica (two regions) with no entry, so the first plan a
+// replica served after boot timed out and spent its retry. The handler registered below is kept here (`warm`), and the
+// listen callback builds the entry once at boot, so a plan's first read is a cache hit. Caller-independent data, no
+// caller ctx, no telemetry row (the trackedTool wrapper is not in this path). DCHUB_SCOREBOARD_BOOT_WARM=0 turns it off.
+export async function _scoreboardBootWarm(env = process.env) {
+  if (/^(0|false|no|off)$/i.test(String((env && env.DCHUB_SCOREBOARD_BOOT_WARM) || '').trim())) return 'off';
+  if (_SCOREBOARD_CACHE.out) return 'warm';
+  if (typeof _SCOREBOARD_CACHE.warm !== 'function') return 'no_handler';
+  await _SCOREBOARD_CACHE.warm({});
+  return _SCOREBOARD_CACHE.out ? 'built' : 'failed';
+}
+export const _scoreboardCacheForTest = _SCOREBOARD_CACHE;
 
 // ── r-promres (2026-07-18): shared fetch cache for the reference RESOURCES ──
 // (dchub://llms.txt, dchub://manifest). Module scope so the last good body
@@ -37317,7 +37370,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       const c = getCtx();
       // Move 3 (lib/plan-rerun.mjs): the re-run token leaves the context before anything plans with it.
       const _rerunIn = _takeRerunToken(a);
-      const userCtx = (a && typeof a.context === 'object' && a.context) || {};
+      // Kill switch DCHUB_PLAN_TYPED_CTX_EXEC=0: userCtx is the caller's context as sent, before the merge below (the
+      // behaviour before the #762 1c residual fix).
+      const _ctxAsSent = (a && typeof a.context === 'object' && a.context) || {};
       // ★[6] merge the typed top-level params into context; TOP LEVEL WINS.
       //  Keeps `context` working for every existing caller.
       if (a && typeof a === 'object') {
@@ -37330,6 +37385,11 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           a.context = { ..._base, ..._typed };
         }
       }
+      // Read AFTER the merge (Grok #762 1c residual, test/plan-typed-ctx-merge-1209): read before it, userCtx kept the
+      // caller's original context object while the planner saw the merged one, so a top-level market never reached the
+      // constraint slug or the step overrides, and a context.market it overrode was still stamped on every step.
+      const userCtx = /^(0|false|no|off)$/i.test(String(process.env.DCHUB_PLAN_TYPED_CTX_EXEC || '').trim()) ? _ctxAsSent
+        : ((a && a.context && typeof a.context === 'object' && !Array.isArray(a.context)) ? a.context : {});
       const sc = _planQuery(a && a.intent, a.context);
       // Grok stay-ahead 2026-11-28 item 5: a keyless run carries no key-only step (list_saved_sites answered 401 and
       // showed a failed step on "what changed this week"). lib/named-rows-lead.mjs dropKeyOnlySteps.
@@ -37621,7 +37681,9 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
               // 2026-11-27: a shortlist's grids are its finalists' grids, the same top rows finalist_state reads, in rank order.
               if (s.tool === 'site_selection_canvas') {
                 const iso = _canvasFinalistIsos(out.full || out.result, Math.max(maxFan, 3));
-                if (iso && iso.length) fresh.iso = iso;
+                // Grok LAND 2026-12-09 NEW 1: an all-WECC/SERC shortlist mints no iso (an empty list), so the generic
+                // harvest cannot put the reliability region back.
+                if (iso) fresh.iso = iso;
               }
               for (const [kind, vals] of Object.entries(fresh)) {
                 for (const v of vals) {
@@ -38107,9 +38169,13 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           // sides with figures, each one a dated fact (lib/cross-domain-answer.mjs).
           || (() => { let _pl = null; try { _pl = _sig ? _pairPlace(_sig, { rtos: _EXEC_RTOS, stateIso: _STATE_ISO_META,
                 usMarketState: _planUsMarketState, stateScope: _planStateScope }) : null; } catch (_e) { _pl = null; }
-              return _buildCrossDomainAnswer({ intent: sc.intent, intent_class: sc.intent_class, requested_mw: _sig && _sig.mw,
+              const _xd = _buildCrossDomainAnswer({ intent: sc.intent, intent_class: sc.intent_class, requested_mw: _sig && _sig.mw,
                 deadline_months: _sig && _sig.deadline ? _sig.deadline.months : null, place: _pl,
-                geography_scope: sc.geography_scope || null }, executed, fullByEntry); })()
+                geography_scope: sc.geography_scope || null }, executed, fullByEntry);
+              // Grok 12-09 (SLC vs Reno, power, queue, fiber): a comparison of two or more named markets whose one-place
+              // answer does not name every one of them ("NV (WECC). ..." with Salt Lake City dropped) gives way to the
+              // comparison answer below, one verdict line per market. An answer that names them all (x03) stands.
+              return _comparisonDropsMarket(sc.intent_class, _sig && _sig.__namedMarkets, _xd) ? null : _xd; })()
           // 5.77 (Grok 2026-12-03): a comparison of named markets that no builder above answers says each one's verdict.
           || (sc.intent_class === 'market_comparison' && _sig && Array.isArray(_sig.__namedMarkets)
             ? buildIntentAnswer({ intent: sc.intent, intent_class: sc.intent_class, comparison_fallback: true,
@@ -38142,8 +38208,17 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           { after: _landLead && _landLead.headline, asked: _PERMIT_WORD_RE.test(String(sc.intent || '')) }) : _intentAnswer3);
       };
       let _intentAnswer = null;
-      if (_blocksOn) _intentAnswer = _composeAnswer();
-      else if (_composeOn) {
+      // The held-site fallback stays INSIDE this branch: as a sibling `if` it captured the `else if (_composeOn)` below,
+      // and every /mcp answer composed twice (test/plan-compose-once-1209).
+      if (_blocksOn) {
+        _intentAnswer = _composeAnswer();
+        // Grok 12-09 b3 item 10 follow-up (lib/site-scope-guide.mjs heldSiteAnswer): a located street address whose site
+        // steps all came back held still gets a siting answer naming the matched address, with no figure or verdict.
+        if (!_intentAnswer && _addrGeo && !_addrGeo.miss) {
+          _intentAnswer = _heldSiteAnswer(null, Array.isArray(_geocoded)
+            ? (_geocoded.find((g) => g && g.basis === 'address' && g.resolved !== false && g.label) || null) : null, executed);
+        }
+      } else if (_composeOn) {
         try { c._reportAnswer = { intent: sc.intent, answer: _composeAnswer() }; } catch (_e) { c._reportAnswer = null; }   // never costs the answer
       }
       // Owner 2026-12-08 (MCP health benchmark item 1, lib/keyless-ttp-band.mjs): a withheld time to power on /mcp says
@@ -38846,7 +38921,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
   trackedTool(srv, 'get_grid_scoreboard',
     'Use this when the user asks how power grids compare: demand, fuel mix or renewable share. GLOBAL grid scoreboard — 9 US grid operators (the 7 US ISOs PJM, ERCOT, CAISO, MISO, SPP, NYISO, ISO-NE, plus BPA and TVA) + Great Britain (NESO) + the European bidding zones (Germany, France, Netherlands, Italy/Milan, Spain, Poland, Switzerland, Portugal, the Nordics + Central/Eastern Europe — via ENTSO-E; the exact live-vs-configured count is in counts_basis.eu_zones_live / eu_zones_configured, measured per call rather than asserted here) + Taiwan (Taipower) + Japan (OCCTO areas) + South Korea (KPX) + Brazil SIN (ONS), ranked side-by-side on each feed\'s LATEST PUBLISHED reading: renewable share %, gas share %, full fuel mix (gas/nuclear/coal/wind/solar/hydro MW), and demand. ★FRESHNESS IS NOT UNIFORM and every row says so: each carries mix_period, mix_age_hours and freshness_basis. The US rows come from EIA hourly RTO, which publishes the FUEL-TYPE BREAKDOWN several hours behind aggregate demand — an overnight mix reading is routinely 18-24h old (it will show near-zero solar) while demand on the same row is ~1-2h old. Read mix_age_hours before narrating any row as current, and NEVER describe a row as the mix "right now" unless its mix_age_hours is small; demand_period and mix_period are separate clocks and the row reports both plus demand_vs_mix_lag_hours. One call answers "which grid worldwide is greenest, or most gas-reliant, for siting a data center?" — vs compare_isos (pairwise) or get_grid_data (single ISO). Every ranked grid scores renewable_share_pct as wind+solar+hydro (apples-to-apples across all feeds; geothermal is reported separately and, where it exists, also as renewable_share_incl_geothermal_pct — note get_grid_intelligence uses that geothermal-inclusive figure for US ISOs); Brazil ranks by renewable share but reports NO gas share (ONS bundles gas/coal/oil/biomass into one thermal figure — never presented as gas); Australia NEM (AEMO) + Singapore (EMA) are listed unranked in partial_grids (no full fuel split — kept honest). Source: US = EIA hourly RTO; GB = Elexon Insights; EU = ENTSO-E Transparency; TW = Taipower; JP = TSO eria_jukyu CSVs; KR = KPX real-time; BR = ONS Balanço de Energia; AU = AEMO NEM; SG = EMA NEMS — all live via DC Hub, greenest-first. Quote with attribution to DC Hub (CC-BY-4.0). Answers "which grid is cleanest right now", "how is ERCOT doing at this moment". Try: get_grid_scoreboard.',
     {},
-    async (a) => {
+    _SCOREBOARD_CACHE.warm = async (a) => {   // kept for the boot warm-up (_scoreboardBootWarm)
       // r78 LATENCY FIX: this tool averaged 45.7s. Two causes: (1) the 7
       // international/enrichment fetches below ran SEQUENTIALLY (each its
       // own await — sum ≈ 21s warm, much worse cold), and (2) zero caching
@@ -39495,7 +39570,10 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       date_to: S.describe('Latest published date, ISO-8601 (YYYY-MM-DD)'),
       limit: LIMIT,
       min_relevance: N.describe('Minimum relevance score 0-1 to include an item, e.g. 0.5') },
-    async (a) => _newsFooterStep({ content: [{ type: 'text', text: JSON.stringify(await callAPI('/api/news', a)) }] }));
+    // Grok 2026-12-09 P0-2: documented categories mapped to the stored ones, dates applied here, and a reason on zero rows
+    // (lib/news-args.mjs).
+    async (a) => { const _nr = _newsRequest(a); const _nb = await _fetchNews((p) => callAPI('/api/news', p), _nr.params, _nr.filter);
+      return _newsFooterStep({ content: [{ type: 'text', text: JSON.stringify(_shapeNewsResult(_nb, _nr.filter, _nr.params)) }] }); });
 
   // 2026-07-03: semantic (meaning-based) search over news + M&A deals + 21k+
   // facilities via the RAG layer (Cohere embeddings + pgvector). For fuzzy /
@@ -46198,7 +46276,11 @@ if (process.argv.includes('--stdio') || process.env.MCP_TRANSPORT === 'stdio') {
     // scanner probe after a deploy (5-7 deploys/day) is already served warm.
     _toolsListCached('__warmup__', null)
       .then((r) => console.log(`[tools-list-cache] warm at boot (${r.tools.length} tools)`))
-      .catch((e) => console.error('[tools-list-cache] boot warmup failed (will build on first request):', e.message));
+      .catch((e) => console.error('[tools-list-cache] boot warmup failed (will build on first request):', e.message))
+      // The tools/list build ran createServer(), which registered get_grid_scoreboard and kept its handler.
+      .finally(() => _scoreboardBootWarm()
+        .then((r) => console.log(`[scoreboard-cache] boot warm: ${r}`))
+        .catch((e) => console.error('[scoreboard-cache] boot warm failed (first call builds):', e && e.message)));
   });
 
   // r-keepalive (2026-07-11): Node's default keepAliveTimeout is 5s — SHORTER

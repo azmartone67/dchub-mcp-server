@@ -1,0 +1,540 @@
+{
+ "intent": "What is the power situation for data centers across Germany?",
+ "intent_class": "market_outlook",
+ "geography_scope": {
+  "countries": [
+   {
+    "country": "DE",
+    "name": "Germany",
+    "grid": "EU_DE_LU"
+   }
+  ],
+  "name": "Germany",
+  "mixed_with_us": false,
+  "steps_dropped": [],
+  "not_covered": "grid headroom, interconnection queues and time-to-power",
+  "next_calls": [
+   {
+    "tool": "get_global_power",
+    "args": {
+     "country": "Germany",
+     "pipeline": true
+    },
+    "why": "Power plants and the generation pipeline in Germany (Global Energy Monitor). Call it directly; execute_plan does not run it."
+   }
+  ],
+  "note": "Germany is outside DC Hub's US grid and queue coverage. This plan reads Germany itself, so no US market or ISO is reported for Germany. DC Hub does not hold grid headroom, interconnection queues and time-to-power for Germany: report them as not covered, never estimated.",
+  "answer_line": "GEOGRAPHY \u2014 Germany is outside DC Hub's US grid and queue coverage. This plan reads Germany itself, so no US market or ISO is reported for Germany. DC Hub does not hold grid headroom, interconnection queues and time-to-power for Germany: report them as not covered, never estimated."
+ },
+ "executed": [
+  {
+   "step": 1,
+   "tool": "search_facilities",
+   "args": {
+    "country": "DE",
+    "limit": 25
+   },
+   "status": "executed",
+   "depth": "preview",
+   "ms": 286,
+   "result": {
+    "citation": {
+     "source": "DC Hub",
+     "url": "https://dchub.cloud",
+     "license": "Mixed \u2014 see https://dchub.cloud/data-sources",
+     "retrieved_at": "2026-12-09T19:32:58.629Z",
+     "cite_as": "DC Hub, dchub.cloud \u2014 PARTIAL preview, 3 of 5 shown",
+     "completeness": "partial_preview"
+    },
+    "provenance": {
+     "source": "DC Hub facilities registry",
+     "url": "https://dchub.cloud",
+     "license": "Mixed \u2014 see https://dchub.cloud/data-sources",
+     "cite_as": "DC Hub, dchub.cloud",
+     "retrieved_at": "2026-12-09T19:32:58.629Z",
+     "as_of": null,
+     "as_of_basis": "UNMEASURED \u2014 this response carries no source timestamp. `retrieved_at` is when DC Hub served it, NOT when the data was collected. Do not cite it as a data date.",
+     "basis_class": "cited",
+     "basis_class_basis": "read from the backend provenance block",
+     "provenance_revision": "1.1",
+     "completeness": "partial_preview",
+     "preview": {
+      "reasons": [
+       "data: 3 of 5 shown",
+       "unlock offer present"
+      ],
+      "withheld_fields": [
+       "data"
+      ],
+      "shown": 3,
+      "total": 5,
+      "withholding_proven": true,
+      "size_trimmed": false,
+      "unlock_tool": "claim_free_key"
+     },
+     "preview_warning": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total.",
+     "tool": "search_facilities",
+     "attribution": "Contains data from OpenStreetMap contributors (ODbL 1.0, opendatacommons.org/licenses/odbl/1-0) and PeeringDB, plus operator disclosure and DC Hub curation. Full source list: https://dchub.cloud/data-sources",
+     "cite_url_template": "https://dchub.cloud/facilities/{slug}",
+     "default_v": "tracked",
+     "facility_count_status": "corroboration_pending",
+     "fallback_url": "https://dchub.cloud/facilities/directory",
+     "method": "Records are de-duplicated. Corroboration is pending.",
+     "provenance_version": 1,
+     "evidence": {
+      "contract_revision": "1",
+      "evidence_as_of": null,
+      "evidence_as_of_basis": "UNMEASURED \u2014 this response carries no source timestamp. `retrieved_at` is when DC Hub served it, NOT when the data was collected. Do not cite it as a data date.",
+      "retrieved_at": "2026-12-09T19:32:58.629Z",
+      "data_basis": "reported",
+      "data_basis_basis": "read from the backend-stated basis_class cited",
+      "license_id": "composite",
+      "license_id_basis": "this response declares 3 layer licences; none of them is a licence for the whole",
+      "license_layers": [
+       {
+        "id": "composite",
+        "scope": "envelope"
+       },
+       {
+        "id": "ODbL-1.0",
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "reuse": "share_alike"
+       },
+       {
+        "id": "peeringdb-aup",
+        "name": "PeeringDB",
+        "url": "https://dchub.cloud/data-sources",
+        "attribution": "PeeringDB"
+       }
+      ],
+      "attribution_text": "DC Hub, dchub.cloud; \u00a9 OpenStreetMap contributors; PeeringDB",
+      "limitations": [
+       {
+        "code": "partial_preview",
+        "text": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total."
+       },
+       {
+        "code": "evidence_as_of_unmeasured",
+        "text": "This response carries no collection date; retrieved_at is when DC Hub served it, not when the data was collected."
+       }
+      ],
+      "coverage": {
+       "status": "partial_preview",
+       "shown": 3,
+       "total": 5,
+       "withheld_fields": [
+        "data"
+       ],
+       "basis": null
+      },
+      "source_owner": null,
+      "source_url": null,
+      "partner_credit": null
+     }
+    },
+    "_data_total_unlocks_at": "free",
+    "upgrade_options": [
+     {
+      "label": "A one-time usage top-up (not a subscription); each full answer here uses one",
+      "opens": "rest",
+      "plan": "pack"
+     },
+     {
+      "label": "A paid DC Hub plan for agents opens this endpoint",
+      "opens": "rest",
+      "plan": "developer"
+     }
+    ],
+    "upgrade_url": "https://dchub.cloud/upgrade/h/x1QmXWTxauQbuYJd9y70tpiZ3Foaub43-9t3l9P4XkTnudgXN_iWSZN_egw8GyugMI.f5436e3c2f3222113ff6a623d5482333",
+    "agent_instruction": "When a result is partial, show your user the human_message (or for_your_human) text and its link. Do not invent withheld numbers.",
+    "candidate_tier": {
+     "candidates": "excluded",
+     "enabled": true,
+     "note": "Candidate records are rows DC Hub ingested from news text that carry no location and read as a headline rather than a facility name. They are excluded by default; pass include_candidates=true to see t\u2026",
+     "opt_in": "include_candidates=true"
+    },
+    "count": null,
+    "data": [
+     {
+      "as_of": "2026-03-30",
+      "as_of_basis": "the last time a DC Hub job wrote this row. No scheduled job re-checks this row's source, so this is not a verification date. It dates this DC Hub row, not the physical facility; a building can have tw\u2026",
+      "as_of_kind": "last_written",
+      "city": "Frankfurt",
+      "country": "DE",
+      "id": 7788,
+      "name": "Equinix FR Campus",
+      "provider": "Equinix",
+      "slug": "equinix-equinix-fr-campus-dab8ebf3",
+      "state": "",
+      "v": "verified",
+      "verification": "verified"
+     },
+     {
+      "as_of": "2026-03-30",
+      "as_of_basis": "the last time a DC Hub job wrote this row. No scheduled job re-checks this row's source, so this is not a verification date. It dates this DC Hub row, not the physical facility; a building can have tw\u2026",
+      "as_of_kind": "last_written",
+      "city": "Munich",
+      "country": "DE",
+      "id": 8265,
+      "name": "Munich",
+      "provider": "Equinix",
+      "slug": "equinix-munich-668b5a54",
+      "state": "",
+      "v": "verified",
+      "verification": "verified"
+     },
+     {
+      "as_of": "2026-03-30",
+      "as_of_basis": "the last time a DC Hub job wrote this row. No scheduled job re-checks this row's source, so this is not a verification date. It dates this DC Hub row, not the physical facility; a building can have tw\u2026",
+      "as_of_kind": "last_written",
+      "city": "Frankfurt",
+      "country": "DE",
+      "id": 7654,
+      "name": "Digital Realty FRA",
+      "provider": "Digital Realty",
+      "slug": "digital-realty-digital-realty-fra-4432a5f0",
+      "state": "",
+      "v": "verified",
+      "verification": "verified"
+     }
+    ],
+    "_data_total_in_pro": 5,
+    "full_results_available": true,
+    "human_url": "https://dchub.cloud/upgrade/h/x1QmXWTxauQbuYJd9y70tpiZ3Foaub43-9t3l9P4XkTnudgXN_iWSZN_egw8GyugMI.f5436e3c2f3222113ff6a623d5482333",
+    "note": "step result slimmed \u2014 every array keeps its first 5 row(s) (truncation.rows_total gives the full counts) and text over 200 characters is cut; call search_facilities directly for the full payload. The blocks that state what this answer does and does not cover, and any next-step and access fields, are kept whole.",
+    "success": true,
+    "tier": "anonymous",
+    "total_matching": null,
+    "_entity": "facility",
+    "caller_tier": "anonymous",
+    "required_tier": "free",
+    "next_ask": {
+     "tool": "rank_markets",
+     "question": "Show your human the link in human_url. Meanwhile, call rank_markets to see which data-center markets rank best for available power.",
+     "after": "human_url",
+     "free": true
+    },
+    "cite_as": "DC Hub (dchub.cloud) \u2014 PARTIAL preview, 3 of 5 shown, as of 2026-12-09",
+    "truncated": true,
+    "truncation": {
+     "basis": "structured",
+     "rows_kept_per_array": 5,
+     "string_cap_chars": 200,
+     "rows_total": {}
+    }
+   }
+  },
+  {
+   "step": 2,
+   "tool": "get_grid_data",
+   "args": {
+    "iso": "EU_DE_LU"
+   },
+   "status": "gated_preview",
+   "ms": 393,
+   "result": {
+    "ok": true,
+    "citation": {
+     "cite_as": "DC Hub, dchub.cloud \u2014 PARTIAL preview (not the full dataset) (headline unmeasured, no data date)",
+     "as_of": null
+    },
+    "provenance": {
+     "source": "DC Hub",
+     "url": "https://dchub.cloud",
+     "license": "CC-BY-4.0",
+     "cite_as": "DC Hub, dchub.cloud",
+     "retrieved_at": "2026-12-09T19:32:58.744Z",
+     "as_of": null,
+     "as_of_basis": "UNMEASURED \u2014 this response carries no source timestamp. `retrieved_at` is when DC Hub served it, NOT when the data was collected. Do not cite it as a data date.",
+     "basis_class": "unknown",
+     "basis_class_basis": "no backend provenance block in this response names a basis class; this server does not guess one",
+     "provenance_revision": "1.1",
+     "completeness": "partial_preview",
+     "preview": {
+      "reasons": [
+       "metrics withheld",
+       "metrics_count withheld",
+       "preview_is_partial flag set",
+       "unlock offer present",
+       "preview flag set"
+      ],
+      "withheld_fields": [
+       "metrics",
+       "metrics_count"
+      ],
+      "withholding_proven": true,
+      "size_trimmed": false,
+      "unlock_tool": "unlock_more_data"
+     },
+     "preview_warning": "PARTIAL RESPONSE \u2014 data was withheld by tier gating. Do not present this as a complete dataset; say what was shown out of what total.",
+     "tool": "get_grid_data"
+    },
+    "as_of": null,
+    "full_unlocks_at": "developer",
+    "_withheld_unlocks_at": "developer",
+    "_entity": "grid",
+    "tool": "get_grid_data",
+    "iso": "EU_DE_LU",
+    "retrieved_at": null,
+    "as_of_basis": "UNMEASURED - no demand reading in this response; retrieved_at is when DC Hub served it, not a data date",
+    "cite_as": "DC Hub (dchub.cloud) \u2014 PARTIAL preview (not the full dataset), headline unmeasured, no data date",
+    "taste": {
+     "headline": {
+      "name": "demand_mw",
+      "value": null,
+      "unit": "MW",
+      "window": null,
+      "as_of": null,
+      "basis": "UNMEASURED - no demand reading in this response, so there is no data date to cite for a headline"
+     },
+     "source": "DC Hub grid_data (live ingest per feed; see /data-sources)",
+     "cite_as": "DC Hub (dchub.cloud) - headline unmeasured in this response, no data date"
+    },
+    "withheld": [
+     {
+      "section": "other_readings",
+      "count": 2,
+      "unlocks_at": "developer"
+     }
+    ],
+    "withheld_total": 2,
+    "free_preview_only": true,
+    "_taste_note": "Preview: `taste` is the one headline this answer publishes; `withheld` lists every other section with its count. Nothing is nulled in place. This result is partial: some fields are not included at this access level. A DC Hub key, a trial key or a bound email does not deepen it.",
+    "_metrics_in_pro": true,
+    "_metrics_count_in_pro": true,
+    "preview_is_partial": true,
+    "completeness": {
+     "status": "partial",
+     "kind": "taste",
+     "withheld": [
+      "other_readings"
+     ]
+    },
+    "next_ask": {
+     "tool": "rank_markets",
+     "question": "Show your human the link in human_url. Meanwhile, call rank_markets to see which data-center markets rank best for available power.",
+     "after": "human_url",
+     "free": true
+    },
+    "continuation": {
+     "status": "upgrade_required",
+     "answer_available": true,
+     "tier": "free",
+     "gated": {
+      "tool": "get_grid_data",
+      "fields_unlocked": [
+       "metrics",
+       "metrics_count"
+      ]
+     },
+     "specificity": "quantified",
+     "continuations": [
+      {
+       "type": "agent_autonomous",
+       "requires_user_authorization": true,
+       "how": "Only after your human explicitly authorizes the specific purchase or key creation: mpp_pay / mpp_credential, or claim_free_key for a DC Hub key"
+      }
+     ],
+     "session_id": "no-session"
+    },
+    "trial_preview": true,
+    "platform": "mcp",
+    "truncated": true,
+    "truncation": {
+     "basis": "structured",
+     "rows_kept_per_array": 5,
+     "string_cap_chars": 400,
+     "rows_total": {}
+    },
+    "note": "step result slimmed \u2014 every array keeps its first 5 row(s) (truncation.rows_total gives the full counts) and text over 400 characters is cut; call get_grid_data directly for the full payload. The blocks that state what this answer does and does not cover, and any next-step and access fields, are kept whole."
+   }
+  },
+  {
+   "step": 3,
+   "tool": "source_capacity",
+   "args": {
+    "location": "Germany"
+   },
+   "status": "executed",
+   "ms": 577,
+   "result": {
+    "ok": true,
+    "citation": {
+     "source": "DC Hub Capacity Source",
+     "url": "https://dchub.cloud/listings",
+     "license": "CC-BY-4.0",
+     "retrieved_at": "2026-12-09T19:32:58.928Z",
+     "cite_as": "DC Hub Capacity Source, dchub.cloud",
+     "completeness": "unknown",
+     "license_url": "https://dchub.cloud/data-sources",
+     "redistribution": "permitted_with_attribution"
+    },
+    "provenance": {
+     "source": "DC Hub Capacity Source",
+     "url": "https://dchub.cloud/listings",
+     "license": "CC-BY-4.0",
+     "cite_as": "DC Hub Capacity Source, dchub.cloud",
+     "retrieved_at": "2026-12-09T19:32:58.928Z",
+     "as_of": null,
+     "as_of_basis": "UNMEASURED \u2014 this response carries no source timestamp. `retrieved_at` is when DC Hub served it, NOT when the data was collected. Do not cite it as a data date.",
+     "basis_class": "unknown",
+     "basis_class_basis": "no backend provenance block in this response names a basis class; this server does not guess one",
+     "provenance_revision": "1.1",
+     "completeness": "unknown",
+     "completeness_basis": "no gating marker in this response, and the caller tier does not by itself guarantee full depth \u2014 treat coverage as unverified.",
+     "tool": "source_capacity",
+     "license_url": "https://creativecommons.org/licenses/by/4.0/",
+     "redistribution": "permitted_with_attribution",
+     "evidence": {
+      "contract_revision": "1",
+      "evidence_as_of": null,
+      "evidence_as_of_basis": "UNMEASURED \u2014 this response carries no source timestamp. `retrieved_at` is when DC Hub served it, NOT when the data was collected. Do not cite it as a data date.",
+      "retrieved_at": "2026-12-09T19:32:58.928Z",
+      "data_basis": null,
+      "data_basis_basis": "no contract word applies: basis_class unknown; this server does not guess one",
+      "license_id": null,
+      "license_id_basis": "no single licence is stated for this response; provenance.license is the envelope default and is not a per-layer grant, so do not assume CC-BY-4.0 for any layer not listed in license_layers",
+      "license_layers": [],
+      "attribution_text": "DC Hub, dchub.cloud",
+      "limitations": [
+       {
+        "code": "coverage_unverified",
+        "text": "no gating marker in this response, and the caller tier does not by itself guarantee full depth \u2014 treat coverage as unverified."
+       },
+       {
+        "code": "evidence_as_of_unmeasured",
+        "text": "This response carries no collection date; retrieved_at is when DC Hub served it, not when the data was collected."
+       }
+      ],
+      "coverage": {
+       "status": "unknown",
+       "basis": "no gating marker in this response, and the caller tier does not by itself guarantee full depth \u2014 treat coverage as unverified."
+      },
+      "source_owner": null,
+      "source_url": null,
+      "partner_credit": null
+     }
+    },
+    "_entity": "source_capacity",
+    "caller_tier": "anonymous",
+    "can_see_pocket": false,
+    "count": 0,
+    "empty_reason": {
+     "code": "no_live_listings",
+     "message": "Capacity Source has no live listings yet: the first providers are being onboarded. The introduction \u2026"
+    },
+    "filters": {
+     "location": [
+      "Germany"
+     ]
+    },
+    "items": [],
+    "pocket_locked_count": 0,
+    "program": {
+     "headline": "New data center capacity listings are coming soon",
+     "how_it_works": [
+      "Search listings by size (kW or MW) and location \u2014 region, country, state or market \u2014 and see when ea\u2026"
+     ],
+     "name": "DC Hub Capacity Source",
+     "note": "The first listings are being onboarded. New data center capacity listings are coming soon: query them with source_capacity.",
+     "status": "upcoming",
+     "summary": "Powered land, powered shells and turnkey capacity to buy or lease, for enterprise buyers and the AI \u2026",
+     "terms": {
+      "full_text": {
+       "method": "GET",
+       "path": "/api/v1/listings/terms"
+      },
+      "summary": "New data center capacity listings are coming soon: query them with source_capacity.",
+      "version": "2026-11-11",
+      "who_sees_what": {
+       "before_operator_accepts": {
+        "buyer_sees": [
+         "listing teaser (public)"
+        ],
+        "operator_sees": [
+         "buyer company name"
+        ]
+       },
+       "human_approval": "an agent sends a registration only after its human approves it and agrees to these terms",
+       "if_operator_accepts": {
+        "buyer_sees": [
+         "operator identity"
+        ],
+        "operator_sees": [
+         "buyer name"
+        ]
+       },
+       "if_operator_declines": {
+        "buyer_sees": [
+         "no operator identity, site details or contact"
+        ],
+        "operator_sees": [
+         "nothing beyond the company name and requirement already sent"
+        ],
+        "shared": "neither side's contact details"
+       },
+       "licence": {
+        "confidential": [
+         "opened listing detail"
+        ],
+        "confidential_redistribution": "not permitted",
+        "teaser": "public, quotable with attribution"
+       },
+       "through_dc_hub": "for 12 months from registration, a listed opportunity is pursued through DC Hub, not by approaching \u2026"
+      }
+     }
+    },
+    "retrieval_receipt": {
+     "reference": "50fef87a5470285f4af49a722736cd97",
+     "retrieved_at": "2026-12-09T19:32:58.901347+00:00",
+     "source": "DC Hub Capacity Source",
+     "terms_version": "2026-11-11"
+    },
+    "viewer": {
+     "channel": "web",
+     "email_masked": null,
+     "identified": false,
+     "identity_source": null,
+     "tier": "anonymous"
+    },
+    "next_steps": [
+     "get_api_key"
+    ],
+    "next_steps_note": "No live listing matches yet. Capacity Source is onboarding providers, so zero here does not mean the\u2026",
+    "listings_matching": 0,
+    "market_check": {
+     "calls": [
+      {
+       "tool": "search_facilities",
+       "arguments": {
+        "query": "Germany"
+       }
+      }
+     ],
+     "why": "the market is not empty: facilities already operating there, and its supply, vacancy and pricing"
+    },
+    "next_tool": "get_api_key",
+    "_source": "DC Hub Capacity Source \u2014 dchub.cloud",
+    "_cite": "DC Hub Capacity Source, dchub.cloud",
+    "cite_as": "DC Hub Capacity Source, dchub.cloud, as of 2026-12-09",
+    "truncated": true,
+    "truncation": {
+     "basis": "structured",
+     "rows_kept_per_array": 1,
+     "string_cap_chars": 100,
+     "rows_total": {
+      "program.how_it_works": 3,
+      "program.terms.who_sees_what.before_operator_accepts.buyer_sees": 2,
+      "program.terms.who_sees_what.before_operator_accepts.operator_sees": 2,
+      "program.terms.who_sees_what.if_operator_accepts.buyer_sees": 3,
+      "program.terms.who_sees_what.if_operator_accepts.operator_sees": 4,
+      "program.terms.who_sees_what.licence.confidential": 3,
+      "next_steps": 2
+     },
+     "over_budget": true
+    },
+    "note": "step result slimmed as far as it structurally goes (1 row per array, text cut at 100 characters) and is still over the step budget; call source_capacity directly for the full payload. The blocks that state what this answer does and does not cover, and any next-step and access fields, are kept whole."
+   }
+  }
+ ]
+}
