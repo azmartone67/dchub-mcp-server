@@ -6734,6 +6734,12 @@ const _PAID_WALL_ERRORS = new Set(['paid_only', 'pro_required', 'full_access_req
 export function _isPaidWall(result) {
   return _wallEnvelopeIs(result, (o) => _PAID_WALL_ERRORS.has(o.error));
 }
+// The depth-gated preview (2026-12-10): a served answer whose envelope says it is partial (preview_is_partial,
+// trial_preview, or the backend's _detail_gated), as keyless get_tax_incentives / get_dchub_recommendation come back
+// live. Same two places as _isPaidWall. Only read by the one-CTA step, after _gatedAnswer and the keyless check.
+export function _isGatedPreview(result) {
+  return _wallEnvelopeIs(result, (o) => o.preview_is_partial === true || o.trial_preview === true || o._detail_gated === true);
+}
 // Grok QA 2026-12-04 P3 (DCHUB_WALL_ONE_CTA, default OFF; lib/wall-one-cta.mjs): a keyless gated answer that names its /u/
 // link loses the sign-in line, the get_api_key email-ask sentence and the identity footer from its prose, so the person is
 // sent to one place. Copy only. Same surfaces as the other wall steps (_newWallStepSkip); a keyed caller is untouched.
@@ -6746,7 +6752,10 @@ export function _wallOneCtaStep(result, name, c = getCtx()) {
     // (_upgrade.tier 'anon_daily_cap', structuredContent or the JSON block) is the same limit wall one step earlier.
     // The paywall (paid_only / pro_required; 2026-12-09) kept its /mcp/connect doors and a digest ask beside the /u/
     // link; its own drop set leaves the /u/ link and the one "(agent) ... relay its link" step.
-    return _withOneCta(result, { limitWall: _isLimitWall(result, c), paidWall: _isPaidWall(result) });
+    // A depth-gated preview (preview_is_partial / trial_preview / _detail_gated; 2026-12-10) kept the depth digest ask
+    // and its /mcp/connect forms; it drops them as the paywall does.
+    return _withOneCta(result, { limitWall: _isLimitWall(result, c), paidWall: _isPaidWall(result),
+      previewWall: _isGatedPreview(result) });
   } catch (_) { return result; }
 }
 // Wall to key (Brain spec 2026-11-22; lib/wall-to-key.mjs). Master DCHUB_WALL_TO_KEY_V1 plus one sub-flag per piece,
