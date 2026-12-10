@@ -35770,6 +35770,20 @@ function _handoffSkip(result, at, name, err) {
   } catch (_) { /* a diagnostic is never worth a response */ }
   return result;
 }
+// The tool's own error answer (a bad or missing argument), not a wall: a top-level `error` that is not a wall's.
+const _WALL_ERRORS = new Set(['anon_hard_wall', 'paid_only', 'pro_required', 'full_access_required']);
+export function _toolErrorAnswer(result) {
+  try {
+    const errOf = (o) => !!(o && typeof o === 'object' && !Array.isArray(o) && typeof o.error === 'string'
+      && o.error && !_WALL_ERRORS.has(o.error));
+    if (errOf(result && result.structuredContent)) return true;
+    const b = Array.isArray(result && result.content) ? result.content.find((x) => x && x.type === 'text'
+      && typeof x.text === 'string' && /^\s*\{/.test(x.text)) : null;
+    if (!b) return false;
+    const sp = _splitLeadingJson(b.text);
+    return errOf(sp ? sp.json : JSON.parse(b.text));
+  } catch (_) { return false; }
+}
 export function _claimHandoffStep(result, name) {
   try {
     if (!_claimHandoffOn()) return _handoffSkip(result, 's1', name);
@@ -35792,6 +35806,10 @@ export function _claimHandoffStep(result, name) {
     // A LIMIT is the IP's, answered by a key on every tool. A preview wall that is a depth wall is not:
     // the decision tools and the single-ask copy keep what they say.
     const isLimit = status === 'anon_daily_cap' || status === 'anon_hard_wall';
+    // DCHUB_WALL_ONE_CTA (Grok QA 2026-12-10): an over-the-limit call whose answer is the tool's own argument
+    // error ("iso required") withheld nothing and has no /u/ link; the limit line here only added a no-email
+    // exit and a /connect pointer. The agent fixes the call; that call gets the limit wall and its one door.
+    if (isLimit && _wallOneCtaOn() && _toolErrorAnswer(result)) return _handoffSkip(result, 's10', name);
     // Item 3 (owner draft 2026-10-16): a keyless decision-tool PREVIEW now carries the line too (its own
     // copy, _claimHandoffDecisionText). With the item-3 switch off it is skipped, as on 10-08.
     // Not on the Grok contract: a Grok wall carries no key or header copy (paywall-contract G3).
