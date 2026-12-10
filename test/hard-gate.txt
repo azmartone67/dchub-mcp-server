@@ -450,6 +450,7 @@ test/grok-siting-asof-1209.test.mjs
 test/grok-three-places-1204.test.mjs
 test/grok-va-chain-1209.test.mjs
 test/grok-wall-hygiene-1008.test.mjs
+test/grok-wall-key-1210.test.mjs
 test/grok-weekly-1119.test.mjs
 test/guided-auth-walls.test.mjs
 test/h2h-remaining-gaps-1118.test.mjs
@@ -499,6 +500,7 @@ test/item1-wall-neutral-line.test.mjs
 test/item6-a-queue-fuel-1128.test.mjs
 test/item6-ikl-1128.test.mjs
 test/item6-ikl-e2e-1128.test.mjs
+test/kaf-treatment-serves-1210.test.mjs
 test/key-handover-rollout-1206.test.mjs
 test/key-never-worse-than-anon.test.mjs
 test/key-path-next-1120.test.mjs
@@ -661,6 +663,7 @@ test/npm-launcher-key-not-in-argv.test.mjs
 test/npm-launcher-start-hint.test.mjs
 test/npm-launcher-version-parity.test.mjs
 test/npm-publish-trusted.test.mjs
+test/oauth-canary-wall2-1210.test.mjs
 test/oauth-first-copy.test.mjs
 test/oauth-funnel-stages.test.mjs
 test/oauth.test.mjs
