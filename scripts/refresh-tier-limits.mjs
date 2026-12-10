@@ -176,6 +176,12 @@ if (!cp || !Number.isSafeInteger(cp.price_usd) || cp.price_usd <= 0 || !Number.i
   bail(`credit_pack is malformed: ${JSON.stringify(cp)}`);
 }
 const credit_pack = { price_usd: cp.price_usd, credits: cp.credits };
+// 2026-12-09 (Grok ladder C0 P1): the $5 pack, published by dchub-backend as credit_pack_small (be!327). Optional:
+// absent or malformed leaves it OUT of the snapshot (lib/canon renders 'n/a' and the priced wall line falls back to
+// the unpriced one); it never blocks the rest of the refresh and is never guessed.
+const cps = body.credit_pack_small;
+const credit_pack_small = (cps && Number.isSafeInteger(cps.price_usd) && cps.price_usd > 0
+  && Number.isSafeInteger(cps.credits) && cps.credits > 0) ? { price_usd: cps.price_usd, credits: cps.credits } : null;
 
 const prev = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
 const next = JSON.stringify({
@@ -185,6 +191,7 @@ const next = JSON.stringify({
   ...(Object.keys(allowance).length ? { allowance } : {}),
   price_usd_month: price,
   credit_pack,
+  ...(credit_pack_small ? { credit_pack_small } : {}),
   stripe_link,
 }, null, 2) + '\n';
 
