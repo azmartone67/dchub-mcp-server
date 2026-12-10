@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { metroFiberSequence } from '../lib/plan-routing.mjs';
 import { buildFiberAnswer } from '../lib/fiber-answer.mjs';
+import { _planQuery } from '../server.mjs';
 
 const outlook = { slug: 'cheyenne', name: 'Cheyenne', state: 'WY', iso: 'WECC', basis: 'dcpi_index' };
 
@@ -75,5 +76,24 @@ describe('Grok 12-09 recheck: a keyless read withholds the IX count', () => {
     const h = run(conn({}));
     expect(h).toMatch(/the IX count is withheld at this access level/);
     expect(h).not.toMatch(/IX presence across/);
+  });
+});
+
+// Grok FIBER recheck 2026-12-09: "what internet exchanges are near Cheyenne, Wyoming" scored site_analysis on the
+// "near <Place>" pattern alone and read site risk, while "in Cheyenne" read fiber. An IX ask with no other site factor
+// is a fiber ask; a whole-site or risk ask keeps its class.
+describe('an IX ask "near <place>" plans fiber (Grok 2026-12-09)', () => {
+  const cls = (q) => _planQuery(q, {}).intent_class;
+  const tools = (q) => (_planQuery(q, {}).recommended_sequence || []).map((s) => s.tool);
+  it('reads fiber for near-place IX and peering wordings', () => {
+    for (const q of ['what internet exchanges are near Cheyenne, Wyoming', 'internet exchanges near Dallas, Texas', 'peering near Boise, Idaho']) {
+      expect(cls(q), q).toBe('fiber');
+    }
+    expect(tools('what internet exchanges are near Cheyenne, Wyoming')).toEqual(['get_metro_fiber', 'get_peering_intel', 'get_fiber_intel']);
+  });
+  it('keeps a whole-site or risk ask, and a plain near-place ask, as before', () => {
+    expect(cls('evaluate a site near Cheyenne, Wyoming for power and peering')).toBe('site_analysis');
+    expect(cls('IX and water risk near Cheyenne, Wyoming')).toBe('water_climate');
+    expect(cls('data centers near Ashburn, Virginia')).toBe('site_analysis');
   });
 });
