@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // light-list-instructions-v2.test.mjs: A2 (owner course-correct 2026-11-21), DCHUB_LIGHT_LIST_INSTRUCTIONS_V2.
 //
 // For every light-list client name, every tool the initialize instructions' "Tools:" line names is in the tools/list

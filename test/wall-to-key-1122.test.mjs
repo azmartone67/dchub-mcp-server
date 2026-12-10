@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // wall-to-key-1122.test.mjs: "wall -> signed-in key" (Brain spec 2026-11-22; lib/wall-to-key.mjs, server.mjs
 // _wallToKeyStep). Every piece is behind DCHUB_WALL_TO_KEY_V1 plus its own sub-flag, all default OFF.
 //

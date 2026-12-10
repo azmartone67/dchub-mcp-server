@@ -57,9 +57,13 @@ describe('the lead says both prices', () => {
   const a = buildCrossDomainAnswer({ intent: X03, intent_class: 'market_comparison', place: { label: 'TX', state: 'TX' } },
     steps, new Map(steps.map((e) => [e, e.result])));
   it('TX and AZ rates are both in the lead, within the headline budget', () => {
-    expect(a.headline).toMatch(/TX retail 7\.71 cents\/kWh/);
-    expect(a.headline).toMatch(/AZ retail 9\.12 cents\/kWh/);
+    // 5.96: two states on one basis share one line (test/comparison-price-full-payload-1209).
+    // Grok #764 item 1: the line names its basis (the keyless headline is the all-sector average).
+    expect(a.headline).toMatch(/all-sector retail TX 7\.71, AZ 9\.12 cents\/kWh \(EIA, as of 2026-09-30\)/);
     expect(a.headline.length).toBeLessThanOrEqual(HEADLINE_MAX);
+  });
+  it('the lead is labelled with the markets compared, not the first market\'s state (Grok #764 item 2)', () => {
+    expect(a.headline.startsWith('Dallas vs Phoenix.')).toBe(true);
   });
   it('both rates are facts', () => {
     const t = a.facts.map((f) => f.text).join(' ');

@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // prompts-lean-v1.test.mjs: A3 (owner course-correct 2026-11-21), DCHUB_PROMPTS_LEAN_V1.
 //
 // Light-list clients get five prompts, ask-dc-hub first; every older prompt name still resolves on prompts/get; other

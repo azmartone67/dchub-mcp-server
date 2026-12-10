@@ -27,3 +27,30 @@ describe('xd-b: ENTITY names the market the answer is about', () => {
     expect(entity(plan('Northern Virginia (PJM)'))).toMatch(/^ENTITY: Ashburn \(market\)/);
   });
 });
+
+// Grok 2026-12-09 16:40 MST, still "ENTITY: ASHBURN (market)" on 2.12.70: the live xd-b ask ("wholesale power prices in
+// Northern Virginia and how much colocation capacity") is a colocation answer with no geography, and its first named
+// step is get_market_dcpi_rank(market_slug=northern-virginia), which the backend answered for its canonical record
+// (_canonical_slug "ashburn", market_name "ASHBURN"). The answer's own verdict line says "Northern Virginia".
+const colo = (requested = 'northern-virginia', canonical = 'ashburn') => ({ _entity: 'plan_execution', intent: 'q', constraint_iso: ['PJM'],
+  dcpi_verdict: { market_slug: requested, verdict: 'AVOID', composite_score: 20.2, text: 'Data Center Power Index (DCPI): Northern Virginia: AVOID, composite 20.2/100.' },
+  intent_answer: { kind: 'colocation', headline: 'DC Hub does not publish colocation pricing.' },
+  executed: [
+    { step: 1, tool: 'get_market_dcpi_rank', args: { market_slug: requested }, status: 'executed',
+      result: { verdict: 'AVOID', composite_score: 20.2, market_name: canonical.toUpperCase(), market_slug: canonical, _canonical_slug: canonical, _requested_slug: requested } },
+    { step: 2, tool: 'get_energy_prices', args: { iso: 'PJM' }, status: 'executed', result: { iso: 'PJM' } }] });
+
+describe('xd-b live 2.12.70: a DCPI read answered for an alias record names the market the answer asked', () => {
+  it('Northern Virginia, as the verdict line names it, not the record name ASHBURN', () => {
+    const line = entity(colo());
+    expect(line).toMatch(/^ENTITY: Northern Virginia \(market\)/);
+    expect(line).not.toMatch(/ashburn/i);
+  });
+  it('a DCPI read of the record itself keeps its name', () => {
+    expect(entity(colo('ashburn', 'ashburn'))).toMatch(/^ENTITY: ASHBURN \(market\)/);
+  });
+  it('kill switch DCHUB_ENTITY_ASKED_MARKET=0: the record name, as before', () => {
+    process.env.DCHUB_ENTITY_ASKED_MARKET = '0';
+    expect(entity(colo())).toMatch(/^ENTITY: ASHBURN \(market\)/);
+  });
+});
