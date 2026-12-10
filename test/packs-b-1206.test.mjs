@@ -39,6 +39,7 @@ afterAll(() => { globalThis.fetch = realFetch; });
 afterEach(() => {
   delete process.env.DCHUB_PACKS_B;
   delete process.env.DCHUB_PACK_BUYS_DEPTH;
+  delete process.env.DCHUB_PACK_PRICE_LINE;
   PKB._setPack500LinkIdForTest(null);
   process.env.DCHUB_INTERNAL_KEY = SECRET;
 });
@@ -138,7 +139,7 @@ describe('server _packsBStep', () => {
     expect(off.content[1].text).toBe(PKB.AGENT_LINE_PREFIX + RELAY);
     process.env.DCHUB_PACK_PRICE_LINE = '1';
     const on = await S._packsBStep(capWall(), OPEN_TOOL, ctx(), { post: () => {} });
-    expect(on.content[1].text).toBe(PKB.PRICE_LINE_PREFIX + RELAY);
+    expect(on.content[1].text).toBe('your human can open this with one payment of $5 or $10, no account: ' + RELAY);
     expect(on.structuredContent.pack_offers.map((o) => o.pack)).toEqual(['pack_500', 'pack_10']);
     delete process.env.DCHUB_PACK_PRICE_LINE;
   });
@@ -223,5 +224,37 @@ describe('_goUrl maps the $5 link only when its id is set', () => {
     expect(S._goUrl(other)).toBe(other);
     PKB._setPack500LinkIdForTest(P5_ID);
     expect(decode(S._goUrl(other)).plan).toBe('pack_500');
+  });
+});
+
+describe('lib/packs-b price line (Grok C0 P1, DCHUB_PACK_PRICE_LINE)', () => {
+  it('flag reads on only for 1/true/yes/on', () => {
+    for (const v of ['', '0', 'off']) expect(PKB.priceLineOn({ DCHUB_PACK_PRICE_LINE: v })).toBe(false);
+    for (const v of ['1', 'on', 'TRUE']) expect(PKB.priceLineOn({ DCHUB_PACK_PRICE_LINE: v })).toBe(true);
+  });
+  it('prices come from canon (credit_pack_small + credit_pack), word for word', () => {
+    expect(PKB.pricePhrase()).toBe('$5 or $10');
+    expect(PKB.priceLine(RELAY)).toBe('your human can open this with one payment of $5 or $10, no account: ' + RELAY);
+    expect(PKB.priceLine('https://evil.example/u/x')).toBe('');
+  });
+  it('a missing canon price falls back to the plain line, never a guessed price', () => {
+    expect(PKB.pricePhrase('n/a', '$10')).toBe('');
+    expect(PKB.priceLine(RELAY, '')).toBe(PKB.AGENT_LINE_PREFIX + RELAY);
+    expect(PKB.pricePhrase('$10', '$10')).toBe('');
+  });
+  it('clean only with exactly one price phrase and nothing else banned', () => {
+    expect(PKB.priceLineClean(PKB.priceLine(RELAY))).toBe(true);
+    expect(PKB.priceLineClean('one payment of $49, no account')).toBe(false);
+    expect(PKB.priceLineClean('$5 or $10 for 500 credits')).toBe(false);
+    expect(PKB.priceLineClean('$5 or $10, or Developer')).toBe(false);
+    expect(PKB.priceLineClean('$5 or $10 and $5 or $10')).toBe(false);
+    expect(PKB.priceLineClean('$5 or $10 free')).toBe(false);
+    expect(PKB.priceLineClean(PKB.priceLine(RELAY), '')).toBe(false);
+  });
+  it('withPackOffers sends the price line and still refuses any other priced line', () => {
+    const r = { content: [{ type: 'text', text: 'a' }], structuredContent: {} };
+    const offers = [{ pack: 'pack_10', url: 'https://dchub.cloud/go/c/x' }];
+    expect(PKB.withPackOffers(r, { line: PKB.priceLine(RELAY), offers }).content[1].text).toBe(PKB.priceLine(RELAY));
+    expect(PKB.withPackOffers(r, { line: 'pay $49 for Developer: ' + RELAY, offers }).content).toHaveLength(1);
   });
 });

@@ -1,5 +1,5 @@
 {
-  "_comment": "DERIVED — do not hand-edit. Source: GET /api/v1/tiers (owner: dchub-backend tier_registry.TIER_LIMITS). Refresh: node scripts/refresh-tier-limits.mjs",
+  "_comment": "DERIVED \u2014 do not hand-edit. Source: GET /api/v1/tiers (owner: dchub-backend tier_registry.TIER_LIMITS). Refresh: node scripts/refresh-tier-limits.mjs",
   "source": "/api/v1/tiers",
   "calls_per_day": {
     "identified": 50,
@@ -50,6 +50,10 @@
   "credit_pack": {
     "price_usd": 10,
     "credits": 1000
+  },
+  "credit_pack_small": {
+    "price_usd": 5,
+    "credits": 500
   },
   "stripe_link": {
     "starter": "https://buy.stripe.com/8x2dRa5sS0x75uteGuaZi0g",
