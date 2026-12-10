@@ -239,3 +239,41 @@ describe('intent_answer says a held verdict is held, not "not DCPI-checked"', as
     expect(a.headline).toBe('Dallas: DCPI CAUTION (43.9).');
   });
 });
+
+// Grok #762 HOLD CHECK (2026-12-09), keyless re-probe 2026-12-10 05:20Z: the six held ERCOT/MISO markets came back
+// with no `verdict` but with composite_score_band "CAUTION" and verdict_reasons naming the CAUTION floor. Shapes are
+// the live keyless get_market_dcpi_rank (the-woodlands) body and an execute_plan markets-mode row, trimmed.
+describe('a held market keeps no band under another key (keyless)', () => {
+  const rank = () => ({ content: [{ type: 'text', text: 'The Woodlands, TX: 41 facilities tracked.' }],
+    structuredContent: { market_slug: 'the-woodlands', market: 'The Woodlands', iso: 'ERCOT', state: 'TX',
+      composite_score_band: 'CAUTION', excess_power_score_band: 'CAUTION', constraint_score_band: 'AVOID',
+      _composite_score_withheld: true } });
+  const rows = () => ({ content: [{ type: 'text', text: 'Markets ranked.' }],
+    structuredContent: { markets: [
+      { market: 'El Paso', slug: 'el-paso', iso: 'WECC', state: 'TX', verdict: 'BUILD', composite_score_band: 'BUILD',
+        verdict_reasons: [{ affects: 'verdict', code: 'EXCESS_POWER_MEETS_BUILD_FLOOR', message: 'Excess-power score meets the 65.0 floor the BUILD band requires.' }] },
+      { market: 'McAllen', slug: 'mcallen', iso: 'ERCOT', state: 'TX', composite_score_band: 'CAUTION',
+        verdict_reasons: [{ affects: 'verdict', code: 'EXCESS_POWER_MEETS_CAUTION_FLOOR', message: 'Excess-power score meets the 50.0 floor the CAUTION band requires.' }] },
+    ] } });
+  it('get_market_dcpi_rank: band and sub-bands go keyless; keyed and flag-off keep them (non-vacuous)', () => {
+    const r = rank();
+    expect(JSON.stringify(r)).toMatch(/CAUTION/);
+    const out = V.withKeylessHeldVerdicts(r, { keyless: true });
+    expect(JSON.stringify(out)).not.toMatch(/CAUTION|AVOID/);
+    expect(out.structuredContent.dcpi_hold.markets).toContain('the-woodlands');
+    expect(out.structuredContent.market_slug).toBe('the-woodlands');
+    expect(V.withKeylessHeldVerdicts(r, { keyless: false })).toBe(r);
+    delete process.env[KILL];
+    expect(V.withKeylessHeldVerdicts(r, { keyless: true })).toBe(r);
+  });
+  it('markets-mode rows: the held row loses band and reasons, the open row keeps both', () => {
+    const out = V.withKeylessHeldVerdicts(rows(), { keyless: true }).structuredContent.markets;
+    const mc = out.find((m) => m.slug === 'mcallen');
+    const ep = out.find((m) => m.slug === 'el-paso');
+    expect(mc.composite_score_band).toBeUndefined();
+    expect(mc.verdict_reasons).toBeUndefined();
+    expect(JSON.stringify(mc)).not.toMatch(/CAUTION/);
+    expect(ep.composite_score_band).toBe('BUILD');
+    expect(ep.verdict_reasons).toHaveLength(1);
+  });
+});
