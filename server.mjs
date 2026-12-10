@@ -458,6 +458,7 @@ export function _kffNoFigureBlock(result) {
 }
 function _kffNoFigureRefundOn() { return !/^(0|false|no|off)$/i.test(String(process.env.DCHUB_KFF_NO_FIGURE_REFUND || '').trim()); }
 import { isMeasurementClient as _isMeasurementClient, isScriptedClient as _isScriptedClient } from './lib/measurement-clients.mjs';
+import * as _OCW from './lib/oauth-canary-wall2.mjs';   // key retention fix 4 (DCHUB_OAUTH_CANARY_WALL2, default OFF)
 import * as _SKW from './lib/session-key-at-wall.mjs';   // growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF)
 import { appendBeforeFooter as _appendBeforeFooter } from './lib/keyless-return-ask.mjs';
 import { COLO_PATTERNS as _COLO_PATTERNS, coloSignals as _coloSignals, coloPriceIntent as _coloPriceIntent,
@@ -8169,7 +8170,10 @@ export async function mintAutoTrial(tool_name, opts = null) {
     // keys made exactly one call) and every call minted another. No mint; the
     // daily allowance is served keyless and the one ask is the /upgrade/h/ link
     // (see _grokTaste). Kill switch: DCHUB_PAYWALL_CONTRACT_GROK=0.
-    if (c && _pcIsGrok(c.platform) && _pcGrokOn()) return null;
+    // Key retention fix 3 (DCHUB_SESSION_KEY_GROK, default OFF): the one exception is the session-key step's own Grok
+    // wall mint (opts.grokWall), which the backend caps per UTC day (routes/grok_wall_cap). Every guard below still runs.
+    const _grokWall = !!(opts && opts.grokWall === true && c && _pcIsGrok(c.platform) && _SKW.grokKeyOn());
+    if (c && _pcIsGrok(c.platform) && _pcGrokOn() && !_grokWall) return null;
     // r-internal-no-mint (2026-09-29): our own harnesses mint nothing. Measured
     // 2026-09-29 10:50Z: one keyless 'dchub-internal' session swept ~10 gated
     // tools every 5 min and each call minted a fresh dch_trial_ key (1:1 with
@@ -8232,6 +8236,7 @@ export async function mintAutoTrial(tool_name, opts = null) {
     // (17 ip hashes for 546 mints in 24h). The backend honours this header only
     // with our internal key (routes/mint_guard.gateway_caller_ip).
     if (c.client_ip)  headers['X-DCHub-Client-IP'] = String(c.client_ip);
+    if (_grokWall) headers['X-DCHub-Grok-Wall'] = '1';   // the backend's HARD daily cap reads this
     const resp = await fetch(url.toString(), {
       method: 'POST',
       headers,
@@ -14933,7 +14938,8 @@ function _fullCapHydrate(localKey, identity, tool, cap) {
 // reports `created:true` (a backend follow-up; today it reports neither).
 const _CH_KINDS   = new Set(['claude_connector', 'invalid_bearer', 'chatgpt_connector_seen',
                              'claude_connector_seen',
-                             'challenge_issued', 'oauth_authorize_started', 'identity_created']);
+                             'challenge_issued', 'oauth_authorize_started', 'identity_created',
+                             'canary_wall2']);   // key retention fix 4 (DCHUB_OAUTH_CANARY_WALL2)
 const _CH_METHODS = new Set(['initialize', 'tools/call']);
 const _CH_BEAT_MS = 60 * 60 * 1000;          // idle heartbeat: 1 POST/hour/replica
 export const _chCounts = new Map();          // `${kind}:${method}` -> n  (|kinds| x 3 keys, ever)
@@ -15355,6 +15361,13 @@ function _searchWallArm(c, name, env, post) {
 }
 // Growth stall item 2: see lib/session-key-at-wall.mjs. Never throws. It never awaits the mint, except in arm B of
 // exp_search_wall_v3: there it returns a promise that waits at most WALL_MINT_WAIT_MS for the key and then answers.
+export function _oauthCanaryNoteWall(result, c, env = process.env) {
+  try {
+    if (!_OCW.canaryOn(env) || !c || !c.session_id || c.loopback_step || c.api_key) return;
+    const sc = result && result.structuredContent;
+    if (sc && typeof sc === 'object' && !Array.isArray(sc) && _isRelayWall(sc, c)) _OCW.noteWallServed(c.session_id);
+  } catch (_) { /* telemetry never touches a response */ }
+}
 export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, env = process.env, post = null, waitMs = _SKW.WALL_MINT_WAIT_MS, args = null } = {}) {
   try {
     if (_isMeasurementClient(c)) return result;   // no key for a scanner that never presents one
@@ -15377,6 +15390,9 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
     const sc = result && result.structuredContent;
     const walled = !!(sc && typeof sc === 'object' && !Array.isArray(sc) && _isRelayWall(sc, c));
     const keyed = !!c.api_key && c.api_key !== m.skw_key;
+    const grokWall = _pcIsGrok(c.platform) && _SKW.grokKeyOn(env);
+    // Grok's first wall is its only chance (a new session per call): one try, never a second mint in the session.
+    if (grokWall && (m.skw_tries || 0) >= _SKW.GROK_MAX_TRIES && !m.skw_key) return result;
     const what = _SKW.decide(m, { keyed, walled });
     sessionMeta.set(sid, m);
     if (what === 'announce') {
@@ -15404,9 +15420,10 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
     // in the wall itself, except the 10% holdout. A caller outside the test's audience (a gateway, a scripted client:
     // no stable identity to assign an arm to, so no exposure row) gets the rolled-out behaviour, unattributed. Flag off:
     // today's next-answer hand-over for everyone.
-    const inWall = _MX.expOn(_MX.SEARCH_WALL_V3, env) && arm !== _MX.HOLDOUT;
+    // Fix 3: a Grok wall always carries its key in the wall (there is no next answer in a Grok session).
+    const inWall = grokWall || (_MX.expOn(_MX.SEARCH_WALL_V3, env) && arm !== _MX.HOLDOUT);
     if (inWall) { m.skw_v3 = true; sessionMeta.set(sid, m); }
-    const made = Promise.resolve().then(() => mint(name, { force: true })).then((r) => {
+    const made = Promise.resolve().then(() => mint(name, grokWall ? { force: true, grokWall: true } : { force: true })).then((r) => {
       try {
         const mm = sessionMeta.get(sid);
         if (mm && _SKW.settle(mm, r, _mintRefused(r))) {
@@ -30045,7 +30062,7 @@ export const _kafFactsMemoForTest = _kafFactsMemo;
 // arm goes FIRST in params so the writer's params clip can never drop it. The answer-first status
 // replaces the wall status only on a call whose response was actually replaced, and only then is its parked
 // quota_wall_hit dropped (an answer is not a wall). A row already sent keeps its own.
-export function _kafTagRows(c, name, { status = null, arm }) {
+export function _kafTagRows(c, name, { status = null, arm, skip = null }) {
   try {
     const F = _KAF.KAF_ARM_FIELD;
     for (const [list, field] of [[c._heldTrackRows, 'row'], [c._pendingWallTracks, 'payload']]) {
@@ -30055,7 +30072,9 @@ export function _kafTagRows(c, name, { status = null, arm }) {
         if (!row || row.tool !== name) continue;
         const p = (row.params && typeof row.params === 'object' && !Array.isArray(row.params)) ? row.params : {};
         const { [F]: _old, ...rest } = p;
-        e[field] = { ...row, ...(status && row.status !== 'error' ? { status } : {}), params: { [F]: arm, ...rest } };
+        const { _kaf_skip: _oldSkip, ...rest2 } = rest;
+        e[field] = { ...row, ...(status && row.status !== 'error' ? { status } : {}),
+          params: { [F]: arm, ...(skip ? { _kaf_skip: String(skip).slice(0, 48) } : {}), ...rest2 } };
       }
     }
     if (status && Array.isArray(c._pendingWallHits)) {
@@ -30073,13 +30092,15 @@ export function _kafEnter(c, name, args) {
     c._kafSeat = seat ? { ...seat, tool: name } : undefined;
     c._kafServed = false;
     c._kafServedStatus = undefined;
+    c._kafSkip = undefined;
   } catch (_) { c._kafSeat = undefined; }
 }
 // Exit (finally, before the rows flush): the arm on every seated call; the served status only when served.
 export function _kafFinish(c, name) {
   const seat = c && c._kafSeat;
   if (!seat || seat.tool !== name) return;
-  _kafTagRows(c, name, { status: c._kafServed === true ? c._kafServedStatus : null, arm: seat.arm });
+  _kafTagRows(c, name, { status: c._kafServed === true ? c._kafServedStatus : null, arm: seat.arm,
+    skip: c._kafServed === true ? null : (c._kafSkip || (_KAF.kafServes(seat) ? 'not_reached' : null)) });
 }
 // The LAST rewrite of the result before the held-DCPI link step. The holdout keeps today's answer; a served preview the
 // gate let through becomes the answer-first result when the published facts answer it; anything else is returned as it
@@ -30088,13 +30109,16 @@ export async function _keylessAnswerFirstStep(result, name, args, c) {
   try {
     const seat = c && c._kafSeat;
     if (!seat || seat.tool !== name || !_KAF.kafServes(seat)) return result;
-    if (!_KAF.replaceable(name, result, c._wallStatus)) return result;
+    // Fix 6 (2026-12-10): the treatment arm served 0 of 17 seated calls with no trace of why. Each unserved seated call
+    // now says why on its row (params._kaf_skip), read per arm by dchub-backend's keyless_answer_first funnel block.
+    const skip = (why) => { c._kafSkip = why; return result; };
+    if (!_KAF.replaceable(name, result, c._wallStatus)) return skip('status:' + String(c._wallStatus || (result && result.isError ? 'error' : 'full')).slice(0, 40));
     const q = _KAF.factsQuery(name, args, result && result.structuredContent);
-    if (!q) return result;
+    if (!q) return skip('no_query');
     const F = await _kafFacts(q);
-    if (!F) return result;
+    if (!F) return skip('no_facts');
     const out = _KAF.answerFirstResult(name, args, result, F);
-    if (!out) return result;
+    if (!out) return skip('no_answer');
     c._kafServed = true;
     c._kafServedStatus = _KAF.KAF_STATUS;
     return out;
@@ -30237,6 +30261,9 @@ function _sourceLineCb(name, fn) {
       // its first wall, bound to the session, handed over once on the next answer (lib/session-key-at-wall.mjs).
       // Arm B of DCHUB_SEARCH_WALL_V3 (default OFF) waits up to WALL_MINT_WAIT_MS (2.5 s) for the key so it rides this wall.
       _final = await _sessionKeyAtWallStep(_final, name, c, { args });
+      // Fix 4 (DCHUB_OAUTH_CANARY_WALL2, default OFF): count this session's walled answers; the HTTP handler's canary
+      // challenges the claude.ai connector's NEXT tools/call in a share of sessions (lib/oauth-canary-wall2.mjs).
+      _oauthCanaryNoteWall(_final, c);
       // Checkout-attribution spec 2026-11-22 section 1 (DCHUB_CHECKOUT_ATTRIB_V1, default OFF): every relay, /licence
       // and /go/* link in the answer carries the signed attribution ref. LAST, so it sees every link the agent gets.
       _final = _arefLinksStep(_final, name, c);
@@ -30302,6 +30329,9 @@ function _sourceLineCb(name, fn) {
     } finally {
       _licenceActivatedStep(name, c, _final);   // checkout-attribution section 3 (flag OFF: no-op)
       _expOutcomeStep(name, c, _final);   // Nov 22 tests: continued / returned_next_day / key_minted (flags OFF: no-op)
+      // Fix 6 (2026-12-10): before _finishWallRow, so an answer-first answer's pending wall hits are retired before
+      // they flush. After it, _kafTagRows found them already sent and every served answer still counted as a wall.
+      if (c && c._kafSeat) _kafFinish(c, name);   // Fix 1: the arm on every seated call (flag OFF: never set)
       _finishWallRow(c, name, _final);   // C3: the wall row reads what the agent receives
       if (name === 'execute_plan') _fdFlushRow(c, c._frontDeskShown || null);
       // mcp#1564 follow-up: the held rows leave last, marked with the next_ask this result served.
@@ -30312,7 +30342,6 @@ function _sourceLineCb(name, fn) {
       if (_aqMarksOn()) _aqMarkHeldRows(c, name, _aqMarks(name, _final, { startedAt: _aqT0 }));
       // Change 5: the call row of the answer that carried the feedback line says so (params._feedback_ask = 1, asks shown).
       if (c && c._feedbackAskShown === name) _FA.markHeldRowsAsked(c, name);
-      if (c && c._kafSeat) _kafFinish(c, name);   // Fix 1: the arm on every seated call (flag OFF: never set)
       _flushTrackRows(c, name, _final);
     }
   };
@@ -45421,6 +45450,31 @@ app.post(MCP_PATHS, async (req, res) => {
     // below, which is not in scope yet at this point in the handler.
     // lib/challenge-state.mjs: one expression shared with /mcp/internal/challenge-state.
     const _chCallerKey = _challengeCallerKey(req.headers).key || sessionId || '';
+    // Key retention fix 4 (DCHUB_OAUTH_CANARY_WALL2, default OFF): the claude.ai connector's tools/call after its
+    // first walled answer, in DCHUB_OAUTH_CANARY_WALL2_PCT (default 10) percent of sessions, gets the same sign-in
+    // challenge as below. Canonical /mcp only; never initialize; once per session. lib/oauth-canary-wall2.mjs.
+    if (!_claudeProfile && !_claudeLoopback && !_dirProfile && _OCW.canaryEligible({
+          path: _normPath(req),
+          method: req.body?.method,
+          isClaudeConnector: _isClaudeConnectorNow,
+          hasApiKeyHeader: !!req.headers['x-api-key'],
+          workosAuthed: _workosAuthed,
+          authHeader: req.headers['authorization'],
+          sessionId: _sessionIdToken(sessionId) || '',   // the token ctx.session_id carries (see _oauthCanaryNoteWall)
+          workosEnabled: _workosEnabled(),
+        })) {
+      _OCW.markChallenged(_sessionIdToken(sessionId) || '');
+      res.set('WWW-Authenticate',
+        'Bearer resource_metadata="https://dchub.cloud/api/v1/oauth-protected-resource", '
+        + 'scope="openid profile email offline_access"');
+      _chBump('canary_wall2', req.body?.method);   // counted apart from the claude_connector series
+      console.log('[oauth] 401 canary wall2 -> Claude.ai connector, after the first walled answer');
+      return res.status(401).json({
+        jsonrpc: '2.0',
+        error: _challengeBody(),
+        id: (req.body && req.body.id) ?? null,
+      });
+    }
     // r-claude-directory: the anonymous-connector challenge is the /mcp
     // experiment under readout; /mcp/claude does not run it. Keyless callers
     // there are served (authless with an optional key); OAuth starts from the
