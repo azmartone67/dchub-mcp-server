@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // cli-starter.test.mjs: Grok funnel spec F3 (2026-11-22), DCHUB_CLI_STARTER (lib/cli-starter.mjs).
 //
 // Real handler over HTTP, local stub backend, no network. The six named coding clients get the starter order and the

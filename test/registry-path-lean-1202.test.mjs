@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // registry-path-lean-1202.test.mjs: the official MCP registry URLs (/mcp/registry, /mcp/officialregistry), which VS
 // Code's MCP gallery installs, (a) label their session_init tool_list 'full' instead of leaving it empty, and (b) with
 // DCHUB_LEAN_ON_REGISTRY_PATHS on, apply the NAMED lean rules of bare /mcp. Unnamed registry monitors keep the full

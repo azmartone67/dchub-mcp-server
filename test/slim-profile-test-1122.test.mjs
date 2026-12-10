@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // slim-profile-test-1122.test.mjs: the opt-in core list on bare /mcp, ?tools=core (Brain upgrade-funnel item 7,
 // DCHUB_SLIM_PROFILE_TEST, default off).
 //

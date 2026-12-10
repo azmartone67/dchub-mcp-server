@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // cli-returns-attribution-1118.test.mjs — Grok CLI note 2026-11-18 (owner "lets fix"), items 1-4.
 //
 //   1. The keyless first full execute_plan answer kept no next_tools: compactFirstPlan does not copy it and the re-add

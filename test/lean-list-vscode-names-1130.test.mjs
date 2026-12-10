@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // lean-list-vscode-names-1130.test.mjs: every clientInfo name and User-Agent that VS Code builds and GitHub Copilot in
 // VS Code send gets the lean list on bare /mcp (Decision E, DCHUB_LEAN_LIST_DEFAULT on), through the real handler and
 // through the sid tag a second replica reads, and on a stateless call that names Copilot only in its UA or X-MCP-Client

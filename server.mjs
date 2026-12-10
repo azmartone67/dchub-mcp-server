@@ -211,7 +211,7 @@ import * as _PR from './lib/plan-report.mjs';
 // capped result text, and /mcp/grok/oauth, its opt-in OAuth variant.
 import { SLIM_PACK_NAME, SLIM_TOOLS, slimForRequest as _slimForRequest, slimProfileToolsList as _slimProfileToolsList, slimInstructionsTail as _slimInstructionsTail, toolListLabel as _toolListLabel } from './lib/slim-profile.mjs';
 import { geminiSafeInputSchema as _geminiSafeInputSchema } from './lib/gemini-safe-schema.mjs';
-import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed, leanDefaultForPlatform as _leanDefaultForPlatform, registryLeanPath as _registryLeanPath } from './lib/light-profile.mjs';
+import { LIGHT_PATH, LIGHT_PACK_NAME, LIGHT_TOOLS, lightToolsList as _lightToolsList, lightForRequest as _lightForRequest, lightEligiblePath as _lightEligiblePath, wantsFullCatalog as _wantsFullCatalog, FULL_CATALOG_URL as _FULL_CATALOG_URL, leanListDefaultOn as _leanListDefaultOn, leanDefaultForUnnamed as _leanDefaultForUnnamed, leanDefaultForPlatform as _leanDefaultForPlatform, registryLeanPath as _registryLeanPath, lightToolLimitedOnlyOn as _lightToolLimitedOnlyOn, toolLimitedLightForRequest as _toolLimitedLightForRequest } from './lib/light-profile.mjs';
 // A2 (owner course-correct 2026-11-21): DCHUB_LIGHT_LIST_INSTRUCTIONS_V2 (default OFF), a light-list handshake names only listed tools.
 import { cliStarterOn as _cliStarterOn, isCliStarterIdentity as _isCliStarterIdentity, cliStarterOrder as _cliStarterOrder, cliStarterInstructions as _cliStarterInstructions } from './lib/cli-starter.mjs';
 import { lightListInstructionsV2On as _lightListInstructionsV2On, lightListInstructions as _lightListInstructions, lightListTail as _lightListTail } from './lib/light-list-instructions.mjs';
@@ -5353,13 +5353,18 @@ export function _pathPack(req) {
   if (_slimForRequest({ path: p, req })) return SLIM_PACK;   // an explicit ask wins over the implicit light list
   if (_lightEligiblePath(p)) {   // bare /mcp; the client arrival paths too with DCHUB_LIGHT_ON_SOURCE_PATHS (off)
     const _id = _lightIdentityFromReq(req);
-    if (_lightForRequest({ path: p, ..._id, fullCatalog: _wantsFullCatalog(req) }) || _leanForPlatform(req)) {
+    // Owner 2026-12-09 (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on): only Cursor gets the light list here; every other
+    // named client gets the full catalog. Off restores the CLI / host / lean-default rules.
+    const _limitedOnly = _lightToolLimitedOnlyOn();
+    if (_limitedOnly
+      ? _toolLimitedLightForRequest({ path: p, ..._id, fullCatalog: _wantsFullCatalog(req) })
+      : (_lightForRequest({ path: p, ..._id, fullCatalog: _wantsFullCatalog(req) }) || _leanForPlatform(req))) {
       return _lk((_cliStarterOn() && _isCliStarterIdentity(_id)) ? LIGHT_PACK_STARTER : LIGHT_PACK_IMPLICIT);
     }
   }
   if (p === '/mcp' && _genericLightArm(req) === _MX.TREATMENT) return GENERIC_LIGHT_PACK;   // item 8 (default OFF)
   // Decision E (DCHUB_LEAN_LIST_DEFAULT, default OFF): an unnamed client gets the light list unless the item-8 test runs.
-  if (p === '/mcp' && _leanForUnnamed(req)) return GENERIC_LIGHT_PACK;
+  if (p === '/mcp' && !_lightToolLimitedOnlyOn() && _leanForUnnamed(req)) return GENERIC_LIGHT_PACK;
   return MCP_PACKS.get(p) || null;
 }
 // DCHUB_NEXT_ASK_V2 (Grok item 5): the pack this request's tools/list is served from, on the ctx of a tools/call, so a

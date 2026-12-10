@@ -1,3 +1,6 @@
+// Owner 2026-12-09: bare /mcp lists the light list for Cursor only (DCHUB_LIGHT_TOOL_LIMITED_ONLY, default on;
+// test/light-tool-limited-only-1209.test.mjs). This file pins the rules that switch restores when set to 0.
+process.env.DCHUB_LIGHT_TOOL_LIMITED_ONLY = '0';
 // next-ask-v2-1125.test.mjs — Grok spec item 5 (Nov 24): make next steps followable. lib/next-ask-v2.mjs,
 // server.mjs _nextAskV2Step, lib/next-call.mjs override. Flag DCHUB_NEXT_ASK_V2, default OFF; 50/50 holdout through
 // the shared assignment (lib/monetization-experiments.mjs, test exp_next_ask_v2).
