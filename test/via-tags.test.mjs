@@ -1,6 +1,6 @@
 // via-tags.test.mjs: directory and partner via tags for the key-mint channel (2026-11-12). Pure unit test.
 import { describe, it, expect } from 'vitest';
-import { DIRECTORY_VIA_TAGS, DIRECTORY_VIA_ALIASES, CLIENT_VIA_TAGS, OTHER_VIA, directoryViaTag, keyMintVia } from '../lib/via-tags.mjs';
+import { DIRECTORY_VIA_TAGS, DIRECTORY_VIA_ALIASES, CLIENT_VIA_TAGS, OTHER_VIA, directoryViaTag, keyMintVia, isPageVia } from '../lib/via-tags.mjs';
 
 describe('directoryViaTag', () => {
   it('names every directory and partner the owner listed', () => {
@@ -34,5 +34,19 @@ describe('keyMintVia: bounded, sanitized, falls back to other', () => {
     for (const v of ['a', 'x'.repeat(40), 'weird.name_1', 'glama.ai', 'mcp.so', 'unknown-partner', 'devin', 'cursor', 'copilot-cli']) {
       expect(allowed.has(keyMintVia(v)), v).toBe(true);
     }
+  });
+});
+
+// 2026-12-11: page tags from the dchub.cloud install / connect pages are labels, never a key-mint channel.
+describe('isPageVia and keyMintVia on page tags', () => {
+  it('recognises install-<x> and connect-<x> only', () => {
+    for (const v of ['install-cursor', 'install-claude-code', 'connect-bedrock', 'INSTALL-zed']) expect(isPageVia(v)).toBe(true);
+    for (const v of ['install', 'install-', 'installcursor', 'cursor', 'pricing', 'connect_claude', 'x-install-cursor', null, 3])
+      expect(isPageVia(v)).toBe(false);
+  });
+  it('a page tag forwards nothing (as the bare URL did), not other', () => {
+    expect(keyMintVia('install-cursor')).toBeNull();
+    expect(keyMintVia('connect-claude')).toBeNull();
+    expect(keyMintVia('somegateway')).toBe(OTHER_VIA);
   });
 });

@@ -113,6 +113,15 @@ describe('a session handed a wall link credits its later claim / bind to mcp-wal
     await hitWall(s);
     expect(await viaOn(s, ...CLAIM)).toBe('pipeworx');
   });
+  // 2026-12-11: a page tag on the connector URL (the dchub.cloud install / connect pages) is a label, not a channel:
+  // the claim is forwarded exactly as for the bare URL (mcp-wall after a wall, nothing without one), never 'other'.
+  it('page tag ?via=install-cursor&tool=cursor: wall credit kept, no header without a wall', async () => {
+    const s = await session('?via=install-cursor&tool=cursor');
+    await hitWall(s);
+    expect(await viaOn(s, ...CLAIM)).toBe('mcp-wall');
+    const t = await session('?via=connect-claude&tool=claude');
+    expect(await viaOn(t, ...CLAIM)).toBeUndefined();
+  });
   it('kill switch DCHUB_WALL_VIA_TAG=0 at claim time -> absent', async () => {
     const s = await session();
     await hitWall(s);
