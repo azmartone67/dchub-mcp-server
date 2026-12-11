@@ -250,7 +250,8 @@ describe('analyze_site, free runs spent', () => {
     expect(url, 'a relay link is on the answer').toMatch(/^https:\/\/dchub\.cloud\/(upgrade\/h\/|u\/)/);
     if (url.includes('/upgrade/h/')) expect(url.split('?')[1] || '', url).toMatch(/(^|&)via=mcp-wall&wall=analyze_site_spent(&|$)/);
     expect(r.text).toContain(url);
-    expect(r.text, 'the existing Full report line holds the same tagged link').toContain('Full report: ' + url);
+    // Soft paid line (owner 2026-12-10/11): the spent preview's link line now reads "... Open this to continue: <url>".
+    expect(r.text, 'the soft paid line holds the same tagged link').toContain('Open this to continue: ' + url);
     expect(r.text + JSON.stringify(r.sc)).not.toMatch(/someone@example\.com|prefilled_email|%40/);
   });
   it('the wall_link_th hash still joins to the token of the tagged link', async () => {

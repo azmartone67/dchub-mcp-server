@@ -300,6 +300,7 @@ import { servicesFor as _servicesFor, frontDeskIntentClass as _fdIntentClass, fr
   deferFrontDeskRow as _fdDeferRow, flushFrontDeskRow as _fdFlushRow, withFrontDeskLine as _fdWithLine } from './lib/dchub-services.mjs';
 import { answerMarkersOn as _answerMarkersOn, answerMarkers as _answerMarkers, withAnswerMarkers as _withAnswerMarkers } from './lib/answer-markers.mjs';
 import { shortWallLinkStep, withWallNextAsk, withEmailNextAsk as _withEmailNextAsk } from './lib/short-wall-link.mjs';
+import { SOFT_PAID_LINE, softPaidLineOn, withSoftPaidLink } from './lib/soft-paid-line.mjs';
 import { renameNextAskField as _renameNextAskField, nextAskRenameOn as _nextAskRenameOn } from './lib/next-ask-field.mjs';
 import { neutralTierResult as _neutralTierResult, tierRequiredResultOn as _tierRequiredResultOn } from './lib/tier-required-result.mjs';
 import { planStepAccessResult as _planStepAccessResult, planStepAccessLevelOn as _planStepAccessLevelOn } from './lib/plan-step-access.mjs';
@@ -12872,7 +12873,10 @@ export function _withLpFreeRun(result, fr, dailyCap = 0) {
 // block and one line saying why. The preview's own link stays the only link.
 export function _withLpFreeRunsSpent(result, fr, tool) {
   if (!result || typeof result !== 'object') return result;
-  const msg = `You've used your ${fr.limit} full site analyses this month (UTC); this is the preview. `
+  // Soft paid line (owner 2026-12-10/11, lib/soft-paid-line.mjs): the link is appended after the /u/ mint.
+  // /mcp/chatgpt (legacy wall copy) is frozen for OpenAI's review: it keeps the old sentence byte for byte.
+  const msg = softPaidLineOn() && !_legacyWallCopy() ? SOFT_PAID_LINE
+    : `You've used your ${fr.limit} full site analyses this month (UTC); this is the preview. `
     + _wallCopy(_WALL_NEUTRAL_LINE + ` The count resets ${_lpMonthDay(fr.resets_at)}.`,
       `Full analyses need a paid DC Hub plan; the count resets ${_lpMonthDay(fr.resets_at)}.`);
   const block = {
@@ -35334,6 +35338,9 @@ export function _spentCapLinkLineStep(result, name, c = getCtx() || {}, env = pr
     const pick = (v) => { const m = typeof v === 'string' ? _RELAY_URL_RE.exec(v) : null; return m ? m[0] : ''; };
     const url = pick(sc.human_url) || pick(f0 && f0.url);
     if (!url) return result;   // no relay link was minted (no signing secret): nothing to hand over
+    // Soft paid line (owner 2026-12-10/11, lib/soft-paid-line.mjs): when the spent preview carries it, the line
+    // takes this link and this place (last), instead of a separate "Full report:" line. One link line.
+    if (softPaidLineOn(env)) { const _sp = withSoftPaidLink(result, url); if (_sp !== result) return _sp; }
     const proseHasLink = result.content.some((b) => b && b.type === 'text' && typeof b.text === 'string'
       && _proseOf(b.text).includes(url));
     if (proseHasLink) return result;

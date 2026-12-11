@@ -244,10 +244,17 @@ describe('each wall builder: the neutral line on /mcp, the old sentence on /mcp/
     queue_pressure: { competing_mw: 300 } }], total_retiring_mw: 500 };
   both('get_retirement_headroom mask', () => S()._maskRetirementHeadroom(structuredClone(RET), '')._upgrade.message,
     'names and exact distance need a paid DC Hub plan');
-  both('analyze_site monthly free runs spent', () => S()._withLpFreeRunsSpent(
-    { content: [{ type: 'text', text: '{}' }], structuredContent: {} },
-    { limit: 3, used: 3, resets_at: '2026-11-01T00:00:00Z' }, 'analyze_site').structuredContent.free_monthly_runs.message_for_user,
-    'Full analyses need a paid DC Hub plan; the count resets');
+  // Soft paid line (owner 2026-12-10/11, lib/soft-paid-line.mjs): on /mcp this builder's line is the owner's
+  // approved sentence, not the neutral notice; still no paid-plan sentence. /mcp/chatgpt keeps its legacy line.
+  it('analyze_site monthly free runs spent', () => {
+    const build = () => S()._withLpFreeRunsSpent(
+      { content: [{ type: 'text', text: '{}' }], structuredContent: {} },
+      { limit: 3, used: 3, resets_at: '2026-11-01T00:00:00Z' }, 'analyze_site').structuredContent.free_monthly_runs.message_for_user;
+    const n = flat(asMcp(build));
+    expect(n).toBe("You've used this month's free full site reports. More depth on this land and site answer is on a paid DC Hub licence.");
+    expect(n.match(FAMILY)).toBeNull();
+    expect(flat(asChatgpt(build))).toContain('Full analyses need a paid DC Hub plan; the count resets');
+  });
   both('Land & Power keyless wall (compare_sites)', () => S()._lpWallResult('compare_sites', null),
     'is Land & Power, which needs a paid DC Hub plan.');
   both('Land & Power keyless wall message (compare_sites)', () => S()._lpWallResult('compare_sites', null).structuredContent.message,

@@ -25,7 +25,9 @@ const CLIENTS = {
   claude: { name: 'claude-ai', ua: 'Claude-User' },
   chatgpt: { name: 'openai-mcp', ua: 'openai-mcp/1.0' },
 };
-const LINE_RE = /^Full report: (https:\/\/dchub\.cloud\/(?:upgrade\/h\/[A-Za-z0-9_-]+\.[0-9a-f]{32}(?:\?[a-z0-9_=&-]+)?|u\/[2-9a-hj-km-np-z]{6}))$/;
+// Soft paid line (owner 2026-12-10/11, lib/soft-paid-line.mjs): on /mcp the spent preview's one link line is the
+// soft paid line, which takes the link and this place; /mcp/chatgpt (frozen copy) keeps "Full report: ".
+const LINE_RE = /^(?:Full report: |You've used this month's free full site reports\. More depth on this land and site answer is on a paid DC Hub licence\. Open this to continue: )(https:\/\/dchub\.cloud\/(?:upgrade\/h\/[A-Za-z0-9_-]+\.[0-9a-f]{32}(?:\?[a-z0-9_=&-]+)?|u\/[2-9a-hj-km-np-z]{6}))$/;
 
 let H, fence;
 let used = 0, LIMIT = 3, counterDown = false;
