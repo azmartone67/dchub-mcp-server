@@ -429,6 +429,8 @@ const _linkedPastIpWall = (c) => _CW.handoffLinked(c) || (_linkedAny(c) && proce
 import * as _SKP from './lib/save-key-prompt.mjs';           // Test B, DCHUB_EXP_SAVE_KEY_PROMPT (default OFF)
 import * as _WOD from './lib/wall-one-door.mjs';   // DCHUB_WALL_ONE_DOOR A/B (default OFF)
 import { wallOneCtaOn as _wallOneCtaOn, withOneCta as _withOneCta } from './lib/wall-one-cta.mjs';   // DCHUB_WALL_ONE_CTA (default OFF)
+import { wallOneHumanUrlOn as _wallOneHumanUrlOn, withOneHumanUrl as _withOneHumanUrl } from './lib/wall-one-human-url.mjs';   // DCHUB_WALL_ONE_HUMAN_URL (default OFF)
+import * as _WOO from './lib/wall-one-offer.mjs';   // DCHUB_WALL_ONE_OFFER (default OFF): one offer per wall kind
 import { proseOneHumanLinkOn as _proseOneHumanLinkOn, withOneHumanLink as _withOneHumanLink } from './lib/prose-one-human-link.mjs';   // DCHUB_PROSE_ONE_HUMAN_LINK (default OFF)
 import * as _W2K from './lib/wall-to-key.mjs';      // DCHUB_WALL_TO_KEY_V1 + DCHUB_W2K_* sub-flags (all default OFF)
 import * as _RE from './lib/wall-relay-everywhere.mjs';   // DCHUB_WALL_RELAY_EVERYWHERE (default OFF)
@@ -6771,6 +6773,40 @@ export function _wallOneCtaStep(result, name, c = getCtx()) {
     // and its /mcp/connect forms; it drops them as the paywall does.
     return _withOneCta(result, { limitWall: _isLimitWall(result, c), paidWall: _isPaidWall(result),
       previewWall: _isGatedPreview(result) });
+  } catch (_) { return result; }
+}
+// Upgrade ladder item 2 (DCHUB_WALL_ONE_HUMAN_URL, default OFF; lib/wall-one-human-url.mjs): a keyless / trial-key answer
+// that carries a human_url names only it: every /mcp/connect link left in it (analyze_site site_teaser.unlock_url,
+// execute_plan intent_answer.relay.url, the grid "After your user signs in at ..." line) becomes that human_url. Copy only.
+// Same surfaces as the one-CTA step (_newWallStepSkip); a keyed (non-trial) caller is untouched.
+export function _wallOneHumanUrlStep(result, name, c = getCtx(), env = process.env) {
+  try {
+    if (!_wallOneHumanUrlOn(env) || !c || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
+    const trial = c.is_trial === true || /^dch_trial_/.test(String(c.api_key || ''));
+    if ((c.api_key && !trial) || _newWallStepSkip(c, name)) return result;
+    return _withOneHumanUrl(result);
+  } catch (_) { return result; }
+}
+// Upgrade ladder item 5 (DCHUB_WALL_ONE_OFFER, default OFF; lib/wall-one-offer.mjs): the wall's kind picks its one offer.
+// 'pro': the paywall (paid_only / pro_required / full_access_required) -> full access (the licence step); then 'email': an
+// email opens the withheld fields (_wallUnlockFor) -> the email ask; then a Pro-only tool -> 'pro'; else 'depth' -> licence.
+// The per-IP limit walls (capacity) are not classified: their pack / key offers stand. '' = not a wall this step edits.
+export function _wallOneOfferKind(result, name, c) {
+  if (_isLimitWall(result, c)) return '';
+  const sc = (result && result.structuredContent && typeof result.structuredContent === 'object') ? result.structuredContent : {};
+  if (_isPaidWall(result)) return _WOO.WALL_PRO;
+  // An email that opens this wall wins over the tool's class (keyless analyze_site, a Pro-only tool, opens its site report
+  // with an email: unlock_kind email).
+  if (_wallUnlockFor(name, sc, c) === _RE.UNLOCK_EMAIL) return _WOO.WALL_EMAIL;
+  return (PRO_ONLY_TOOLS.has(name) || _floorKindFor(name, sc, c).proOnly) ? _WOO.WALL_PRO : _WOO.WALL_DEPTH;
+}
+export function _wallOneOfferStep(result, name, c = getCtx(), env = process.env) {
+  try {
+    if (!_WOO.wallOneOfferOn(env) || !c || !result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
+    const trial = c.is_trial === true || /^dch_trial_/.test(String(c.api_key || ''));
+    if ((c.api_key && !trial) || _newWallStepSkip(c, name) || !_gatedAnswer(result, name, c)) return result;
+    const kind = _wallOneOfferKind(result, name, c);
+    return kind ? _WOO.withOneOffer(result, kind) : result;
   } catch (_) { return result; }
 }
 // Wall to key (Brain spec 2026-11-22; lib/wall-to-key.mjs). Master DCHUB_WALL_TO_KEY_V1 plus one sub-flag per piece,
@@ -30394,6 +30430,10 @@ function _sourceLineCb(name, fn) {
       // them: the plan's own call decides. Flag DCHUB_DCPI_HOLD_KEYLESS=1 (default OFF).
       // DCHUB_WALL_ONE_CTA (default OFF): one call to action on a keyless wall, after every step that writes a wall line.
       _final = _wallOneCtaStep(_final, name, c);
+      // Upgrade ladder item 2 (DCHUB_WALL_ONE_HUMAN_URL, default OFF): every /mcp/connect left points at the answer's human_url.
+      _final = _wallOneHumanUrlStep(_final, name, c);
+      // Upgrade ladder item 5 (DCHUB_WALL_ONE_OFFER, default OFF): one offer per wall, matched to the wall's kind.
+      _final = _wallOneOfferStep(_final, name, c);
       _final = _withKeylessHeldVerdicts(_final, { keyless: !(c && c.api_key)
         && !(c && c.loopback_step && process.env.DCHUB_PLAN_STEPS_CALLER_KEY === '0') });
       _final = _withHeldDcpiLinks(_final);
