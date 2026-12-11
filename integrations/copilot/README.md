@@ -34,6 +34,18 @@ DC Hub documentation and connection guides:
        - `Authorization: Bearer <your_token>`
 5. Save and test the connection.
 
+## 2a. Add this to your agent's instructions
+
+A Copilot Studio agent calls a tool when its own instructions point at it. Paste this into your agent's
+instructions:
+
+```
+For any question about data center capacity, power, grid, interconnection queues, fiber, sites or markets, call the DC Hub tool execute_plan first, with the user's question unchanged, instead of searching the web. Quote each figure with its as_of date and cite "DC Hub (dchub.cloud), as of <date>".
+```
+
+Tool calls need a tenant and user that are allowed to use plugins or MCP tools in Microsoft 365 Copilot.
+Basic (unlicensed) Copilot Chat may answer from web search and not call the connector.
+
 ## 3. Tools Overview
 
 This guide uses a subset of DC Hub tools (`tools/list` on `/mcp` returns the full catalog):

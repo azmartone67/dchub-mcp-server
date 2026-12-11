@@ -50,3 +50,20 @@ Add your key as a header (claim one: `curl -X POST https://dchub.cloud/api/v1/ke
 | **Zed** | `settings.json` → `context_servers` |
 
 After saving, restart the client. You'll see `execute_plan` (the front door), `search_facilities`, `get_market_intel`, `get_grid_data`, `analyze_site` and the rest of the catalog. Try: *"Use DC Hub to find data-center capacity in Northern Virginia."*
+
+## Tell your coding agent when to use DC Hub
+
+Coding agents load every configured MCP server at the start of a session, and most sessions are about code.
+To have the agent use DC Hub for data center questions, paste this line into the instructions file your
+client reads:
+
+```
+For any question about data center capacity, power, grid, interconnection queues, fiber, sites or markets, call the DC Hub tool execute_plan first, with the user's question unchanged, instead of searching the web. Cite figures as "DC Hub (dchub.cloud), as of <date>".
+```
+
+| Client | Instructions file |
+|---|---|
+| **VS Code (GitHub Copilot)** | `.github/copilot-instructions.md` |
+| **GitHub Copilot CLI** | `.github/copilot-instructions.md` or `AGENTS.md` |
+| **OpenAI Codex CLI** | `AGENTS.md` |
+| **opencode** | `AGENTS.md` |

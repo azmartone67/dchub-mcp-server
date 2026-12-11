@@ -343,6 +343,7 @@ import { withLeasableFirst as _withLeasableFirst } from './lib/self-build.mjs';
 import { parcelGpsHint as _parcelGpsHint } from './lib/parcel-gps-hint.mjs';
 import { daedalmapWildfireHint as _daedalmapWildfireHint } from './lib/daedalmap-wildfire-hint.mjs';
 import { mapledgerHint as _mapledgerHint } from './lib/mapledger-hint.mjs';
+import { gridpassContext as _gridpassContext, gridpassContextEnabled as _gridpassContextEnabled } from './lib/gridpass-context.mjs';
 import { gridReadingOf as _gridReadingOf } from './lib/plan-step-facts.mjs';
 import { stageRetryArgs as _stageRetryArgs } from './lib/pipeline-stage.mjs';
 import { projectListAsk as _projectListAsk, dropKeyOnlySteps as _dropKeyOnlySteps, namedRowsLeadOn as _namedRowsLeadOn, buildProjectListAnswer as _buildProjectListAnswer, redactPreviewPipelineSteps as _redactPreviewPipelineSteps, redactPreviewPipelineToolResult as _redactPreviewPipelineToolResult } from './lib/named-rows-lead.mjs';
@@ -25580,6 +25581,16 @@ export const _STATE_ISO_META = {
   WA: ['WECC'], OR: ['WECC'], ID: ['WECC'], MT: ['WECC'], WY: ['WECC'],
   UT: ['WECC'], NV: ['WECC'], AZ: ['WECC'], CO: ['WECC'],
 };
+// Grok verifier 2026-12-10 (#119477): "200 MW near Boise, Idaho" ran get_market_dcpi_rank skipped_unresolved because
+// _CITY_ISO_META has no Boise, though the DCPI index does (boise, CAUTION). When that table names no metro, a single
+// unambiguous DCPI-index hit binds the slug. 'ambiguous', 'conflict' (a tracked name in another state) and 'multiple'
+// bind nothing, so the step stays unresolved rather than reading a different market.
+export function _execDcpiIndexSlug(intentText) {
+  try {
+    const hit = _matchDcpiMarket(String(intentText || ''));
+    return hit && hit.kind === 'hit' && typeof hit.slug === 'string' && hit.slug ? hit.slug : null;
+  } catch (_e) { return null; }
+}
 export function _execConstraintSlug(intentText) {
   const t = String(intentText || '').toLowerCase();
   // 2026-11-11: the metro the text names FIRST, not the first in table order.
@@ -37572,7 +37583,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       const constraintSlug = (userCtx && userCtx.market)
         || (sc.intent_class === 'market_outlook'
           ? ((_sig && _sig.__outlook && _sig.__outlook.slug) || null)
-          : _execConstraintSlug(a && a.intent));
+          : (_execConstraintSlug(a && a.intent) || _execDcpiIndexSlug(a && a.intent)));
       const rejectedMints = [];
       const seq = Array.isArray(sc.recommended_sequence) ? sc.recommended_sequence : [];
       const byStep = new Map(seq.map((s) => [s.step, s]));
@@ -38056,6 +38067,17 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           _mlg = _mapledgerHint({ signals: _sig, executed });
         }
       } catch (_e) { _mlg = null; }
+      // GridPass (owner 2026-12-10, lib/gridpass-context.mjs, DCHUB_GRIDPASS_CONTEXT default OFF): operator-published
+      // substation headroom near a GB / EU / JP / AU site as context, or a US utility cross-check beside DC Hub's own ISO
+      // read. Read-only allowlisted calls, cached 24 h, every row attributed. Off, nothing here runs (byte-identical answer).
+      let _gpx = null;
+      if (_gridpassContextEnabled()) {
+        try {
+          if ((!_isCleanPlatform() && _answerBlocksAllowed()) || !!(c && c.profile === CORE_PROFILE && _coreHandoffOn())) {
+            _gpx = await _gridpassContext({ signals: _sig, geographyScope: sc.geography_scope || null, geocoded: _geocoded, executed });
+          }
+        } catch (_e) { _gpx = null; }
+      }
       // One mention per organisation (owner 2026-12-01): a specialist lane that route_back already named drops the
       // next step that would name an organisation from the same lane a second time.
       if (_pgps && routeBackNamesNeed(_rb, HINT_NEED_IDS.parcel_next_step, _pgps.field)) _pgps = null;
@@ -38464,7 +38486,8 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           + (_rb ? ' ' + _rb.sentence : '') + (_ho ? ' ' + _ho.sentence : '')
           + (_pgps ? ' NEXT STEP — ' + _pgps.sentence : '')
           + (_dmw ? ' NEXT STEP — ' + _dmw.sentence : '')
-          + (_mlg ? ' NEXT STEP — ' + _mlg.sentence : ''),
+          + (_mlg ? ' NEXT STEP — ' + _mlg.sentence : '')
+          + (_gpx ? ' ' + _gpx.sentence : ''),
         ...(_pairs ? { paired_sides: _pairs } : {}),
         ...((_capReg && _capRegisterOfferOn() && !_isCleanPlatform() && _answerBlocksAllowed()) ? { capacity_register: _capReg.field } : {}),
         ...((sc.unresolved && !_isCleanPlatform() && _answerBlocksAllowed()) ? { unresolved: sc.unresolved } : {}),
@@ -38477,6 +38500,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         ...(_pgps ? { parcel_next_step: _pgps.field } : {}),
         ...(_dmw ? { wildfire_next_step: _dmw.field } : {}),
         ...(_mlg ? { parcel_zoning_next_step: _mlg.field } : {}),
+        ...(_gpx ? { gridpass_context: _gpx.field } : {}),
         // No new fields on the frozen/directory surfaces. _isCleanPlatform() only knows ChatGPT-IDENTIFIED
         // clients; getCtx().profile is set for every directory path (/mcp/chatgpt, /mcp/claude, /mcp/grok,
         // /mcp/core, the oauth twins), so a non-ChatGPT client on those paths gets neither block.

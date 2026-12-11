@@ -116,9 +116,10 @@ function toolsLine(ins) {
 // (lib/capabilities-instructions.mjs). It has no "Tools:" line for the light-list rewrite to narrow, and it names these
 // tools; the ones a ten-tool light list does not carry are reachable by name (the ENDPOINT SCOPE tail says so). The pin
 // below fails if the paragraph starts naming another tool the light list lacks.
-const PARAGRAPH_TOOLS = ['execute_plan', 'summarize_for_citation', 'dchub_services', 'why_dchub', 'source_capacity',
+// 2026-12-10: why_dchub left the paragraph (budget for the "whose answer changes" trigger).
+const PARAGRAPH_TOOLS = ['execute_plan', 'summarize_for_citation', 'dchub_services', 'source_capacity',
   'get_changes', 'get_api_key', 'recover_my_key', 'report_finding', 'request_enhancement'];
-const PARAGRAPH_UNLISTED_ON_LIGHT = ['summarize_for_citation', 'dchub_services', 'why_dchub', 'get_api_key',
+const PARAGRAPH_UNLISTED_ON_LIGHT = ['summarize_for_citation', 'dchub_services', 'get_api_key',
   'recover_my_key', 'report_finding', 'request_enhancement'];
 const paragraphNotListed = (hs) => PARAGRAPH_TOOLS.filter((n) => !hs.tools.includes(n));
 

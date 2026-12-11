@@ -85,6 +85,7 @@ test/bind-midcall-facility-mask.test.mjs
 test/bind-notice-key-usage.test.mjs
 test/bind-notice-once-per-key.test.mjs
 test/block0-is-json-everywhere.test.mjs
+test/boise-dcpi-index-slug-1210.test.mjs
 test/bonus-taste-cap-1123.test.mjs
 test/boundary-phrase-free-vs-paid.test.mjs
 test/brand-mark-1204.test.mjs
@@ -420,6 +421,7 @@ test/grid-region-unresolved.test.mjs
 test/grid-sell-line.test.mjs
 test/grid-taste-null-demand-asof.test.mjs
 test/grid-tools-every-grid.test.mjs
+test/gridpass-context-1210.test.mjs
 test/grok-bot-self-path.test.mjs
 test/grok-claude-check-nits-1016.test.mjs
 test/grok-colo-four-1205.test.mjs
@@ -439,6 +441,7 @@ test/grok-h2h-1208.test.mjs
 test/grok-ident-log.test.mjs
 test/grok-instructions-tool-count.test.mjs
 test/grok-key-sticky.test.mjs
+test/grok-land-1209-b.test.mjs
 test/grok-land-1209.test.mjs
 test/grok-leads-1205b.test.mjs
 test/grok-markets-size-cap-1203.test.mjs
@@ -472,6 +475,7 @@ test/held-key-persists.test.mjs
 test/held-site-answer-1209.test.mjs
 test/henry-hub-bare-ask-1120.test.mjs
 test/high-intent-needs-a-session.test.mjs
+test/hold-absence-line-1210.test.mjs
 test/honest-tier.test.mjs
 test/hosting-capacity.test.mjs
 test/human-email-reply.test.mjs
@@ -550,6 +554,7 @@ test/large-load-passthrough.test.mjs
 test/late-key.test.mjs
 test/lazy-auth-v1.test.mjs
 test/lead-evidence-repeat-1129.test.mjs
+test/lead-side-clauses-1210.test.mjs
 test/leaf-catchment.test.mjs
 test/lean-keeps-daily-site-note.test.mjs
 test/lean-list-default-1128.test.mjs
@@ -668,6 +673,7 @@ test/no-sql-tokens-in-output.test.mjs
 test/no-starter-offer.test.mjs
 test/no-tool-count-1122.test.mjs
 test/no-verification-counts-in-output.test.mjs
+test/no-vs-in-wire-1210.test.mjs
 test/nodata-trial-side-effects.test.mjs
 test/note-f-agent-prose-1117.test.mjs
 test/noteN-one-key-per-session.test.mjs
@@ -683,6 +689,7 @@ test/oauth.test.mjs
 test/offer-floor-standing.test.mjs
 test/offers-shown-c3-wire.test.mjs
 test/offers-shown-c3.test.mjs
+test/one-cta-dcpi-claim-1210.test.mjs
 test/one-cta-trial-signup-1210.test.mjs
 test/one-free-tier-rule-one-pro-list.test.mjs
 test/one-human-cta.test.mjs
