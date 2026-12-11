@@ -22,7 +22,7 @@ A key is optional.
 
 A key keeps saved shortlists, alerts and get_changes (tracked changes) working across sessions.
 
-Get an API key at <https://dchub.cloud/signup> (or call `claim_free_key`, which returns an API key), then:
+Get an API key at <https://dchub.cloud/signup> (or call `get_api_key`, which returns an API key), then:
 
 ```bash
 export DCHUB_API_KEY="<your key>"

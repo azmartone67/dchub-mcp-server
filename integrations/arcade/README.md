@@ -57,7 +57,7 @@ Arcade SDK, call tools as `dchub.<tool>`, for example `dchub.get_market_intel`.
   from Arcade's egress addresses, so they share one keyless allowance. Use keyless calls to
   evaluate, and a key for real traffic. A capped call still returns a preview with
   `human_url`; it is not an error, so do not retry it in a loop.
-- **Keys.** A free key comes from `claim_free_key` on `https://dchub.cloud/mcp`. For a
+- **Keys.** A free key comes from `get_api_key` on `https://dchub.cloud/mcp`. For a
   gateway serving many users, ask for a partner key at partnerships@dchub.cloud. A partner
   key has its own allowance and is not tied to an IP.
 - **OAuth.** `/mcp/oauth` answers `401` with an RFC 9728 `WWW-Authenticate` challenge.

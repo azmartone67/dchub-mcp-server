@@ -27,9 +27,9 @@ The figures follow repo canon (`node scripts/sync-tools-manifest.mjs` prints
 them). Re-read before pasting.
 
 ```markdown
-**GitHub Repository URL:** https://github.com/azmartone67/dchub-mcp-server
+**Repository URL:** https://gitlab.com/azmartone671/dchub-mcp-server
 
-**Logo (400×400 PNG):** https://raw.githubusercontent.com/azmartone67/dchub-mcp-server/main/dchub-logo.png
+**Logo (400×400 PNG):** https://gitlab.com/azmartone671/dchub-mcp-server/-/raw/main/dchub-logo.png
 
 **Server type:** remote, Streamable HTTP, at `https://dchub.cloud/mcp`. There is nothing to clone or build. `llms-install.md` gives Cline the exact `cline_mcp_settings.json` entry (`"type": "streamableHttp"`).
 

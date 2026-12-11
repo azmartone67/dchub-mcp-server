@@ -31,7 +31,7 @@ const HOMEPAGE = 'https://dchub.cloud/mcp';
 // ★2026-11-22 (owner): no entry this script writes states a tool, market or deal
 // count — the refresh pass removes them from our line instead of refreshing them.
 const _ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REPO_URL = 'https://github.com/azmartone67/dchub-mcp-server';
+const REPO_URL = 'https://gitlab.com/azmartone671/dchub-mcp-server';
 
 // ★2026-09-07 — ONE spelling of our head-branch name. There were three live ones
 // (openPR's `add-dchub-${key}` default, the refresh call site's
@@ -66,7 +66,7 @@ export const TARGETS = [
     listedRe: /dchub|dc[\s-]?hub/i,
     section: '### 🧮 Data Science Tools',
     alphabetical: false,               // MobinX categories aren't sorted — append at end
-    entry: `-   **[DC Hub](${REPO_URL})** [![GitHub stars](https://img.shields.io/github/stars/azmartone67/dchub-mcp-server?style=social)](${REPO_URL}): ${DESC}`,
+    entry: `-   **[DC Hub](${REPO_URL})** [![GitLab stars](https://img.shields.io/gitlab/stars/azmartone671%2Fdchub-mcp-server?style=social)](${REPO_URL}): ${DESC}`,
   },
   {
     // TensorBlock keeps entries in per-category docs/<cat>.md pages (not the README).
@@ -85,7 +85,7 @@ export const TARGETS = [
     listedRe: /dchub|dc[\s-]?hub/i,
     section: 'Category: Research & Data',   // header: "## Category: Research & Data (🧬)"
     alphabetical: false,                    // section isn't sorted — append at end
-    entry: `- DC Hub — https://github.com/azmartone67/dchub-mcp-server (live data-center, power-grid, energy, interconnection-queue, fiber & gas intelligence for AI agents — Data Center Power Index, market by market, ISO grid telemetry, fiber routes; no signup to start)`,
+    entry: `- DC Hub — ${REPO_URL} (live data-center, power-grid, energy, interconnection-queue, fiber & gas intelligence for AI agents — Data Center Power Index, market by market, ISO grid telemetry, fiber routes; no signup to start)`,
   },
   // ── VETTED 2026-09-06 · e2b-dev/awesome-mcp-gateways (★168) — NOT A FIT ──
   // Kept here DECLINED rather than deleted: discovery dedupes on presence in
