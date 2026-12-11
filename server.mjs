@@ -384,7 +384,7 @@ import { cutRowsToSubmarket as _cutRowsToSubmarket } from './lib/submarket-scope
 import { DIRECTORIES_PATH, DIRECTORIES_JSON_PATH, DIRECTORIES_CSP, loadDirectories as _loadDirectories, renderDirectoriesPage as _renderDirectoriesPage, directoriesJson as _directoriesJson } from './lib/directories-page.mjs';
 import { BUILDERS_PATH, BUILDERS_JSON_PATH, BUILDERS_CSP, renderBuildersPage as _renderBuildersPage, buildersJson as _buildersJson, viaFromRequest as _viaFromRequest } from './lib/builders-page.mjs';
 import { PARTNER_PATH, PARTNER_CSP, renderPartnerPage as _renderPartnerPage } from './lib/partner-intake-page.mjs';
-import { CONNECT_PATH, CONNECT_CSP, connectPageWanted as _connectPageWanted, renderConnectPage as _renderConnectPage } from './lib/mcp-connect-page.mjs';
+import { CONNECT_PATH, CONNECT_CSP, connectPageWanted as _connectPageWanted, renderConnectPage as _renderConnectPage, mcpConnectBeaconOn as _mcpConnectBeaconOn } from './lib/mcp-connect-page.mjs';
 import { hasReadGatedFilter, dropUnreadableFilters, readGatedValues, markNotApplied, READ_ORDERED_TOOLS } from './lib/readable-filters.mjs';
 import { sessionInitEventBody as _sessionInitEventBody, postSessionInitEvent as _postSessionInitEvent } from './lib/session-init-event.mjs';
 import { createMcp4xxCounter as _createMcp4xxCounter } from './lib/mcp-4xx-event.mjs';
@@ -403,7 +403,7 @@ import { PLAN_WALL_SINK_HEADER, planEmailAskOn as _planEmailAskOn, planAnonEmail
          planDigestParagraph as _planDigestParagraph, planDigestTools as _planDigestTools } from './lib/plan-wall-sink.mjs';
 import { wallOfferFloorOn as _wallOfferFloorOn, floorOfferKind as _floorOfferKind,
          hasFreeOffer as _hasFreeOffer, withFloorLine as _withFloorLine } from './lib/wall-offer-floor.mjs';
-import { keyMintVia } from './lib/via-tags.mjs';
+import { keyMintVia, isPageVia as _isPageVia } from './lib/via-tags.mjs';
 import { listingSrcFromRequest as _listingSrcFromRequest, rememberListingSrc as _rememberListingSrc,
   listingAttribution as _listingAttribution, applyListingSrcHeaders as _applyListingSrcHeaders } from './lib/via-src.mjs';
 import { withOauthLeadLine as _withOauthLeadLine } from './lib/wall-oauth-lead.mjs';
@@ -9795,7 +9795,9 @@ async function callAPIWrite(path, body = {}, opts = {}) {
   if (opts && opts.via === 'mcp-elicit') headers['X-DCHub-Via'] = 'mcp-elicit';
   if (opts && opts.wallVia && !headers['X-DCHub-Via']) {
     try {
-      const _wv = wallViaHeaderFor({ on: wallViaTagOn(), explicitVia: getVia(), qa: _isQaCaller(c),
+      // A page tag (install-<client>, connect-<client>) is not a declared channel: the wall still gets the credit.
+      const _ev = getVia();
+      const _wv = wallViaHeaderFor({ on: wallViaTagOn(), explicitVia: _isPageVia(_ev) ? null : _ev, qa: _isQaCaller(c),
         sawWall: !!_wallViaMemo.get(c.session_id) });
       if (_wv) headers['X-DCHub-Via'] = _wv;
     } catch (_) { /* attribution never touches the claim */ }
@@ -44341,10 +44343,12 @@ app.get([CONNECT_PATH, CONNECT_PATH + '/'], (req, res, next) => {
   if (!_wallIdV2On() || !_connectPageWanted(req)) return next();
   try {
     const client = typeof req.query.client === 'string' ? req.query.client : '';
-    const html = _renderConnectPage({ client, persist: _persistConfig, clientKeyFrom: _clientKeyFromNames });
+    // DCHUB_MCP_CONNECT_BEACON (default off): the page's visit beacon and its CSP hash, together or not at all.
+    const beacon = _mcpConnectBeaconOn();
+    const html = _renderConnectPage({ client, persist: _persistConfig, clientKeyFrom: _clientKeyFromNames, beacon });
     res.set('Cache-Control', 'public, max-age=300');
     res.set('Vary', 'Accept');
-    res.set('Content-Security-Policy', CONNECT_CSP());
+    res.set('Content-Security-Policy', CONNECT_CSP(beacon));
     res.set('X-Robots-Tag', 'noindex');
     res.type('html').send(html);
   } catch (e) {
