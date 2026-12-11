@@ -42,7 +42,8 @@ const EXPECTED_TARGETS = {
   get_market_dcpi_rank: 'market_slug',
   predict_market_trajectory: 'market_slug',
   // 2026-11-23, reviewed: the reverse guess, market_slug -> market, on tools whose market is a metro slug.
-  execute_plan: 'market',
+  // 2026-12-11, reviewed: execute_plan also takes question -> intent (free text, same value).
+  execute_plan: ['market', 'intent'],
   get_gas_economics: 'market',
   get_market_context: 'market',
   get_pipeline: 'market',
@@ -70,6 +71,8 @@ const MEASURED_GUESSES = [
   ['predict_market_trajectory', 'market', 'market_slug'],
   // 2026-11-23: market_slug is the name get_market_dcpi_rank teaches; these take it as `market`.
   ['execute_plan', 'market_slug', 'market'],
+  // 2026-12-11, live (Grok): execute_plan {question:"..."} -> intent-required error; {intent:"..."} answered.
+  ['execute_plan', 'question', 'intent'],
   ['get_gas_economics', 'market_slug', 'market'],
   ['get_market_context', 'market_slug', 'market'],
   ['get_pipeline', 'market_slug', 'market'],
@@ -97,8 +100,8 @@ describe('ARG_ALIASES structure', () => {
       expect(EXPECTED_TARGETS, `${tool} missing from EXPECTED_TARGETS`)
         .toHaveProperty(tool);
       for (const target of Object.values(map)) {
-        expect(target, `${tool}: unreviewed target ${target}`)
-          .toBe(EXPECTED_TARGETS[tool]);
+        expect([].concat(EXPECTED_TARGETS[tool]), `${tool}: unreviewed target ${target}`)
+          .toContain(target);
       }
     }
   });

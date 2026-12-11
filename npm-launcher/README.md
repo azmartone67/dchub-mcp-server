@@ -29,7 +29,7 @@ Claude Desktop, Cursor, Windsurf, Cline and other JSON-config clients:
 ## Keys
 
 - **No key:** previews. `DCHUB_API_KEY` is optional; leave it empty.
-- **API key:** ask your agent to call `claim_free_key`, or get one at https://dchub.cloud/connect, then set `DCHUB_API_KEY`. A key raises limits.
+- **API key:** ask your agent to call `get_api_key`, or get one at https://dchub.cloud/connect, then set `DCHUB_API_KEY`. A key raises limits.
 
 Environment variables:
 

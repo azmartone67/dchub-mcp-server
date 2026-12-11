@@ -78,17 +78,17 @@ describe('badge row', () => {
   const row = README.split('\n').find((l) => l.startsWith('[![Install in VS Code]')) || '';
   const badges = [...row.matchAll(/\[!\[([^\]]+)\]\(([^)]+)\)\]\(([^)]+)\)/g)].map((m) => ({ alt: m[1], img: m[2], href: m[3] }));
 
-  it('VS Code and Cursor first, then Glama and GitHub stars', () => {
-    expect(badges.slice(0, 4).map((b) => b.alt)).toEqual(['Install in VS Code', 'Add to Cursor', 'Glama score', 'GitHub stars']);
+  it('VS Code and Cursor first, then Glama and GitLab stars', () => {
+    expect(badges.slice(0, 4).map((b) => b.alt)).toEqual(['Install in VS Code', 'Add to Cursor', 'Glama score', 'GitLab stars']);
   });
   it('Glama: the score badge Glama serves, linked to the listing', () => {
     const g = badges.find((b) => b.alt === 'Glama score');
     expect(g.img).toBe('https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server/badges/score.svg');
     expect(g.href).toBe('https://glama.ai/mcp/servers/azmartone67/dchub-mcp-server');
   });
-  it('GitHub stars: shields.io, linked to the stargazers page', () => {
-    const s = badges.find((b) => b.alt === 'GitHub stars');
-    expect(s.img).toMatch(/^https:\/\/img\.shields\.io\/github\/stars\/azmartone67\/dchub-mcp-server(\?|$)/);
+  it('GitLab stars: shields.io, linked to the starrers page (moved off GitHub 2026-12-02)', () => {
+    const s = badges.find((b) => b.alt === 'GitLab stars');
+    expect(s.img).toMatch(/^https:\/\/img\.shields\.io\/gitlab\/stars\/azmartone671%2Fdchub-mcp-server(\?|$)/);
     expect(s.href).toBe('https://gitlab.com/azmartone671/dchub-mcp-server/-/starrers');
   });
   it('no Smithery install badge or CLI install (hosted proxy and CLI ended 2026-10-31)', () => {

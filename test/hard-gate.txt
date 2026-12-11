@@ -367,6 +367,7 @@ test/gas-intel-email-ask.test.mjs
 test/gas-spot-route-1205.test.mjs
 test/gas-tier-mask.test.mjs
 test/gated-first-link-is-upgrade-h.test.mjs
+test/gated-preview-completeness-1211.test.mjs
 test/gated-text-carries-human-link.test.mjs
 test/gated-tool-cta.test.mjs
 test/gated-unlock-is-tokenized.test.mjs
@@ -690,6 +691,7 @@ test/offer-floor-standing.test.mjs
 test/offers-shown-c3-wire.test.mjs
 test/offers-shown-c3.test.mjs
 test/one-cta-dcpi-claim-1210.test.mjs
+test/one-cta-pointer-fields-1211.test.mjs
 test/one-cta-trial-signup-1210.test.mjs
 test/one-free-tier-rule-one-pro-list.test.mjs
 test/one-human-cta.test.mjs

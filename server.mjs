@@ -811,7 +811,11 @@ const ARG_ALIASES = {
   //   market is required). Pure rename: each tool's `market` accepts a slug. NOT here, on purpose:
   //   get_grid_intelligence (value resolved to an ISO; see test/arg-aliases), source_capacity (listing
   //   name), register_standing_intent (substring), get_hosting_capacity (utility), get_api_key.
-  execute_plan:             { market_slug: 'market' },
+  // 2026-12-11 MEASURED (Grok, Outreach first pass): execute_plan {"question": "..."} errored (intent is
+  //   required) while the same text as {"intent": ...} answered Dallas. `question` is the word most agents
+  //   carry from other tools (get_dchub_recommendation aliases it too). Pure rename of free text; an explicit
+  //   intent still wins.
+  execute_plan:             { market_slug: 'market', question: 'intent' },
   get_gas_economics:        { market_slug: 'market' },
   get_market_context:       { market_slug: 'market' },
   get_pipeline:             { market_slug: 'market' },
