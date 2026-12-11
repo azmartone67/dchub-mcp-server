@@ -109,7 +109,7 @@ describe('the handshake and execute_plan lead with energy', () => {
     expect(ins.startsWith(CAPABILITIES_INSTRUCTIONS)).toBe(true);
     const head = ins.slice(0, 360);
     expect(head).toMatch(/Find power\. Find land\. Find fiber\. Find capacity\./);
-    expect(head).toMatch(/question about power, grid, interconnection queues, capacity, fiber, sites or markets/);
+    expect(head).toMatch(/question whose answer changes: power, grid, interconnection queues, capacity, fiber, sites or markets/);
     expect(head.indexOf('interconnection queues')).toBeLessThan(head.indexOf('sites or markets'));
     const list = await rpc({ 'user-agent': 'node' }, { jsonrpc: '2.0', id: rid++, method: 'tools/list' });
     const ep = list.result.tools.find((t) => t.name === 'execute_plan');

@@ -21,15 +21,15 @@
   },
   "cluster_sites_by_latency": {
     "of": "22e2cfb87970",
-    "text": "Use this when the user asks which data center sites can form a low-latency cluster (2-8 sites) — returns viable low-latency clusters and pairwise RTT floors before any routing work. Per pair: distance, the fiber physics floor, an estimated real RTT (floor × 1.4, a stamped inference) and viable vs physics_impossible against your budget; clusters are the largest subsets whose every pair fits. Pass candidate_ids from get_refined_queue instead of raw coordinates to use their frozen coordinates; expired ids are dropped and declared in candidate_contract."
+    "text": "Use this when the user asks which data center sites can form a low-latency cluster (2-8 sites) — returns viable low-latency clusters and pairwise RTT floors before any routing work. Per pair: distance, the fiber physics floor, an estimated real RTT (floor × 1.4, a stamped inference) and viable or physics_impossible against your budget; clusters are the largest subsets whose every pair fits. Pass candidate_ids from get_refined_queue instead of raw coordinates to use their frozen coordinates; expired ids are dropped and declared in candidate_contract."
   },
   "compare_isos": {
     "of": "f3aa9b1207cb",
-    "text": "Use this when the user asks to compare two to four power grids side by side — fuel mix, demand, renewable/gas share, and for the US ISOs interconnection-queue depth and time-to-power — in one call instead of N sequential get_grid_intelligence calls. Answers \"compare PJM vs ERCOT vs CAISO on gas share and queue depth\". Try: compare_isos isos=\"PJM,ERCOT,CAISO\" (non-US grids such as AESO or EU_DE_LU also work; their Data Center Power Index (DCPI) and queue fields are null, not tracked, not zero). ★avg_time_to_power_months (DCPI per-market estimate, ISO-averaged) and avg_queue_wait_months (proxy from live queue DEPTH) are DIFFERENT measurements — quote whichever you mean by name."
+    "text": "Use this when the user asks to compare two to four power grids side by side — fuel mix, demand, renewable/gas share, and for the US ISOs interconnection-queue depth and time-to-power — in one call instead of N sequential get_grid_intelligence calls. Answers \"compare PJM, ERCOT and CAISO on gas share and queue depth\". Try: compare_isos isos=\"PJM,ERCOT,CAISO\" (non-US grids such as AESO or EU_DE_LU also work; their Data Center Power Index (DCPI) and queue fields are null, not tracked, not zero). ★avg_time_to_power_months (DCPI per-market estimate, ISO-averaged) and avg_queue_wait_months (proxy from live queue DEPTH) are DIFFERENT measurements — quote whichever you mean by name."
   },
   "compare_sites": {
     "of": "93a06c3b56e0",
-    "text": "Use this when someone has two to four candidate data center sites and asks which is best. Pass locations as \"lat,lon;lat,lon\" and optional capacity_mw. Returns each site's analyze_site scores side by side and the recommended site. Keyless returns each site's verdict band and power band, with the other factors named; a key (DCHUB_API_KEY, optional) adds names and counts without figures; scores and figures need a full-access key, as does the pick. Ex: \"Phoenix vs Ashburn for 50 MW?\" Next: to buy or lease capacity in these markets, call source_capacity; to register a requirement with providers, call request_capacity_intro after your human approves."
+    "text": "Use this when someone has two to four candidate data center sites and asks which is best. Pass locations as \"lat,lon;lat,lon\" and optional capacity_mw. Returns each site's analyze_site scores side by side and the recommended site. Keyless returns each site's verdict band and power band, with the other factors named; a key (DCHUB_API_KEY, optional) adds names and counts without figures; scores and figures need a full-access key, as does the pick. Ex: \"Columbus and Ashburn for 50 MW?\" Next: to buy or lease capacity in these markets, call source_capacity; to register a requirement with providers, call request_capacity_intro after your human approves."
   },
   "dchub_services": {
     "of": "507f03352c6f",
@@ -93,7 +93,7 @@
   },
   "get_composite_site_score": {
     "of": "ecd3e48ece49",
-    "text": "Use this when the user wants one 0-100 data center site suitability verdict for a lat/lon WITH an explicit per-factor coverage map — which factors are actually measured vs. declared unavailable. Scores ONLY over validated factors (power/grid, fiber, FEMA hazard risk, WRI water) and never imputes a missing one; market/Data Center Power Index (DCPI) is unavailable here (use rank_markets). Answers \"give me one honest site score for this Phoenix point\". Try: get_composite_site_score lat=33.45 lon=-112.07 state=AZ. Use analyze_site for full data, compare_sites for 2-4 sites, rank_markets for whole-market ranking."
+    "text": "Use this when the user wants one 0-100 data center site suitability verdict for a lat/lon WITH an explicit per-factor coverage map — which factors are actually measured and which are declared unavailable. Scores ONLY over validated factors (power/grid, fiber, FEMA hazard risk, WRI water) and never imputes a missing one; market/Data Center Power Index (DCPI) is unavailable here (use rank_markets). Answers \"give me one honest site score for this Phoenix point\". Try: get_composite_site_score lat=33.45 lon=-112.07 state=AZ. Use analyze_site for full data, compare_sites for 2-4 sites, rank_markets for whole-market ranking."
   },
   "get_dchub_recommendation": {
     "of": "1ce309549741",
@@ -345,7 +345,7 @@
   },
   "simulate_scenario": {
     "of": "aa620d435210",
-    "text": "Use this when the user asks how data center power market rankings change under what-if conditions: re-scores every DC Hub market under your deltas (power price %, time-to-power, queue wait, reserve margin, curtailment) and returns baseline vs scenario with the exact formula — deliberately NOT the Data Center Power Index (DCPI). Keyless callers get a top-3 preview; any live key (get_api_key) returns up to 25. Answers \"what happens to the ranking if power prices jump 30%\". Try: simulate_scenario avg_kwh_cents_pct=30 top_n=10. Do NOT use for the present-day ranking (use rank_markets) or trajectory extrapolation (use predict_market_trajectory); this answers explicit hypotheticals."
+    "text": "Use this when the user asks how data center power market rankings change under what-if conditions: re-scores every DC Hub market under your deltas (power price %, time-to-power, queue wait, reserve margin, curtailment) and returns baseline and scenario with the exact formula — deliberately NOT the Data Center Power Index (DCPI). Keyless callers get a top-3 preview; any live key (get_api_key) returns up to 25. Answers \"what happens to the ranking if power prices jump 30%\". Try: simulate_scenario avg_kwh_cents_pct=30 top_n=10. Do NOT use for the present-day ranking (use rank_markets) or trajectory extrapolation (use predict_market_trajectory); this answers explicit hypotheticals."
   },
   "site_selection_canvas": {
     "of": "ece80831aba9",
