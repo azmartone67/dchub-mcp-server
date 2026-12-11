@@ -1102,6 +1102,8 @@ test/wall-offer-floor-v2.test.mjs
 test/wall-offers.test.mjs
 test/wall-one-cta-1207.test.mjs
 test/wall-one-door-1122.test.mjs
+test/wall-one-human-url-1211.test.mjs
+test/wall-one-offer-1211.test.mjs
 test/wall-one-route.test.mjs
 test/wall-pack-first-1122.test.mjs
 test/wall-paid-line-1121.test.mjs
