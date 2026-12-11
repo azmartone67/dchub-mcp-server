@@ -131,6 +131,7 @@ import { MPP_SELF_PAY_ADVERTISED, mppEnabled, isMppTool, mppCredential, mppChall
 // Web Bot Auth: sign this process's own requests to dchub.cloud (no-op without
 // WEB_BOT_AUTH_PRIVATE_JWK). See lib/web-bot-auth.mjs.
 import './lib/web-bot-auth-preload.mjs';
+import { askFirstOn as _askFirstOn, ASK_PROMPT as _ASK_PROMPT } from './lib/ask-first.mjs';
 import { slimToolsList as _slimToolsList, slimTool as _slimTool, TOOL_GUIDE_TOOLS, toolGuideUri } from './lib/list-slim.mjs';
 import express from 'express';
 import { randomUUID, createHash, createHmac, timingSafeEqual } from 'crypto';
@@ -23580,6 +23581,23 @@ export function _planSubmarket(d) {
   } catch (_e) { return null; }
 }
 
+// A grid named with a size and a deadline: the ISO's markets by DCPI verdict (site_selection_canvas region=<ISO>), so a
+// grid_headroom answer carries the published verdicts. [] without both a size and a deadline, or with the kill switch.
+export function _gridIsoCanvasStep(d, iso) {
+  try {
+    if (/^(0|false|no|off)$/i.test(String(process.env.DCHUB_GRID_ISO_CANVAS || ''))) return [];
+    // Review 2026-12-11: the directory (/mcp/chatgpt), Claude and core profiles stay untouched: no extra read there.
+    const _c = getCtx() || {};
+    if (_c.profile === DIRECTORY_PROFILE || _c.profile === CLAUDE_PROFILE || _c.profile === CORE_PROFILE) return [];
+    const mw = d && Number.isFinite(Number(d.mw)) && Number(d.mw) >= 1 ? Math.min(5000, Math.round(Number(d.mw))) : null;
+    const months = d && d.deadline && Number.isInteger(d.deadline.months) ? d.deadline.months : null;
+    if (!mw || !months || !iso) return [];
+    return [{ step: 4, tool: 'site_selection_canvas', depends_on: [], estimated_calls: 1,
+      why: `The Data Center Power Index (DCPI) verdict for ${mw} MW on ${iso} within ${months} months: the ${iso} markets DC Hub scores, each with its BUILD/CAUTION/AVOID verdict, and how many clear the deadline. Independent — run in parallel.`,
+      args_hint: { region: iso, capacity_mw: mw, max_months: months, limit: 5 } }];
+  } catch (_e) { return []; }
+}
+
 // grid_headroom sequence. Only a real US RTO is a valid `iso` for the queue
 // tools and for a deep get_grid_intelligence ISO read. Phoenix and Las Vegas
 // resolve isoFromPlace to WECC (and Atlanta to SERC), which is not in
@@ -23605,6 +23623,10 @@ export function _gridHeadroomSequence(d) {
       { step: 3, tool: 'get_refined_queue', depends_on: [], estimated_calls: 1,
         why: 'De-duplicated, filterable queue survivors (min_mw / fuel_type / max_ttp_months) — each mints a durable candidate_id for zero-drift chaining into analyze_site. Independent — run in parallel.',
         args_hint: { iso, ...(d.mw ? { min_mw: d.mw } : {}) } },
+      // Grok product spec 2026-12-11 item 1: "100 MW in PJM within 24 months" named a grid, a size and a deadline and
+      // ran no DCPI read, so the answer carried no BUILD/CAUTION/AVOID verdict. The ISO is the region the canvas takes:
+      // its markets' published DCPI verdicts for that size and deadline. Kill: DCHUB_GRID_ISO_CANVAS=0.
+      ..._gridIsoCanvasStep(d, iso),
     ];
   }
   if (st) {
@@ -43573,6 +43595,12 @@ ${a.company ? `Focus on ${a.company}. ` : ''}Report the notable moves and, for e
   // A3 (DCHUB_PROMPTS_LEAN_V1, default OFF; lib/lean-prompts.mjs): a light-list session lists five prompts,
   // ask-dc-hub first. Every prompt registered above stays registered, so prompts/get still resolves the older
   // names for anyone who calls them; only prompts/list changes. Other sessions never register these five.
+  // Grok spec 2026-12-11 item 9 (DCHUB_ASK_FIRST_V1, default OFF; lib/ask-first.mjs): bare /mcp lists ask-dc-hub too,
+  // so it shows as a slash command. A light-list session gets it from the lean five below instead.
+  if (!_leanPromptSession && opts && opts.askPrompt && _askFirstOn()) {
+    _P(_ASK_PROMPT.name, _ASK_PROMPT.title, _ASK_PROMPT.description,
+       { question: z.string().describe(_ASK_PROMPT.args[0].description) }, _ASK_PROMPT.text);
+  }
   if (_leanPromptSession) {
     for (const p of _LEAN_PROMPTS) {
       _P(p.name, p.title, p.description,
@@ -45224,10 +45252,13 @@ app.post(MCP_PATHS, async (req, res) => {
           if (/^(mpp_|x402|payment|credential)/i.test(k)) delete _a[k];
         }
       }
-      if (_b.method === 'prompts/list') return _writeRpcResult(req, res, _b.id, { prompts: [] });
+      // Grok spec 2026-12-11 item 9 (DCHUB_ASK_FIRST_V1, default OFF): prompts/list and prompts/get reach the core server,
+      // which then lists ask-dc-hub (lib/core-profile.mjs). Off: answered empty here, as before.
+      const _askCore = _askFirstOn() && /^prompts\/(list|get)$/.test(_b.method);
+      if (_b.method === 'prompts/list' && !_askCore) return _writeRpcResult(req, res, _b.id, { prompts: [] });
       if (_b.method === 'resources/list') return _writeRpcResult(req, res, _b.id, { resources: [] });
       if (_b.method === 'resources/templates/list') return _writeRpcResult(req, res, _b.id, { resourceTemplates: [] });
-      if (/^(prompts|resources|completion)\//.test(_b.method)) {
+      if (/^(prompts|resources|completion)\//.test(_b.method) && !_askCore) {
         return _writeRpcError(res, _b.id, { code: -32601, message: `Method not found: ${_b.method}` }, 200);
       }
     }
@@ -46023,7 +46054,7 @@ app.post(MCP_PATHS, async (req, res) => {
       // dchub://inbox (2026-10-07): a keyed session is told to read its inbox and
       // gets the resource listed; a keyless one sees neither (its text is unchanged).
       if (apiKey) _instrTail += _INSTR_TAIL_INBOX;
-      const mcpServer = createServer(_descOverrides, _instrTail, _instrRewrite, { keyed: !!apiKey, capacityIntro: !_pathPack(req), leanPrompts: _leanPromptsFor(req) });   // A3, DCHUB_PROMPTS_LEAN_V1 (default OFF)
+      const mcpServer = createServer(_descOverrides, _instrTail, _instrRewrite, { keyed: !!apiKey, capacityIntro: !_pathPack(req), leanPrompts: _leanPromptsFor(req), askPrompt: _isDefaultMcpPath(req) });   // A3, DCHUB_PROMPTS_LEAN_V1 (default OFF)
       await mcpServer.connect(transport);
 
       return ctx.run({
@@ -46201,7 +46232,7 @@ app.post(MCP_PATHS, async (req, res) => {
       try { _ensureDescRefresher(); _descOverrides = _platformOverrides(platform); } catch (_) {}
       const ephTransport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
       // A keyed caller's resources/list names its inbox, as in a session; a tools/call is unchanged.
-      const ephServer = _statelessOther ? createServer(_descOverrides, undefined, undefined, { keyed: !!apiKey, leanPrompts: _leanPromptsFor(req) }) : createServer(_descOverrides);   // A3 leanPrompts
+      const ephServer = _statelessOther ? createServer(_descOverrides, undefined, undefined, { keyed: !!apiKey, leanPrompts: _leanPromptsFor(req), askPrompt: _isDefaultMcpPath(req) }) : createServer(_descOverrides);   // A3 leanPrompts
       await ephServer.connect(ephTransport);
       if (_statelessOther) console.log(`[MCP] stateless ${_shape.kind === 'batch' ? `batch(${_shape.n})` : String(body.method).slice(0, 40)}${sessionId ? ` stale-sid=${_logId(String(sessionId))}` : ''} platform=${platform} tier=${tier} key=${apiKey ? _keyKind(apiKey) : 'none'}${_acctTag(validation)}`);
       else console.log(`[MCP] stateless tools/call sid=${_logId((sessionId || ''))} platform=${platform} tier=${tier} key=${apiKey ? _keyKind(apiKey) : 'none'}${_acctTag(validation)}`);

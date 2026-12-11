@@ -144,7 +144,7 @@ describe('item 3: honest counts', () => {
     on();
     const rows = [{ name: 'Hilliard Data Center', provider: 'Amazon AWS', city: 'Dublin' }, { name: 'NAL1 DC2', provider: 'QTS', city: 'New Albany' }];
     const t = searchFacilitiesFacts({ _data_total_available: 5, facilities: rows }, { query: 'Columbus', state: 'OH' })[0].text;
-    expect(t).toMatch(/^2 of 5 matching rows shown \(preview\), matching "Columbus"; the rows sit in Dublin and New Albany, Columbus metro, e\.g\. /);
+    expect(t).toMatch(/^2 of 5 matching rows shown \(preview\), matching "Columbus"; the rows sit in Dublin, OH \/ New Albany, OH \(Columbus metro\), e\.g\. /);
   });
   it('flag on: a widened read never says the metro total is the town\'s', () => {
     on();
@@ -159,7 +159,7 @@ describe('item 3: honest counts', () => {
     on();
     const rows = [{ name: 'A', provider: 'X', city: 'Columbus' }, { name: 'B', provider: 'Y', city: 'Dublin' }];
     expect(searchFacilitiesFacts({ total_matching: 2, facilities: rows }, { query: 'Columbus', state: 'OH' })[0].text)
-      .toMatch(/the rows sit in Columbus and Dublin, Columbus metro/);
+      .toMatch(/the rows sit in Columbus, OH \/ Dublin, OH, e\.g\./);
   });
   it('honestCountText: a scoped whole set says how many of the matched rows sit in the place', () => {
     expect(honestCountText({ n: 2, returned: 3, total: 3, scopeTxt: ' in Ashburn', rows: [], place: 'Ashburn', scoped: true }))

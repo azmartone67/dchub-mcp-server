@@ -19,10 +19,10 @@ describe('NEW 1: a WECC or SERC pick mints no iso and says why', () => {
   it('an all-WECC shortlist mints an empty list (not null), so the generic harvest cannot mint WECC', () => {
     expect(_canvasFinalistIsos({ shortlist: [{ market: 'Aurora', state: 'CO', iso: 'WECC' }] })).toEqual([]);
   });
-  it('the no-RTO line names the reliability region and the state queue read', () => {
+  it('the no-RTO line names the reliability region and the state queue slice (in words, daily lead 2026-12-11)', () => {
     const t = noRtoReason({ iso: 'WECC', state: 'CO' });
     expect(t).toMatch(/^WECC is a reliability region with no ISO queue feed in DC Hub/);
-    expect(t).toContain('get_refined_queue {state:"CO"}');
+    expect(t).toContain('the CO queue slice was not read in this run');
     expect(t).not.toMatch(/balancing authority|get_grid_data/);
   });
   it('a utility balancing authority keeps its own line', () => {
