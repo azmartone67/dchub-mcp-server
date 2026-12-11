@@ -77,12 +77,12 @@ describe('2: the facility header names a metro only when one resolves', () => {
   it('a metro asked by name keeps "<place> metro"', () => {
     const rows = [{ name: 'ATL1', provider: 'QTS', city: 'Atlanta' }, { name: 'ALP1', provider: 'X', city: 'Alpharetta' }];
     const t = searchFacilitiesFacts({ total_matching: 2, facilities: rows }, { query: 'Atlanta', state: 'GA' })[0].text;
-    expect(t).toContain('the rows sit in Atlanta and Alpharetta, Atlanta metro');
+    expect(t).toContain('the rows sit in Atlanta, GA / Alpharetta, GA, e.g.');   // daily lead 2026-12-11 item 4: city, state; Atlanta is one of the places
   });
   it('the rows\' market field names the metro for a facility query', () => {
     const rows = [{ name: 'A', city: 'Richardson', market: 'Dallas' }, { name: 'B', city: 'Plano', market: 'Dallas' }];
     expect(honestCountText({ n: 2, returned: 2, total: 2, scopeTxt: ' matching "x"', rows, place: 'Digital Realty DFW (Richardson)', scoped: false }))
-      .toContain('the rows sit in Richardson and Plano, Dallas metro');
+      .toContain('the rows sit in Richardson and Plano (Dallas metro)');   // daily lead 2026-12-11 item 4: no state on the rows
   });
   it('helpers', () => {
     expect(cityCase('CHICAGO')).toBe('Chicago');

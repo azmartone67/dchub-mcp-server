@@ -51,6 +51,7 @@ test/arg-error-cap-one-cta-1210.test.mjs
 test/arg-error-is-not-a-metered-answer.test.mjs
 test/as-of-record-scope.test.mjs
 test/as-of-retrieval-kind.test.mjs
+test/ask-first-prompt-1211.test.mjs
 test/ask-once-per-tool.test.mjs
 test/asof-iso-report-date-1118.test.mjs
 test/asof-phoenix-answer-lines-1123.test.mjs
@@ -235,6 +236,9 @@ test/cross-domain-one-server-1117.test.mjs
 test/cursor-lean-option-b-1130.test.mjs
 test/daedalmap-wildfire-hint.test.mjs
 test/daily-habit.test.mjs
+test/daily-lead-1211-no-tool-call.test.mjs
+test/daily-lead-1211-power-lead-first.test.mjs
+test/daily-lead-1211-row-place-state.test.mjs
 test/daily-quota-gateway.test.mjs
 test/data-sources-odbl-117627.test.mjs
 test/dchub-identity.test.mjs
@@ -814,6 +818,7 @@ test/planner-dcpi-one-market-1122.test.mjs
 test/planner-eval.test.mjs
 test/planner-geography-scope.test.mjs
 test/planner-handoff.test.mjs
+test/planner-iso-canvas-verdict-1211.test.mjs
 test/planner-workflows-fixes-1122.test.mjs
 test/platform-desc-sync.test.mjs
 test/platform-header.test.mjs

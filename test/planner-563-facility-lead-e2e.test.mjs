@@ -121,7 +121,7 @@ describe('planner 5.63 facility lead end to end (real server.mjs on loopback)', 
       const sf = o.executed.find((e) => e.tool === 'search_facilities');
       expect(sf && sf.status, JSON.stringify(o.executed.map((e) => [e.tool, e.status]))).toBe('executed');
       const f = compactPlanObject(o).facts.find((x) => x.tool === 'search_facilities');
-      expect(f && f.text, JSON.stringify(compactPlanObject(o).facts)).toMatch(/^2 of 5 matching rows shown \(preview\), matching "Columbus"; the rows sit in Dublin and New Albany, Columbus metro, e\.g\. /);
+      expect(f && f.text, JSON.stringify(compactPlanObject(o).facts)).toMatch(/^2 of 5 matching rows shown \(preview\), matching "Columbus"; the rows sit in Dublin, OH \/ New Albany, OH \(Columbus metro\), e\.g\. /);
       expect(f.text).not.toMatch(/on record/);
       expect(fence.foreign).toEqual([]);
     }, 120_000);

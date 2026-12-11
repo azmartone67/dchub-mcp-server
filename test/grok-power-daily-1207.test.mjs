@@ -81,7 +81,8 @@ describe('NEW 4: three distinct metros, and a non-RTO pick says why it has no qu
       .map((r) => r.market)).toEqual(['Kansas City', 'South Bend', 'Bend']);
   });
   it('PACE: one line naming why and the reads that cover it', () => {
-    expect(noRtoReason({ iso: 'PACE', state: 'WY' })).toBe('PACE is a utility balancing authority, not an RTO, so it has no ISO queue or headroom read: its demand is get_grid_data {iso:"PACE"} and the state\'s queue is get_refined_queue {state:"WY"}.');
+    // Daily lead 2026-12-11: the line says the reads in words, never a raw tool call.
+    expect(noRtoReason({ iso: 'PACE', state: 'WY' })).toBe('PACE is a utility balancing authority, not an RTO, so it has no ISO queue or headroom read; its power side rests on the DCPI band; the WY queue slice was not read in this run.');
     expect(noRtoReason({ iso: 'MISO' })).toBe('MISO: queue and headroom not read in this run.');
   });
 });
