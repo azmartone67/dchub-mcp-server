@@ -27144,6 +27144,16 @@ const _SPATIAL_PREP_RE =
 const _NON_PLACE_OBJECT_RE =
   /^(?:\d|the\s+(?:next|last|past)\b|[a-z]*\s*(?:days?|weeks?|months?|years?|mw|gw|kw|mva)\b)/i;
 
+// A time limit in words ("in under 24 months", "within about two years") starts
+// with a letter, so the two patterns above read "under" as the place and hid any
+// real place after it. Removed from the text before a place is looked for.
+const _TIME_LIMIT_RE = new RegExp(
+  String.raw`\b(?:in|within)\s+(?:just\s+)?(?:under|over|about|around|roughly|approximately|(?:less|more|fewer)\s+than|at\s+(?:most|least)|up\s+to)\s+`
+  + String.raw`(?:\d+(?:\.\d+)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|eighteen|twenty[-\s]?four)[-\s]*`
+  + String.raw`(?:days?|weeks?|months?|mos?|years?|yrs?)\b`, 'gi');
+// The whole US is the tracked index, not a place outside it ("the US Virgin Islands" is).
+const _WHOLE_US_RE = /^(?:the\s+)?(?:u\.?s\.?a?|united\s+states(?:\s+of\s+america)?)(?=$|\s+(?:by|with|and|for|or|on|in|within|before|under|over|at|to|that|where)\b)/i;
+
 export function _resolutionGap(text, signals, intentClass) {
   try {
     if (!_TIER1_SPATIAL.has(intentClass)) return null;      // Tier 2/3: not asserted
@@ -27161,10 +27171,11 @@ export function _resolutionGap(text, signals, intentClass) {
     // "texas or arizona by" is not a place outside the index.
     if (Array.isArray(d.states) && d.states.length >= 2) return null;
 
-    const m = String(text || '').match(_SPATIAL_PREP_RE);
+    const m = String(text || '').replace(_TIME_LIMIT_RE, ' ').match(_SPATIAL_PREP_RE);
     if (!m) return null;                                     // no place was named
     const phrase = String(m[1] || '').trim().toLowerCase().replace(/[.,;]+$/, '');
     if (!phrase || _NON_PLACE_OBJECT_RE.test(phrase)) return null;
+    if (_WHOLE_US_RE.test(phrase)) return null;
 
     // Is the named place one we claim to track? Longest key wins, same rule as
     // the isoFromPlace resolver, so "northern virginia" is not matched as a
