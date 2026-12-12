@@ -80,6 +80,7 @@ import { compactRowsStep as _compactRowsStep, withoutCompactArgs as _withoutComp
 import { withHeldDcpiLinks as _withHeldDcpiLinks } from './lib/dcpi-hold-links.mjs';
 import { withKeylessHeldVerdicts as _withKeylessHeldVerdicts, keylessRankingHoldOn as _keylessRankingHoldOn, dropHeldRankRows as _dropHeldRankRows, keylessCanvasHoldOn as _keylessCanvasHoldOn, dropHeldShortlist as _dropHeldShortlist } from './lib/dcpi-hold-verdicts.mjs';
 import { buildRankedAnswer, attachRankedRelay } from './lib/ranked-answer.mjs';
+import { nationalFastestAsk as _nationalFastestAsk, buildNationalFastestAnswer as _buildNationalFastestAnswer } from './lib/national-fastest-power.mjs';   // Grok 2026-12-11 item 3, kill DCHUB_NATIONAL_FASTEST_POWER=0
 import * as _RTL from './lib/ranked-table-lead.mjs';   // Change 1 2026-11-28, kill DCHUB_RANKED_TABLE_LEAD=0
 import { unlistedToolError } from './lib/unlisted-tool.mjs';
 import { createRouteBackRegistry, buildRouteBack, routeBackEnabled, routeBackNamesNeed, HINT_NEED_IDS, parcelZoningAsk as _parcelZoningAsk, ROUTE_BACK_PATH, ROUTE_BACK_TIMEOUT_MS } from './lib/route-back.mjs';
@@ -37707,6 +37708,12 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         // 5.41: with a deadline it also reads each finalist's state timeline (3 more), so 11 unless set.
         if (!(parseInt(a && a.max_steps, 10) > 0)) maxSteps = (sc.recommended_sequence || []).some((x) => x && x.tool === 'get_power_availability_timeline') ? 11 : 8;
       }
+      // Grok 2026-12-11 item 3: the national "fastest time to power" ranking names three markets, so it reads three DCPI
+      // cards (each card carries the open time-to-power band) unless the caller set max_fanout.
+      if (sc.intent_class === 'market_ranking' && !(parseInt(a && a.max_fanout, 10) > 0) && _nationalFastestAsk(_planSignals(String((a && a.intent) || ''), a.context))) {
+        maxFan = 3;
+        if (!(parseInt(a && a.max_steps, 10) > 0)) maxSteps = 7;
+      }
       // 5.40: a one-place data-center + power plan reads up to six sides in one wave (market, headroom, state queue,
       // feeders, timeline, price): it runs up to 8 steps unless the caller set max_steps.
       if (sc.intent_class === 'dc_power_place' && !(parseInt(a && a.max_steps, 10) > 0)) maxSteps = _DC_POWER_PLACE_MAX_STEPS;
@@ -38501,7 +38508,11 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
             ? buildIntentAnswer({ intent: sc.intent, intent_class: sc.intent_class, comparison_fallback: true,
               keyless: !(c && c.api_key), named_markets: _sig.__namedMarkets }, executed, fullByEntry) : null)
           // 5.77 (Grok 2026-12-03 item 4): a price ask about a place DC Hub holds no price for says so as its answer.
-          || _priceCoverageAnswer(sc.geography_scope);
+          || _priceCoverageAnswer(sc.geography_scope)
+          // Grok 2026-12-11 item 3: a national "fastest time to power" ranking names its top markets, or says the ranking
+          // is unavailable (lib/national-fastest-power.mjs).
+          || (sc.intent_class === 'market_ranking' && !sc.geography_scope && _nationalFastestAsk(_sig)
+            ? _buildNationalFastestAnswer(executed, (e) => fullByEntry.get(e) || e.result) : null);
       // 5.42 (Grok LAND L2): a land search leads with the areas find_sites named, or says none matched.
       const _landStep = (sc.recommended_sequence || []).find((x) => x && x.land_search);
       const _landLead = _landStep && _composeOn
@@ -38695,7 +38706,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         // ranking answer, from this caller's own step payloads. Held on the ctx (no new JSON field); placed first by
         // _rankedTableLeadStep, the last rewrite. Same surfaces as ranked_answer.
         ...(() => { try { const _c = getCtx(); if (_c) _c._rankedTableLead = (_isCleanPlatform() || !_answerBlocksAllowed() || !_RTL.rankedTableLeadOn()) ? null
-                      : ((_RTL.buildRankedTableLead(sc.intent_class, executed, (e) => (fullByEntry && fullByEntry.get && fullByEntry.get(e)) || e.result) || {}).markdown || null); } catch (_) { /* never fails a plan */ }
+                      : ((_RTL.buildRankedTableLead(sc.intent_class, executed, (e) => (fullByEntry && fullByEntry.get && fullByEntry.get(e)) || e.result, { bands: _nationalFastestAsk(_sig) }) || {}).markdown || null); } catch (_) { /* never fails a plan */ }
                     return {}; })(),
         // siting / power-timing / market-check first answer (item 2); same /mcp/chatgpt freeze.
         ...(_intentAnswer ? { intent_answer: _withNotListings(_withNotListings(_intentAnswer, _capNotListed), _priceGap ? _priceGap.reason : null) } : {}),
