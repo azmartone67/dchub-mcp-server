@@ -1,6 +1,7 @@
 // Grok -> Brain funnel brief 2026-12-04, items 1 to 3: exp_search_wall_v3 (DCHUB_SEARCH_WALL_V3), the resume line
 // (DCHUB_SESSION_KEY_RESUME), the measurement client, the hand-over event. Both flags default OFF. The mint and the
 // backend posts are stubbed: no network. CONTROL cases prove each guard can fail.
+import { createHash } from 'node:crypto';
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as K from '../lib/session-key-at-wall.mjs';
 import * as MX from '../lib/monetization-experiments.mjs';
@@ -120,6 +121,19 @@ describe('the test', () => {
     MX.noteCall(post, { identity, session_id: 's3', tool: 'search', now: 3000 + 25 * 3600e3 });
     MX.noteCall(post, { identity: 'ip-' + 'b'.repeat(64), session_id: 's4', tool: 'search', now: 3000 });
     expect(rows.filter((x) => x.event === 'tool_call')).toHaveLength(1);
+  });
+  it('every exposure row carries the exact string its arm was hashed from; outcome rows do not (Grok fix 6)', () => {
+    const { rows, post } = bus();
+    const identity = 'ip-' + 'a'.repeat(64);
+    MX.noteExposure(post, { test: MX.SEARCH_WALL_V3, identity, session_id: 's1', now: 1000 });
+    MX.noteCall(post, { identity, session_id: 's1', tool: 'search', now: 3000 });
+    const [exp] = rows.filter((x) => x.event === 'exposure');
+    expect(exp.hash_input).toBe(identity + 'exp_search_wall_v3');
+    const bucket = Number(BigInt('0x' + createHash('sha256').update(exp.hash_input).digest('hex').slice(0, 16)) % 100n);
+    expect(bucket).toBe(MX.bucketFor(identity, MX.SEARCH_WALL_V3));
+    const later = rows.filter((x) => x.event !== 'exposure');
+    expect(later.length).toBeGreaterThan(0);
+    expect(later.every((x) => !('hash_input' in x))).toBe(true);
   });
 });
 

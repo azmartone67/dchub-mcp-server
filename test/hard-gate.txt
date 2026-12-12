@@ -98,6 +98,7 @@ test/caller-tier-identity-vocab.test.mjs
 test/canon-floor-rule.test.mjs
 test/canon-frozen-keys.test.mjs
 test/canon-heal-gates-on-the-marker.test.mjs
+test/canon-markets-floor-1211.test.mjs
 test/canon-pack-price.test.mjs
 test/canon-snapshot-copies-every-phrase.test.mjs
 test/canvas-constraint-coverage-headroom-tier-1127.test.mjs
@@ -441,6 +442,8 @@ test/grok-fiber-1208.test.mjs
 test/grok-fiber-cheyenne-1209.test.mjs
 test/grok-fixall-1205-e2e.test.mjs
 test/grok-fixall-1205.test.mjs
+test/grok-fixlist-1211-e2e.test.mjs
+test/grok-fixlist-1211.test.mjs
 test/grok-frankfurt-once-1206.test.mjs
 test/grok-h2h-1208.test.mjs
 test/grok-ident-log.test.mjs
@@ -466,6 +469,7 @@ test/grok-va-chain-1209.test.mjs
 test/grok-wall-hygiene-1008.test.mjs
 test/grok-wall-key-1210.test.mjs
 test/grok-weekly-1119.test.mjs
+test/grok7-dated-rows-1211.test.mjs
 test/guided-auth-walls.test.mjs
 test/h2h-remaining-gaps-1118.test.mjs
 test/handler-args-declared.test.mjs
@@ -708,6 +712,7 @@ test/operator-alias-1201.test.mjs
 test/optin-ask-on-trial-wall.test.mjs
 test/optin-cta-parity.test.mjs
 test/origin-edge-key.test.mjs
+test/own-source-reads-gitlab-1211.test.mjs
 test/own-test-telemetry-tag.test.mjs
 test/ownership-trio-1201.test.mjs
 test/p0-1-substation-detail-pro.test.mjs

@@ -27,10 +27,11 @@ beforeAll(async () => {
     });
     stub.listen(0, '127.0.0.1', resolve);
   });
-  for (const k of ['DCHUB_API_BASE', 'DCHUB_INTERNAL_KEY', 'DCHUB_WALL_VIA_TAG']) prev[k] = process.env[k];
+  for (const k of ['DCHUB_API_BASE', 'DCHUB_INTERNAL_KEY', 'DCHUB_WALL_VIA_TAG', 'DCHUB_CONNECT_VIA_TAG']) prev[k] = process.env[k];
   process.env.DCHUB_API_BASE = `http://127.0.0.1:${stub.address().port}`;
   process.env.DCHUB_INTERNAL_KEY = 'test-internal-key-not-a-real-secret';
   delete process.env.DCHUB_WALL_VIA_TAG;
+  delete process.env.DCHUB_CONNECT_VIA_TAG;
   S = await import('../server.mjs');
   await new Promise((resolve) => { srv = S.app.listen(0, '127.0.0.1', resolve); });
   PORT = srv.address().port;
@@ -39,7 +40,7 @@ afterAll(async () => {
   await new Promise((r) => srv.close(r)); await new Promise((r) => stub.close(r));
   for (const [k, v] of Object.entries(prev)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 });
-afterEach(() => { delete process.env.DCHUB_WALL_VIA_TAG; });
+afterEach(() => { delete process.env.DCHUB_WALL_VIA_TAG; delete process.env.DCHUB_CONNECT_VIA_TAG; });
 
 let ip = 10;
 async function session(query = '', headers = {}) {
@@ -115,12 +116,22 @@ describe('a session handed a wall link credits its later claim / bind to mcp-wal
   });
   // 2026-12-11: a page tag on the connector URL (the dchub.cloud install / connect pages) is a label, not a channel:
   // the claim is forwarded exactly as for the bare URL (mcp-wall after a wall, nothing without one), never 'other'.
-  it('page tag ?via=install-cursor&tool=cursor: wall credit kept, no header without a wall', async () => {
+  // Behind DCHUB_CONNECT_VIA_TAG (default off); off, a page tag is forwarded as `other`, as before.
+  it('DCHUB_CONNECT_VIA_TAG on, page tag ?via=install-cursor&tool=cursor: wall credit kept, no header without a wall', async () => {
+    process.env.DCHUB_CONNECT_VIA_TAG = '1';
     const s = await session('?via=install-cursor&tool=cursor');
     await hitWall(s);
     expect(await viaOn(s, ...CLAIM)).toBe('mcp-wall');
     const t = await session('?via=connect-claude&tool=claude');
     expect(await viaOn(t, ...CLAIM)).toBeUndefined();
+  });
+  it('DCHUB_CONNECT_VIA_TAG unset, page tag: forwarded as other with or without a wall (behaviour before the page-tag change)', async () => {
+    const s = await session('?via=install-cursor&tool=cursor');
+    await hitWall(s);
+    expect(await viaOn(s, ...CLAIM)).toBe('other');
+    expect(await viaOn(s, ...BIND_KEYED)).toBe('other');
+    const t = await session('?via=connect-claude&tool=claude');
+    expect(await viaOn(t, ...CLAIM)).toBe('other');
   });
   it('kill switch DCHUB_WALL_VIA_TAG=0 at claim time -> absent', async () => {
     const s = await session();

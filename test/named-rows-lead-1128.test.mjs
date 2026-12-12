@@ -124,7 +124,8 @@ describe('pipeline rows: named, with MW or why not, source_url and as_of or "not
   it('the same dc_capacity preview with its total withheld: the count, then names held (Grok 2026-12-05)', () => {
     const ex = [{ step: 1, tool: 'get_pipeline', status: 'executed', args: { state: 'OH', country: 'US' }, result: OH_PREVIEW }];
     const a = buildCapacitySidesAnswer({ intent_class: 'dc_capacity', state: 'OH' }, ex, null);
-    expect(a.headline).toMatch(/^OH data-center pipeline: /);
+    expect(a.headline).toMatch(/^In the pipeline in OH: 3 projects in this preview /);
+    expect(a.headline.match(/withheld/g)).toHaveLength(1);
     expect(a.headline).toContain(PREVIEW_NAMES_HELD);
     expect(a.headline).toContain('Operational: no market brief');
     for (const n of ['Ohio AI Cluster', 'Stargate Ohio', 'Meta', 'Amazon', 'news.example.com']) expect(JSON.stringify(a)).not.toContain(n);

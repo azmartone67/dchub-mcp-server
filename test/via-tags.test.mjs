@@ -1,6 +1,6 @@
 // via-tags.test.mjs: directory and partner via tags for the key-mint channel (2026-11-12). Pure unit test.
 import { describe, it, expect } from 'vitest';
-import { DIRECTORY_VIA_TAGS, DIRECTORY_VIA_ALIASES, CLIENT_VIA_TAGS, OTHER_VIA, directoryViaTag, keyMintVia, isPageVia } from '../lib/via-tags.mjs';
+import { DIRECTORY_VIA_TAGS, DIRECTORY_VIA_ALIASES, CLIENT_VIA_TAGS, OTHER_VIA, directoryViaTag, keyMintVia, isPageVia, connectViaTagOn } from '../lib/via-tags.mjs';
 
 describe('directoryViaTag', () => {
   it('names every directory and partner the owner listed', () => {
@@ -44,9 +44,33 @@ describe('isPageVia and keyMintVia on page tags', () => {
     for (const v of ['install', 'install-', 'installcursor', 'cursor', 'pricing', 'connect_claude', 'x-install-cursor', null, 3])
       expect(isPageVia(v)).toBe(false);
   });
-  it('a page tag forwards nothing (as the bare URL did), not other', () => {
-    expect(keyMintVia('install-cursor')).toBeNull();
-    expect(keyMintVia('connect-claude')).toBeNull();
-    expect(keyMintVia('somegateway')).toBe(OTHER_VIA);
+  it('DCHUB_CONNECT_VIA_TAG on: a page tag forwards nothing (as the bare URL did), not other', () => {
+    const on = { DCHUB_CONNECT_VIA_TAG: '1' };
+    expect(keyMintVia('install-cursor', on)).toBeNull();
+    expect(keyMintVia('connect-claude', on)).toBeNull();
+    expect(keyMintVia('somegateway', on)).toBe(OTHER_VIA);
+    expect(keyMintVia('glama', on)).toBe('glama');
+  });
+  it('DCHUB_CONNECT_VIA_TAG unset or off: a page tag is forwarded as other, exactly as before', () => {
+    for (const env of [{}, { DCHUB_CONNECT_VIA_TAG: '' }, { DCHUB_CONNECT_VIA_TAG: '0' }, { DCHUB_CONNECT_VIA_TAG: 'off' }]) {
+      expect(keyMintVia('install-cursor', env)).toBe(OTHER_VIA);
+      expect(keyMintVia('connect-claude', env)).toBe(OTHER_VIA);
+    }
+  });
+  it('default env is process.env, read at call time', () => {
+    const prev = process.env.DCHUB_CONNECT_VIA_TAG;
+    try {
+      delete process.env.DCHUB_CONNECT_VIA_TAG;
+      expect(keyMintVia('install-cursor')).toBe(OTHER_VIA);
+      process.env.DCHUB_CONNECT_VIA_TAG = 'true';
+      expect(keyMintVia('install-cursor')).toBeNull();
+    } finally {
+      if (prev === undefined) delete process.env.DCHUB_CONNECT_VIA_TAG; else process.env.DCHUB_CONNECT_VIA_TAG = prev;
+    }
+  });
+  it('connectViaTagOn: default off', () => {
+    for (const v of [undefined, '', '0', 'false', 'no', 'off', 'x']) expect(connectViaTagOn({ DCHUB_CONNECT_VIA_TAG: v })).toBe(false);
+    for (const v of ['1', 'true', 'YES', ' on ']) expect(connectViaTagOn({ DCHUB_CONNECT_VIA_TAG: v })).toBe(true);
+    expect(connectViaTagOn(null)).toBe(false);
   });
 });

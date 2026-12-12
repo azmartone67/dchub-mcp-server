@@ -17,16 +17,18 @@
 // Declaring DOCKERFILE here makes that explicit instead of auto-detected.
 //
 // ★ env: every variable is preserve() (value stays in Railway, never in git).
-// A service() block with no env entry for a variable PLANS TO DELETE IT, and a
-// missing `source` plans to disconnect the repo. Add new variables here as
+// A service() block with no env entry for a variable PLANS TO DELETE IT. Add new variables here as
 // preserve() when you create them in Railway, or the next apply removes them.
-import { defineRailway, github, preserve, project, service } from "railway/iac";
+//
+// ★ no `source` (2026-12-11): GitLab's deploy-production job uploads the build with
+// `railway up`, and the service has had no repo since the 12-01 cutover. A github(...)
+// source here would make the next apply reconnect production to the frozen GitHub repo.
+import { defineRailway, preserve, project, service } from "railway/iac";
 
 export const partial = "dchub-mcp-server";
 
 export default defineRailway(() => {
   const dchubMcpServer = service("dchub-mcp-server", {
-    source: github("azmartone67/dchub-mcp-server", { checkSuites: false }),
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     start: "node server.mjs",
     healthcheck: "/health",

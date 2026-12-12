@@ -708,8 +708,9 @@ describe('planner routing', () => {
     ['available data center capacity to buy in Dallas by 2027', 'dc_capacity', 'get_pipeline',
       ['get_pipeline', 'search_facilities', 'get_power_availability_timeline'], { state: 'TX', available_by: '2027-12' }],
     // 5.32: a colocation ask is the colocation class (the metro's DCPI card leads); was facility_search.
+    // 2026-12-11: a sized ask searches the metro a second time without the size (recent rows publish no MW).
     ['turnkey colocation space 5 MW Phoenix', 'colocation', 'get_market_dcpi_rank',
-      ['get_market_dcpi_rank', 'search_facilities', 'get_power_availability_timeline', 'get_facility'], { state: 'AZ', min_mw: 5 }],
+      ['get_market_dcpi_rank', 'search_facilities', 'get_power_availability_timeline', 'get_facility', 'search_facilities'], { state: 'AZ', min_mw: 5 }],
   ];
   const CONTROLS = [
     'find 100 MW of buildable capacity near Dallas',

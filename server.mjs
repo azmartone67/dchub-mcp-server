@@ -403,7 +403,7 @@ import { PLAN_WALL_SINK_HEADER, planEmailAskOn as _planEmailAskOn, planAnonEmail
          planDigestParagraph as _planDigestParagraph, planDigestTools as _planDigestTools } from './lib/plan-wall-sink.mjs';
 import { wallOfferFloorOn as _wallOfferFloorOn, floorOfferKind as _floorOfferKind,
          hasFreeOffer as _hasFreeOffer, withFloorLine as _withFloorLine } from './lib/wall-offer-floor.mjs';
-import { keyMintVia, isPageVia as _isPageVia } from './lib/via-tags.mjs';
+import { keyMintVia, isPageVia as _isPageVia, connectViaTagOn as _connectViaTagOn } from './lib/via-tags.mjs';
 import { listingSrcFromRequest as _listingSrcFromRequest, rememberListingSrc as _rememberListingSrc,
   listingAttribution as _listingAttribution, applyListingSrcHeaders as _applyListingSrcHeaders } from './lib/via-src.mjs';
 import { withOauthLeadLine as _withOauthLeadLine } from './lib/wall-oauth-lead.mjs';
@@ -530,6 +530,7 @@ import { facilitiesAsk as _facilitiesAsk, facilityJoinArgs as _facilityJoinArgs,
   SITE_CONTEXT_CLASSES as _SITE_CONTEXT_CLASSES, FIBER_TOOLS as _FJ_FIBER_TOOLS, DEFAULT_MAX_STEPS as _FJ_DEFAULT_MAX_STEPS } from './lib/facility-join.mjs';
 import { pipelineStatusOf as _pipelineStatusOf, marketsForState as _marketsForState, capacityAsksOperational as _capacityAsksOperational, buildPipelineStatusAnswer as _buildPipelineStatusAnswer,
   buildCapacitySidesAnswer as _buildCapacitySidesAnswer } from './lib/pipeline-status.mjs';
+import { nonUsLead as _nonUsLead } from './lib/keyless-lead-context.mjs';   // Grok 2026-12-11 items 10-11
 // GDL 2026-11-27 (cd2): the ask names the largest / biggest campuses or facilities.
 const _PLAN_LARGEST_CAMPUS_RE = /\b(?:largest|biggest|top)\b[^.?!]{0,30}\b(?:campus(?:es)?|facilit(?:y|ies)|data\s*cent(?:er|re)s?|sites?)\b/i;
 // Two capacity stages set against each other (GDL 2026-11-27, cd2): a dc_capacity ask, never a market comparison.
@@ -6369,7 +6370,7 @@ export async function _expSaveKeyStep(result, name, c = getCtx(), { decide = _mx
     if (_SKP.answerAsks(result) || _mxSessionHadAsk(sid)) return result;
     _SKP.markDecided(identity);
     const test = _MX.SAVE_KEY_PROMPT;
-    const d = await decide({ test, identity, arm: _MX.armFor(identity, test), tool: name, session_id: sid,
+    const d = await decide({ test, identity, arm: _MX.armFor(identity, test), hash_input: _MX.hashInputOf(identity, test), tool: name, session_id: sid,
                              platform: c.platform || '' });
     if (!d || d.exposed !== true) return result;
     _MX.rememberExposure({ test, identity, session_id: sid });
@@ -9800,8 +9801,9 @@ async function callAPIWrite(path, body = {}, opts = {}) {
   if (opts && opts.wallVia && !headers['X-DCHub-Via']) {
     try {
       // A page tag (install-<client>, connect-<client>) is not a declared channel: the wall still gets the credit.
+      // Only with DCHUB_CONNECT_VIA_TAG on; off, a page tag is an explicit via like any other (as before 2026-12-11).
       const _ev = getVia();
-      const _wv = wallViaHeaderFor({ on: wallViaTagOn(), explicitVia: _isPageVia(_ev) ? null : _ev, qa: _isQaCaller(c),
+      const _wv = wallViaHeaderFor({ on: wallViaTagOn(), explicitVia: (_connectViaTagOn() && _isPageVia(_ev)) ? null : _ev, qa: _isQaCaller(c),
         sawWall: !!_wallViaMemo.get(c.session_id) });
       if (_wv) headers['X-DCHub-Via'] = _wv;
     } catch (_) { /* attribution never touches the claim */ }
@@ -38382,8 +38384,11 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
       const _blocksOn = !_isCleanPlatform() && _answerBlocksAllowed();
       const _composeOn = _blocksOn || _planReportWanted(c);
       const _composeAnswer = () => {
+      // Grok 2026-12-11 item 10: what an answer about a tracked market outside the US can say when its counts are withheld.
+      const _nonUs = !_composeOn || !_sig ? null : _nonUsLead({ outlook: _sig.__outlook || null, routeBack: _rb, coverageSaid: !!(sc.geography_scope && !sc.geography_scope.mixed_with_us) }, executed,
+        (e) => { const v = fullByEntry.get(e) || e.result; if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch (_e) { return null; } });
       const _coloAnswer = !_composeOn ? null
-        : _buildColocationAnswer({ intent: sc.intent, intent_class: sc.intent_class,
+        : _buildColocationAnswer({ intent: sc.intent, intent_class: sc.intent_class, non_us: _nonUs,
             metro: _sig && _sig.__colo ? _sig.__colo.metro : null,
             metros: (_sig && _sig.__colo && _sig.__colo.compare && !_sig.__colo.pair ? _sig.__colo.metros_named : [])
               .map((id) => _COLO_METROS.find((m) => m.id === id)).filter(Boolean),
@@ -38429,7 +38434,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           // 5.62 (Grok answer-quality note 2026-11-23, P4): a facility search leads with its facilities, scoped and dated.
           || (_sig && (_sig.__facName || _sig.__pipelineStatus) ? null
             : _buildFacilitySearchAnswer({ intent: sc.intent, intent_class: sc.intent_class }, executed, fullByEntry))
-          || _buildCapacitySidesAnswer({ intent: sc.intent, intent_class: sc.intent_class,
+          || _buildCapacitySidesAnswer({ intent: sc.intent, intent_class: sc.intent_class, non_us: _nonUs,
             state: _sig ? (_sig.state || _sig.stateFromPlace || null) : null }, executed, fullByEntry)
           || _buildGasPriceAnswer({ intent: sc.intent, intent_class: sc.intent_class }, executed, fullByEntry)
           // Item 6l (Grok stay-ahead 2026-11-28): a flood / water / climate plan leads with one figure per hazard step.

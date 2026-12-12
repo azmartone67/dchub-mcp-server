@@ -59,7 +59,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { decide, sourceMarker } from './refresh-canon-phrases.mjs';
+import { decide, sourceMarker, marketsAsFloor } from './refresh-canon-phrases.mjs';
 import { readFrozen } from './canon-freeze.mjs';
 import { PARTIAL_RESULTS_LINE, PARTIAL_RESULTS_HINT } from '../lib/gated-preview.mjs';
 import { FLOOR_TOLERANCE, ghWarning, FACILITY_COUNT_WITHDRAWN_REASON, FACILITY_MAP_PROSE, FACILITY_COUNT_PENDING_STATUS } from './canon-floor.mjs';
@@ -70,13 +70,19 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = (process.env.DCHUB_ORIGIN || 'https://dchub.cloud').replace(/\/+$/, '');
 const REPO = process.env.GITHUB_REPOSITORY || 'azmartone67/dchub-mcp-server';
 const PR_AUTHOR = process.env.ECOSYSTEM_PR_AUTHOR || 'azmartone67';
+// Our source lives on GitLab (2026-12-01); the GitHub copy is frozen at 2.12.67 and the
+// account may close, so our own README and project description are read from GitLab.
+// REPO above stays for the GitHub-only reads (workflow runs, our listing PRs).
+export const GITLAB_PROJECT = 'azmartone671/dchub-mcp-server';
+export const README_URL = `https://gitlab.com/${GITLAB_PROJECT}/-/raw/main/README.md`;
+export const PROJECT_API_URL = `https://gitlab.com/api/v4/projects/${encodeURIComponent(GITLAB_PROJECT)}`;
 
 // Our own probe. `dchub` and `probe` both satisfy server.mjs _INTERNAL_SELF_TAG,
 // and the tag rides x-mcp-platform on EVERY request, not only on initialize: a
 // clientInfo-only tag is lost on any replica that never saw the handshake, and
 // the call is then published as external demand (r-ci-selftag, 2026-08-18).
 export const SELF_TAG = 'dchub-ecosystem-sync-probe';
-const SELF_UA = `${SELF_TAG}/1.0 (+https://github.com/${REPO})`;
+const SELF_UA = `${SELF_TAG}/1.0 (+https://gitlab.com/${GITLAB_PROJECT})`;
 const BROWSER_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 '
   + '(KHTML, like Gecko) Chrome/126 Safari/537.36';
 
@@ -163,10 +169,10 @@ export const SINKS = {
     fix: 'dchub-backend integrations landing' },
   mcp_standing: { label: '/mcp-standing', kind: 'ours', scope: 'core', path: '/mcp-standing',
     fix: 'dchub-backend routes/mcp_standing.py' },
-  readme: { label: 'GitHub README (main)', kind: 'ours', scope: 'core',
+  readme: { label: 'GitLab README (main)', kind: 'ours', scope: 'core',
     fix: 'daily-manifest-sync heals README.md; dispatched automatically when canon moves' },
-  gh_description: { label: 'GitHub repo description', kind: 'ours', scope: 'core',
-    fix: 'daily-manifest-sync pushes canonical/github_description.txt' },
+  gh_description: { label: 'GitLab project description', kind: 'ours', scope: 'core',
+    fix: 'edit the description in the GitLab project settings' },
   glama_connector: { label: 'Glama connector', kind: 'pull', scope: 'full',
     url: 'https://glama.ai/mcp/connectors/cloud.dchub/mcp-server',
     fix: 'mirrors the official registry and re-tests the live server on Glama\'s own clock' },
@@ -644,7 +650,7 @@ export function usableCanon(body) {
   }
   return {
     canon: {
-      tools, facilities: body.facilities, deals: body.deals, markets: body.markets,
+      tools, facilities: body.facilities, deals: body.deals, markets: marketsAsFloor(body).markets,
       countries: body.countries, substations: body.substations, source: body.source,
     },
     verdict,
@@ -960,16 +966,18 @@ async function readMcpJson() {
   };
 }
 
-async function readReadme() {
-  const r = await fetchText(bust(`https://raw.githubusercontent.com/${REPO}/main/README.md`), { ua: SELF_UA, accept: 'text/plain' });
+export async function readReadme() {
+  const r = await fetchText(bust(README_URL), { ua: SELF_UA, accept: 'text/plain' });
   if (!r.ok) return { read: false, error: `HTTP ${r.status}` };
   return { read: true, floors: facilityFloors(r.text), toolClaims: toolClaims(r.text), banned: bannedClaims(r.text) };
 }
 
-async function readGhDescription() {
-  const r = await gh(`/repos/${REPO}`);
-  if (!r.ok) return { read: false, error: `GitHub API HTTP ${r.status}` };
-  const d = String(r.json?.description || '');
+export async function readProjectDescription() {
+  const r = await fetchText(PROJECT_API_URL, { ua: SELF_UA, accept: 'application/json' });
+  if (!r.ok) return { read: false, error: `GitLab API HTTP ${r.status}` };
+  let j;
+  try { j = JSON.parse(r.text); } catch { return { read: false, error: 'GitLab API returned no JSON' }; }
+  const d = String(j?.description || '');
   return { read: true, floors: facilityFloors(d), toolClaims: toolClaims(d), banned: bannedClaims(d) };
 }
 
@@ -1543,7 +1551,7 @@ async function main() {
     integrations: () => readOurPage('integrations'),
     mcp_standing: () => readOurPage('mcp_standing'),
     readme: () => readReadme(),
-    gh_description: () => readGhDescription(),
+    gh_description: () => readProjectDescription(),
     glama_connector: () => readGlama('glama_connector', ssot),
     glama_server: () => readGlama('glama_server', ssot),
     pulsemcp: () => readPulse(),
