@@ -78,14 +78,15 @@ describe('the server step', () => {
     expect(text(r)).not.toContain('DC Hub will keep');
     expect(handed(rows)[0].watch_market).toBeUndefined();
   });
-  it('CONTROL holdout (key on the next answer, no connector URL): no sentence, no slug', async () => {
+  it('CONTROL wall v3 off (key on the next answer, no connector URL): no sentence, no slug', async () => {
     const { rows, post } = bus();
-    const c = caller('holdout');
+    const off = { ...WATCH_ON, DCHUB_SEARCH_WALL_V3: '0' };
+    const c = caller('');
     const sid = c.session_id;
-    S._sessionKeyAtWallStep(wall(), 'analyze_site', c, { mint, post, env: WATCH_ON, args: { market: 'Phoenix' } });
+    S._sessionKeyAtWallStep(wall(), 'analyze_site', c, { mint, post, env: off, args: { market: 'Phoenix' } });
     await new Promise((r) => setTimeout(r, 5));
     const m = S._sessionMetaForTest().get(sid);
-    const r2 = await S._sessionKeyAtWallStep(wall(), 'analyze_site', { ...c, api_key: m.api_key }, { mint, post, env: WATCH_ON, args: {} });
+    const r2 = await S._sessionKeyAtWallStep(wall(), 'analyze_site', { ...c, api_key: m.api_key }, { mint, post, env: off, args: {} });
     expect(r2.structuredContent.session_key.api_key).toBe(KEY);
     expect(text(r2)).not.toContain('DC Hub will keep');
     expect(handed(rows)[0].watch_market).toBeUndefined();

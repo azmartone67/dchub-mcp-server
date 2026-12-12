@@ -33,12 +33,12 @@ const bus = () => { const rows = []; const post = (path, body) => { rows.push({ 
 const mint = async () => ({ api_key: KEY });
 
 describe('the test', () => {
-  it('is 90/10 since the 2026-12-06 rollout (was 50/50), its own salt, default off', () => {
+  it('has no holdout since 2026-12-12 (90/10 from 2026-12-06, 50/50 before), default off', () => {
     expect(MX.expOn(MX.SEARCH_WALL_V3, {})).toBe(false);
     expect(MX.FLAGS[MX.SEARCH_WALL_V3]).toBe('DCHUB_SEARCH_WALL_V3');
     const ids = Array.from({ length: 2000 }, (_, i) => 'ip-' + (i * 7919).toString(16).padStart(64, '0'));
     const share = ids.filter((i) => MX.armFor(i, MX.SEARCH_WALL_V3) === 'treatment').length / ids.length;
-    expect(share).toBeGreaterThan(0.87); expect(share).toBeLessThan(0.93);
+    expect(share).toBe(1);
   });
   it('arm B: the key, its connector URL and the relayable sentence ride the wall itself', async () => {
     const { rows, post } = bus();
@@ -55,9 +55,10 @@ describe('the test', () => {
     const again = await S._sessionKeyAtWallStep(wall(), 'search', { ...c, api_key: KEY }, { mint, post });
     expect(text(again)).not.toContain(KEY);
   });
-  it('arm A is today: the wall carries no key, the next answer does, without the connector URL', async () => {
+  it('flag off is the old wall: no key in it, the next answer has one, without the connector URL', async () => {
+    process.env.DCHUB_SEARCH_WALL_V3 = '0';
     const { rows, post } = bus();
-    const c = caller('holdout');
+    const c = caller('');
     const w = wall();
     const r = S._sessionKeyAtWallStep(w, 'search', c, { mint, post });
     expect(r).toBe(w);                                             // not even a promise
@@ -65,7 +66,7 @@ describe('the test', () => {
     const next = S._sessionKeyAtWallStep(wall(), 'search', { ...c, api_key: KEY }, { mint, post });
     expect(text(next)).toContain(K.keyLine(KEY));
     expect(next.structuredContent.session_key.connect_url).toBeUndefined();
-    expect(rows.filter((x) => x.event === 'exposure')).toHaveLength(1);   // both arms are exposed
+    expect(rows.filter((x) => x.event === 'exposure')).toEqual([]);   // the test is off
     expect(rows.filter((x) => x.event === 'session_key_handed_over')).toMatchObject([{ via: 'next_answer' }]);
   });
   it('a slow mint never holds the wall: it answers at the limit and the next answer hands the key over with the URL', async () => {

@@ -60,9 +60,12 @@ describe('A1: the key rides the first wall, above the footers', () => {
     expect(r.structuredContent.session_key.connect_url).toContain('/mcp?apiKey=');
     expect(rows.filter((x) => x.event === 'exposure')).toEqual([]);
   });
-  it('CONTROL: the holdout keeps the next-answer hand-over; flag off keeps it for everyone', async () => {
-    const w = wall();
-    expect(S._sessionKeyAtWallStep(w, 'search_facilities', caller('holdout'), { mint, post: bus().post })).toBe(w);
+  it('a caller the 90/10 split held out now gets the key in the wall; CONTROL flag off: nobody does', async () => {
+    let c; do { c = caller(''); } while (MX.bucketFor(MX.identityOf({ ...c, api_key: '' }), MX.SEARCH_WALL_V3) < 90);
+    const { rows, post } = bus();
+    const r = await S._sessionKeyAtWallStep(wall(), 'search_facilities', c, { mint, post });
+    expect(r.structuredContent.session_key.api_key).toBe(KEY);
+    expect(rows.filter((x) => x.event === 'exposure')).toMatchObject([{ arm: 'treatment' }]);
     process.env.DCHUB_SEARCH_WALL_V3 = '0';
     const w2 = wall();
     expect(S._sessionKeyAtWallStep(w2, 'search_facilities', caller('treatment'), { mint, post: bus().post })).toBe(w2);
