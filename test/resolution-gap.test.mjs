@@ -77,3 +77,42 @@ describe('a US state named in full binds (Grok re-test 2026-11-17)', () => {
     expect(gapFor('what is the grid headroom in Oslo')).toBeTruthy();
   });
 });
+
+// Live 2026-12-12: "50 MW ... with power in under 24 months in the US" answered
+// '"under" is outside the tracked index'.
+describe('a time limit or the whole US is not a place outside the index', () => {
+  const phraseOf = (q) => (_resolutionGap(q, {}, 'capacity_search') || {}).phrase ?? null;
+
+  it.each([
+    'Where can I get 50 MW of colocation or powered capacity with power in under 24 months in the US?',
+    '50 MW of colocation in under 24 months',
+    '50 MW in under two years',
+    '50 MW in less than 18 months',
+    '50 MW within about 12 months',
+    '50 MW in the US',
+    '50 MW across the United States',
+    '50 MW in the U.S. by 2028',
+    '50 MW in the USA, with fiber',
+  ])('is silent: %s', (q) => {
+    expect(phraseOf(q)).toBeNull();
+  });
+
+  it.each([
+    ['50 MW in less than 18 months in Norway', 'norway'],
+    ['50 MW in over 24 months near Oslo', 'oslo'],
+    ['50 MW in the US Virgin Islands', 'the us virgin islands'],
+    ['50 MW in Underberg', 'underberg'],
+  ])('still names the real place: %s', (q, place) => {
+    expect(phraseOf(q)).toBe(place);
+  });
+
+  it('a tracked place after the time limit is still a parser defect when it did not bind', () => {
+    const g = _resolutionGap('50 MW in under 2 years in Ashburn', {}, 'capacity_search');
+    expect(g.code).toBe('H3a');
+    expect(g.matched).toBe('ashburn');
+  });
+
+  it('the plan carries no gap for the live question', () => {
+    expect(gapFor('Where can I get 50 MW of colocation or powered capacity with power in under 24 months in the US?')).toBeNull();
+  });
+});
