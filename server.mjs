@@ -466,6 +466,7 @@ function _kffNoFigureRefundOn() { return !/^(0|false|no|off)$/i.test(String(proc
 import { isMeasurementClient as _isMeasurementClient, isScriptedClient as _isScriptedClient } from './lib/measurement-clients.mjs';
 import * as _OCW from './lib/oauth-canary-wall2.mjs';   // key retention fix 4 (DCHUB_OAUTH_CANARY_WALL2, default OFF)
 import * as _SKW from './lib/session-key-at-wall.mjs';   // growth stall item 2 (DCHUB_SESSION_KEY_AT_WALL, default OFF)
+import * as _WKI from './lib/wall-key-inline.mjs';   // funnel-leak addendum 4+5 (DCHUB_WALL_KEY_INLINE, DCHUB_KEY_HOLD_V1; default OFF)
 import { appendBeforeFooter as _appendBeforeFooter } from './lib/keyless-return-ask.mjs';
 import { COLO_PATTERNS as _COLO_PATTERNS, coloSignals as _coloSignals, coloPriceIntent as _coloPriceIntent,
   colocationSequence as _colocationSequence, coloSupplyAsk as _coloSupplyAsk, coloPricingSequence as _coloPricingSequence, COLO_PRICING_NOTE as _COLO_PRICING_NOTE,
@@ -8337,6 +8338,8 @@ export async function mintAutoTrial(tool_name, opts = null) {
     // with our internal key (routes/mint_guard.gateway_caller_ip).
     if (c.client_ip)  headers['X-DCHub-Client-IP'] = String(c.client_ip);
     if (_grokWall) headers['X-DCHub-Grok-Wall'] = '1';   // the backend's HARD daily cap reads this
+    const _wallInline = !!(opts && opts.wallInline === true);
+    if (_wallInline) headers[_WKI.INLINE_HEADER] = '1';   // the backend's daily ceiling on inline wall keys reads this
     const resp = await fetch(url.toString(), {
       method: 'POST',
       headers,
@@ -8345,6 +8348,7 @@ export async function mintAutoTrial(tool_name, opts = null) {
     });
     if (!resp.ok) return null;
     const data = await resp.json();
+    if (_wallInline && _WKI.ceilingHit(data)) return { ok: false, reason: _WKI.CEILING_REASON };
     if (!data || data.ok === false || !data.api_key) return null;
     return data;  // { ok, api_key, expires_at, tier, daily_calls, trial_days, days_remaining, reused, ... }
   } catch (err) {
@@ -15473,6 +15477,59 @@ export function _oauthCanaryNoteWall(result, c, env = process.env) {
     if (sc && typeof sc === 'object' && !Array.isArray(sc) && _isRelayWall(sc, c)) _OCW.noteWallServed(c.session_id);
   } catch (_) { /* telemetry never touches a response */ }
 }
+// Funnel-leak addendum items 4+5 (lib/wall-key-inline.mjs). The hand-over in the one key block for an inline key or with
+// DCHUB_KEY_HOLD_V1 on, else today's lines (so a key made after the day's inline ceiling reads exactly as today).
+// `connectUrl` is the connector URL form ('' on the next-answer path outside wall v3).
+function _keyHandOver(result, key, connectUrl, watch, env, via, bound = true, inline = via === 'wall_inline') {
+  if (inline || _WKI.holdOn(env)) {
+    return _WKI.withKeyBlock(result, key, _appendBeforeFooter, { connectUrl, via, bound,
+      humanUrl: _SKW.humanUrlOf(result && result.structuredContent) });
+  }
+  return _SKW.withKeyHandedOver(result, key, _appendBeforeFooter, connectUrl, watch);
+}
+export const _wkiLimiter = _WKI.makeLimiter();
+// sha256 of the caller's IP and user agent: the per-caller unit of DCHUB_WALL_KEY_INLINE_FP_MAX. Never logged.
+export function _wkiFingerprint(c) {
+  const ip = String((c && c.client_ip) || '');
+  if (!ip) return '';
+  return createHash('sha256').update(ip + '|' + String((c && (c.user_agent || c.client_ua)) || '')).digest('hex').slice(0, 32);
+}
+// Item 4's own gate: the flag, a keyless /mcp caller on a surface that hands out keys, not the Claude plugin, not Grok
+// (its own flag, DCHUB_SESSION_KEY_GROK). Profiles, QA, bots and scanners are refused by the caller before this.
+function _wkiEligible(c, env) {
+  if (!_WKI.inlineOn(env) || !c || c.api_key || c.email || c.loopback_step) return false;
+  let via = '';
+  try { via = String(getVia() || '').toLowerCase(); } catch (_) { via = ''; }
+  if (via === _WKI.PLUGIN_VIA || _pcIsGrok(c.platform)) return false;
+  return true;
+}
+// Item 4, a wall with no session this replica opened: mint once, wait at most waitMs, carry the block. Over a bound, a
+// refused or slow mint, no key: the wall as it is today. One mint per wall answer (c._wkiMinted).
+function _wkiNoSessionWall(result, name, c, { mint, env, post, waitMs }) {
+  const sc = result && result.structuredContent;
+  const walled = !!(sc && typeof sc === 'object' && !Array.isArray(sc) && _isRelayWall(sc, c));
+  if (!walled || c._wkiMinted) return result;
+  const fp = _wkiFingerprint(c);
+  if (!_wkiLimiter.take(fp, env)) return result;
+  c._wkiMinted = true;
+  let timer = null;
+  const made = Promise.resolve().then(() => mint(name, { force: true, wallInline: true })).then((r) => {
+    if (_WKI.ceilingHit(r)) _wkiLimiter.hold();
+    return r;
+  }).catch(() => null);
+  return Promise.race([made, new Promise((r) => { timer = setTimeout(() => r(null), waitMs); })]).then((r) => {
+    clearTimeout(timer);
+    if (!r || !r.api_key || _mintRefused(r)) {
+      // A refused or failed mint does not spend the caller's day. A slow one may still land: it is not handed over.
+      if (!r) made.then((late) => { if (!late || !late.api_key) _wkiLimiter.give(fp); }, () => _wkiLimiter.give(fp));
+      else _wkiLimiter.give(fp);
+      return result;
+    }
+    console.log(`[wall_key_inline] minted tool=${name} session=none`);
+    _postKeyHandedOver(c, name, r.api_key, 'wall_inline', post, null);
+    return _keyHandOver(result, r.api_key, _connectUrl(r.api_key), null, env, 'wall_inline', false);
+  }).catch(() => result);
+}
 export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, env = process.env, post = null, waitMs = _SKW.WALL_MINT_WAIT_MS, args = null } = {}) {
   try {
     if (_isMeasurementClient(c)) return result;   // no key for a scanner that never presents one
@@ -15490,7 +15547,8 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
     // is the only one that touches real clients: a hand-written agent on python-requests is treated as a script.
     if (/chatgpt|openai/i.test(String(c.platform || '')) || isBotOrInternalCtx(c) || _isQaCaller(c)) return result;
     const sid = usableSessionId(c.session_id);
-    if (!sid || !sessionMeta.has(sid)) return result;
+    // Item 4 (DCHUB_WALL_KEY_INLINE, default OFF): a wall with no session id carries a key too.
+    if (!sid || !sessionMeta.has(sid)) return _wkiEligible(c, env) ? _wkiNoSessionWall(result, name, c, { mint, env, post, waitMs }) : result;
     const m = sessionMeta.get(sid);
     const sc = result && result.structuredContent;
     const walled = !!(sc && typeof sc === 'object' && !Array.isArray(sc) && _isRelayWall(sc, c));
@@ -15508,7 +15566,7 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
       if (!c.api_key || c.api_key === m.skw_key) {
         const w = m.skw_v3 && _SKW.watchOn(env) ? m.skw_watch : null;   // the sentence rides the connector-URL form only
         _postKeyHandedOver(c, name, m.skw_key, 'next_answer', post, w);
-        return _SKW.withKeyHandedOver(result, m.skw_key, _appendBeforeFooter, m.skw_v3 ? _connectUrl(m.skw_key) : '', w);
+        return _keyHandOver(result, m.skw_key, m.skw_v3 ? _connectUrl(m.skw_key) : '', w, env, 'next_answer', true, m.skw_inline === true);
       }
       m.skw_announced = false;
       sessionMeta.set(sid, m);
@@ -15521,22 +15579,41 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
       if (w) { m.skw_watch = w; sessionMeta.set(sid, m); }
     }
     const arm = _searchWallArm(c, name, env, post);
+    // Item 4 (DCHUB_WALL_KEY_INLINE, default OFF): every eligible wall outside the holdout waits for its key. Over the
+    // per-caller limit or the day's ceiling (the mint says so): today's behaviour.
+    let inline = arm !== _MX.HOLDOUT && _wkiEligible(c, env) && !c._wkiMinted && _wkiLimiter.take(_wkiFingerprint(c), env);
+    if (inline) c._wkiMinted = true;
     // Wall v3 rollout (2026-12-06): with DCHUB_SEARCH_WALL_V3 on, every minting wall waits for its key and hands it over
     // in the wall itself (the 10% holdout ended 2026-12-12). A caller outside the test's audience (a gateway, a scripted client:
     // no stable identity to assign an arm to, so no exposure row) gets the rolled-out behaviour, unattributed. Flag off:
     // today's next-answer hand-over for everyone.
     // Fix 3: a Grok wall always carries its key in the wall (there is no next answer in a Grok session).
-    const inWall = grokWall || (_MX.expOn(_MX.SEARCH_WALL_V3, env) && arm !== _MX.HOLDOUT);
+    const todayInWall = grokWall || (_MX.expOn(_MX.SEARCH_WALL_V3, env) && arm !== _MX.HOLDOUT);
+    const inWall = inline || todayInWall;
     if (inWall) { m.skw_v3 = true; sessionMeta.set(sid, m); }
-    const made = Promise.resolve().then(() => mint(name, grokWall ? { force: true, grokWall: true } : { force: true })).then((r) => {
+    const mintToday = () => mint(name, grokWall ? { force: true, grokWall: true } : { force: true });
+    const made = Promise.resolve().then(() => (inline ? mint(name, { force: true, wallInline: true }) : mintToday())).then((r) => {
+      if (!inline || !_WKI.ceilingHit(r)) return r;
+      // The day's inline ceiling is reached: this session still gets the key it gets today, the way it gets it today.
+      inline = false;
+      _wkiLimiter.give(_wkiFingerprint(c));
+      _wkiLimiter.hold();
+      const mm = sessionMeta.get(sid);
+      if (mm && !todayInWall) { mm.skw_v3 = false; sessionMeta.set(sid, mm); }
+      return mintToday();
+    }).then((r) => {
       try {
         const mm = sessionMeta.get(sid);
         if (mm && _SKW.settle(mm, r, _mintRefused(r))) {
+          if (inline) mm.skw_inline = true;
           sessionMeta.set(sid, mm);
-          console.log(`[session_key] minted at wall tool=${name} sid=${_logId(String(sid))}`);
-        } else if (mm) sessionMeta.set(sid, mm);
+          console.log(`[session_key] minted at wall tool=${name} sid=${_logId(String(sid))}${inline ? ' inline=1' : ''}`);
+        } else {
+          if (mm) sessionMeta.set(sid, mm);
+          if (inline && (!r || !r.api_key || _mintRefused(r))) _wkiLimiter.give(_wkiFingerprint(c));   // no key: the day is not spent
+        }
       } catch (_) { /* the next wall may try again (MAX_TRIES) */ }
-    }, () => { try { const mm = sessionMeta.get(sid); if (mm) { mm.skw_minting = false; sessionMeta.set(sid, mm); } } catch (_) {} });
+    }, () => { try { const mm = sessionMeta.get(sid); if (mm) { mm.skw_minting = false; sessionMeta.set(sid, mm); } if (inline) _wkiLimiter.give(_wkiFingerprint(c)); } catch (_) {} });
     if (!inWall) return result;
     let timer = null;
     return Promise.race([made, new Promise((r) => { timer = setTimeout(r, waitMs); })]).then(() => {
@@ -15544,12 +15621,25 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
       const mm = sessionMeta.get(sid);
       // Too slow, refused, or another answer of this session already carried it: the wall as it is today.
       if (!mm || !mm.skw_key || mm.skw_announced) return result;
+      if (!inline && !todayInWall) return result;   // the ceiling was hit: the next answer hands it over, as today
       mm.skw_announced = true;
       sessionMeta.set(sid, mm);
       const w = _SKW.watchOn(env) ? mm.skw_watch : null;
-      _postKeyHandedOver(c, name, mm.skw_key, 'wall', post, w);
-      return _SKW.withKeyHandedOver(result, mm.skw_key, _appendBeforeFooter, _connectUrl(mm.skw_key), w);
+      _postKeyHandedOver(c, name, mm.skw_key, 'wall', post, w);   // 'wall': the via dchub-backend counts today
+      return _keyHandOver(result, mm.skw_key, _connectUrl(mm.skw_key), w, env, inline ? 'wall_inline' : 'wall');
     }).catch(() => result);
+  } catch (_) { return result; }
+}
+// Funnel-leak addendum item 5 (DCHUB_KEY_HOLD_V1, default OFF): bare /mcp initialize instructions gain exactly one
+// sentence (lib/wall-key-inline.mjs HOLD_SENTENCE). Every other path, and the flag off: ''.
+export function _wkiInitTail(req, env = process.env) {
+  try { return _WKI.holdOn(env) && _isDefaultMcpPath(req) ? '\n' + _WKI.HOLD_SENTENCE : ''; } catch (_) { return ''; }
+}
+export function _wallKeyEmailLastStep(result) {
+  try {
+    const k = result && result.structuredContent && result.structuredContent.key;
+    if (!k || typeof k !== 'object' || !k.api_key) return result;
+    return _WKI.withEmailLast(result, _SKW.humanUrlOf(result.structuredContent));
   } catch (_) { return result; }
 }
 // The resume line (lib/session-key-at-wall.mjs RESUME_LINE; DCHUB_SESSION_KEY_RESUME, default OFF). Only for a caller
@@ -15560,7 +15650,7 @@ export function _sessionKeyResumeStep(result, name, c = getCtx(), env = process.
     if (_newWallStepSkip(c, name) || _isQaCaller(c) || isBotOrInternalCtx(c) || _isFailureEnvelope(result)) return result;
     const sid = usableSessionId(c.session_id);
     const sc = result.structuredContent;
-    if (!sid || (sc && sc.session_key)) return result;   // the answer that hands the key over says it itself
+    if (!sid || (sc && (sc.session_key || sc.key))) return result;   // the answer that hands the key over says it itself
     const m = sessionMeta.get(sid) || {};
     const own = c.api_key === m.skw_key;
     const due = own ? (m.skw_announced === true && _gatedAnswer(result, name, c))
@@ -15582,6 +15672,7 @@ export function _sessionKeyLeadStep(result, name, c = getCtx()) {
     // A call that runs on the session's own new key is still the keyless caller; any other key is not.
     const own = !!c.api_key && c.api_key === m.skw_key;
     if (!_leadKeyLineWall(own ? { ...c, api_key: null } : c, null, name) || _isQaCaller(c)) return result;
+    if (result.structuredContent && result.structuredContent.key && typeof result.structuredContent.key === 'object') return result;   // the one key block (lib/wall-key-inline.mjs) already leads
     const handed = result.structuredContent && result.structuredContent.session_key;
     const key = handed && typeof handed === 'object' ? String(handed.api_key || '') : '';
     if (own && !key) return result;   // already handed over on an earlier answer
@@ -30421,6 +30512,9 @@ function _sourceLineCb(name, fn) {
       _final = _sessionKeyLeadStep(_final, name, c);
       // DCHUB_SESSION_KEY_RESUME (default OFF): "same key, still yours" for a caller on its own session-made key.
       _final = _sessionKeyResumeStep(_final, name, c);
+      // Funnel-leak addendum item 4 (lib/wall-key-inline.mjs): an answer that carries the one key block ends with the one
+      // email ask, after every step that may have added its own.
+      _final = _wallKeyEmailLastStep(_final);
       // Return-reason item 1 (2026-11-30, DCHUB_SAVE_MARKET_NUDGE, default OFF): one "track this market" line on a full
       // market / site answer; keyed once per (session, market), keyless once per session (lib/save-market-nudge.mjs).
       _final = await _saveMarketNudgeStep(_final, name, args, c);
@@ -46098,6 +46192,7 @@ app.post(MCP_PATHS, async (req, res) => {
       // dchub://inbox (2026-10-07): a keyed session is told to read its inbox and
       // gets the resource listed; a keyless one sees neither (its text is unchanged).
       if (apiKey) _instrTail += _INSTR_TAIL_INBOX;
+      _instrTail += _wkiInitTail(req);   // item 5, DCHUB_KEY_HOLD_V1
       const mcpServer = createServer(_descOverrides, _instrTail, _instrRewrite, { keyed: !!apiKey, capacityIntro: !_pathPack(req), leanPrompts: _leanPromptsFor(req), askPrompt: _isDefaultMcpPath(req) });   // A3, DCHUB_PROMPTS_LEAN_V1 (default OFF)
       await mcpServer.connect(transport);
 
