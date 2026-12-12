@@ -15522,7 +15522,7 @@ export function _sessionKeyAtWallStep(result, name, c, { mint = mintAutoTrial, e
     }
     const arm = _searchWallArm(c, name, env, post);
     // Wall v3 rollout (2026-12-06): with DCHUB_SEARCH_WALL_V3 on, every minting wall waits for its key and hands it over
-    // in the wall itself, except the 10% holdout. A caller outside the test's audience (a gateway, a scripted client:
+    // in the wall itself (the 10% holdout ended 2026-12-12). A caller outside the test's audience (a gateway, a scripted client:
     // no stable identity to assign an arm to, so no exposure row) gets the rolled-out behaviour, unattributed. Flag off:
     // today's next-answer hand-over for everyone.
     // Fix 3: a Grok wall always carries its key in the wall (there is no next answer in a Grok session).
