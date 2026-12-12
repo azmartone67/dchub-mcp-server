@@ -532,6 +532,7 @@ test/keyless-full-trial-http.test.mjs
 test/keyless-full-trial.test.mjs
 test/keyless-grid-data-honesty.test.mjs
 test/keyless-no-trial-key-1209.test.mjs
+test/keyless-reads-carry-internal-key-1211.test.mjs
 test/keyless-results-no-plan-wording.test.mjs
 test/keyless-return-ask.test.mjs
 test/keyless-site-full-daily.test.mjs
@@ -1091,6 +1092,7 @@ test/wall-email-line-prod-transport.test.mjs
 test/wall-exits.test.mjs
 test/wall-gaps-rank-facilities-1122.test.mjs
 test/wall-identity-v2.test.mjs
+test/wall-key-inline-1211.test.mjs
 test/wall-key-line-first-1130.test.mjs
 test/wall-key-line.test.mjs
 test/wall-lead-key-tools-1201.test.mjs

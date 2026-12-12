@@ -2,7 +2,10 @@
   "mcpServers": {
     "dchub": {
       "type": "http",
-      "url": "https://dchub.cloud/mcp"
+      "url": "https://dchub.cloud/mcp",
+      "headers": {
+        "X-DCHub-Via": "claude-plugin"
+      }
     }
   }
 }
