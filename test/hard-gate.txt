@@ -655,6 +655,7 @@ test/named-constraint-routing.test.mjs
 test/named-project-lookup-1118.test.mjs
 test/named-rows-lead-1128.test.mjs
 test/named-rows-lead-e2e-1128.test.mjs
+test/national-fastest-power-1212.test.mjs
 test/neiso-alias.test.mjs
 test/neutral-connect-digest-free-1119.test.mjs
 test/neutral-connect-free-tier.test.mjs
