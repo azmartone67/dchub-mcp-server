@@ -156,7 +156,9 @@ describe('colocation head-to-head eval (planner 5.32, real server, stub backend)
       if (q.city) {
         it('the town asked is the search, not the metro or the state', () => {
           const sf = o.executed.filter((e) => e.tool === 'search_facilities');
-          expect(sf.map((e) => e.args.city)).toEqual([q.city]);
+          // A sized ask with room in the plan searches the same town once more without the size (2026-12-11).
+          expect(new Set(sf.map((e) => e.args.city))).toEqual(new Set([q.city]));
+          expect(sf.filter((e) => e.args.min_capacity_mw != null).length).toBe(q.kw ? 1 : 0);
           for (const e of sf) expect(e.args.state).toBeTruthy();
         });
         it('only rows in that town come back, each with a fit note when the size could not be checked', () => {

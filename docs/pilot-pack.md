@@ -38,4 +38,4 @@ confident guess. DC Hub is built so every number an agent surfaces traces back t
 a definitive federal or institutional source — and when it can't, the tool says
 so. That's what makes the output safe to route into a decision.
 
-Questions / a guided walkthrough: azmartone@gmail.com.
+Questions / a guided walkthrough: jonathan@dchub.cloud.

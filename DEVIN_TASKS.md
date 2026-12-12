@@ -3,7 +3,7 @@
 Paste ONE task at a time into a Devin session. Each is self-contained with
 acceptance criteria. **Global guardrails (apply to every task):**
 
-- **PR only — do NOT merge.** Open a PR against `azmartone67/dchub-mcp-server` and stop.
+- **Merge request only: do NOT merge.** Open a draft MR against https://gitlab.com/azmartone671/dchub-mcp-server and stop.
 - **Public repo only.** The Flask backend is private; you only have this MCP server repo.
 - **Do NOT touch gating/auth logic** — `trimForTrial`, `applyTierGate`, `applyTrialGuardIfFree`,
   `PAID_ONLY_TOOLS`, `FREE_FULL_TOOLS` are revenue-critical. If a task seems to require it, stop and flag it.

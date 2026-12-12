@@ -163,7 +163,7 @@ describe('item 4: dc_capacity reads the operational side', () => {
   it('a withheld construction count is said as withheld', () => {
     const prev = { success: true, as_of: '2026-11-20', preview_is_partial: true, projects: [{ project: 'X', company: 'Y', capacity: null }] };
     const a = buildCapacitySidesAnswer({ intent_class: 'dc_capacity', state: 'TX' }, [ex(1, 'get_pipeline', { state: 'TX', status: 'construction' }, prev)]);
-    expect(a.headline).toMatch(/Under construction: TX data-center pipeline: 1 project shown in this preview \(the full count is withheld\); MW withheld at this access level/);
+    expect(a.headline).toMatch(/^Under construction in TX: 1 project in this preview; the full project count, .*MW are withheld at this access level/);
   });
   it('facts[] (the slimmed step) and paired_sides (the full step) count the same projects', () => {
     const fullP = { success: true, as_of: '2026-11-20', preview_is_partial: true, projects: [

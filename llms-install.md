@@ -168,4 +168,4 @@ A healthy server card is also published at
 ## Support
 
 Issues: https://gitlab.com/azmartone671/dchub-mcp-server/-/work_items ·
-Contact: azmartone@gmail.com (Jonathan Martone, Martone Advisors LLC)
+Contact: jonathan@dchub.cloud (Jonathan Martone, Martone Advisors LLC)

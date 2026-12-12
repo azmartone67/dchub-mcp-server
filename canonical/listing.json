@@ -20,7 +20,7 @@
   "connect_url": "https://dchub.cloud/connect",
   "copy_source": {
     "path": "canonical/listing-copy.json",
-    "repo": "azmartone67/dchub-mcp-server",
+    "repo": "azmartone671/dchub-mcp-server",
     "sha256": "dcf1dc76cab7b855bfca4e27d0e6eb1b6598d2518df4869459b52c14a1846768"
   },
   "copy_updated_at": "2026-11-28",

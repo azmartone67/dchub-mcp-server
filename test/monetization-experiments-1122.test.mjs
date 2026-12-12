@@ -205,6 +205,7 @@ describe('Test B through the handler', () => {
     expect(decides.length).toBe(1);
     expect(decides[0]).toMatchObject({ test: MX.SAVE_KEY_PROMPT, arm: MX.TREATMENT, tool: 'get_grid_scoreboard' });
     expect(decides[0].identity).toMatch(/^ip-[0-9a-f]{64}$/);
+    expect(decides[0].hash_input).toBe(decides[0].identity + MX.SAVE_KEY_PROMPT);   // the string the arm was hashed from
   }, 60_000);
 
   it('flag ON, holdout: the decide records the exposure, the answer is unchanged (even if the backend says fire)', async () => {

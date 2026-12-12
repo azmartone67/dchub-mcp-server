@@ -64,6 +64,17 @@ const readSnapshot = () => {
   try { return JSON.parse(fs.readFileSync(OUT, 'utf8')); } catch { return null; }
 };
 
+/** The body with `markets` as the floor phrase this repo stores.
+ *
+ * ★2026-12-11 the endpoint states the LIVE market count in `markets` ("333", or null when it could not be read) and
+ *   the rounded-down floor in `markets_floor` (300). A committed snapshot needs the floor: an exact count would be
+ *   stale the next day. An older body, with "300+" in `markets`, passes through unchanged. Pure. */
+export function marketsAsFloor(body) {
+  const n = body?.markets_floor;
+  if (!Number.isInteger(n) || n <= 0 || isPhrase(body.markets)) return body;
+  return { ...body, markets: `${n.toLocaleString('en-US')}+` };
+}
+
 /** Every floor phrase in a canon body, plus the reasons to refuse.
  *
  * Pure: no network, no filesystem. `prev` is the committed snapshot (or null).
@@ -141,7 +152,7 @@ async function main() {
       signal: AbortSignal.timeout(20000),
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    body = await r.json();
+    body = marketsAsFloor(await r.json());
   } catch (e) {
     console.log(`canon-phrases refresh: fetch failed (${String(e?.message || e)}) — keeping the committed snapshot`);
     return;
