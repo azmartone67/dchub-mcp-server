@@ -10,10 +10,12 @@ import { buildRankedTableLead, TABLE_MARKER } from '../lib/ranked-table-lead.mjs
 const INTENT = 'Which US markets have the fastest time to power for a 50 MW data center?';
 const MONTHS = 17.3;          // planted: the exact months no keyless answer may say
 const SUBSCORE = 93.7;        // planted: a sub-score no keyless answer may say
+// Keyed as live rank_markets rows are (2026-12-12): `market` + `metro_slug`, no `slug`. A fixture with `slug` hid the
+// lost join to the DCPI cards, and production said no band in the headline.
 const ROWS = [
-  { rank: 1, slug: 'north-kansas-city', city: 'North Kansas City', state: 'MO', iso: 'SPP', dcpi_verdict: 'BUILD', score: 71.6, as_of: '2026-12-12' },
-  { rank: 2, slug: 'kansas-city', city: 'Kansas City', state: 'MO', iso: 'SPP', dcpi_verdict: 'BUILD', score: 69, as_of: '2026-12-11' },
-  { rank: 3, slug: 'la-vista', city: 'La Vista', state: 'NE', iso: 'SPP', dcpi_verdict: 'BUILD', score: 68.2, as_of: '2026-12-12' },
+  { rank: 1, market: 'north-kansas-city', metro_slug: 'north-kansas-city', city: 'North Kansas City', state: 'MO', iso: 'SPP', dcpi_verdict: 'BUILD', score: 71.6, as_of: '2026-12-12' },
+  { rank: 2, market: 'kansas-city', metro_slug: 'kansas-city', city: 'Kansas City', state: 'MO', iso: 'SPP', dcpi_verdict: 'BUILD', score: 69, as_of: '2026-12-11' },
+  { rank: 3, market: 'la-vista', metro_slug: 'la-vista', city: 'La Vista', state: 'NE', iso: 'SPP', dcpi_verdict: 'BUILD', score: 68.2, as_of: '2026-12-12' },
 ];
 const CARD = (slug) => ({ ok: true, market_slug: slug, iso: 'SPP', as_of: '2026-12-12', computed_at: '2026-12-12T12:00:00Z', verdict: 'BUILD',
   composite_score: 70, time_to_power_band: 'under_24_months',
@@ -23,7 +25,7 @@ const CARD = (slug) => ({ ok: true, market_slug: slug, iso: 'SPP', as_of: '2026-
     : { excess_power_score: SUBSCORE, time_to_power_months: MONTHS }) });
 const exec = (cards = true) => [
   { step: 1, tool: 'rank_markets', args: {}, status: 'executed', result: { results: ROWS } },
-  ...(cards ? ROWS.map((r) => ({ step: 2, tool: 'get_market_dcpi_rank', args: { market_slug: r.slug }, status: 'executed',
+  ...(cards ? ROWS.map((r) => ({ step: 2, tool: 'get_market_dcpi_rank', args: { market_slug: r.metro_slug }, status: 'executed',
     result: { verdict: 'BUILD', as_of: '2026-12-12', _time_to_power_months_withheld: true, time_to_power_band: 'under_24_months' } })) : []),
 ];
 const env = (k, v) => { const p = process.env[k]; process.env[k] = v; return () => { if (p === undefined) delete process.env[k]; else process.env[k] = p; }; };
@@ -103,8 +105,9 @@ describe('execute_plan, keyless (real server)', () => {
     const r = await run();
     const sc = r.structuredContent;
     expect(sc.intent_class).toBe('market_ranking');
-    expect(sc.intent_answer.markets.map((m) => m.slug)).toEqual(ROWS.map((x) => x.slug));
+    expect(sc.intent_answer.markets.map((m) => m.slug)).toEqual(ROWS.map((x) => x.metro_slug));
     expect(sc.intent_answer.markets.every((m) => m.time_to_power_band === 'under_24_months' && m.as_of)).toBe(true);
+    expect(sc.intent_answer.headline.match(/time to power under 24 months/g)).toHaveLength(3);
     const first = r.content[0].text;
     expect(first).toContain(TABLE_MARKER);
     for (const x of ROWS) expect(first).toContain(`${x.city}, ${x.state}`);
