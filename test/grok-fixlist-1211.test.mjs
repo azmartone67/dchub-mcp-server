@@ -155,5 +155,7 @@ describe('item 14: a market figure that moved says so, or names its basis', () =
   it('a capacity answer that quotes verified MW carries the basis note', () => {
     const a = buildCapacitySidesAnswer({ intent_class: 'dc_capacity', state: 'TX' }, [brief('dallas', 'Dallas', 344, 63, { operational_mw: 1166 })], new Map());
     expect(a.evidence).toContain(VERIFIED_MW_BASIS);
+    // 2026-12-12: Dallas went from 63 to 36 reporting sites (1,166 to 612 MW) when figures with no source were removed.
+    expect(VERIFIED_MW_BASIS).toContain('an MW figure with no source is removed');
   });
 });
