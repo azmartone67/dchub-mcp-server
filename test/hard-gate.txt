@@ -68,6 +68,7 @@ test/b2-analyze-site-keyless-headline.test.mjs
 test/backend-breaker-keyed-handshake.test.mjs
 test/band-matches-verdict.test.mjs
 test/bench-c05-grounded-1129.test.mjs
+test/bench-c07-paid-power-price-1212.test.mjs
 test/bench-capacity-grid-1129b.test.mjs
 test/bench-energy-x01-1129.test.mjs
 test/bench-figure-as-of-1129.test.mjs
@@ -79,6 +80,7 @@ test/bench-pm-1208.test.mjs
 test/bench-routing-1129.test.mjs
 test/bench-sides-1129.test.mjs
 test/bench-x02-energy-1129.test.mjs
+test/bench-x04-keyless-dc-figure-1212.test.mjs
 test/bench-x04-metros-1129.test.mjs
 test/bind-copy-preview-only.test.mjs
 test/bind-email-rejected-email-not-claimed.test.mjs
