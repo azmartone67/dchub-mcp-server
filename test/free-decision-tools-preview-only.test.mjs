@@ -214,7 +214,7 @@ beforeAll(async () => {
   process.env.DCHUB_INTERNAL_KEY = SECRET;
   await new Promise((resolve) => { httpServer = S.app.listen(0, '127.0.0.1', resolve); });
   PORT = httpServer.address().port;
-});
+}, 120_000);   // loads server.mjs: past 30 s on a loaded runner (main smoke 3/3, 2026-12-12), as its siblings allow
 
 afterEach(() => {
   if (prevFlag === undefined) delete process.env.DCHUB_FREE_DECISION_TOOLS_PREVIEW_ONLY;
