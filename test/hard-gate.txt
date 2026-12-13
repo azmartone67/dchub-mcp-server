@@ -544,6 +544,7 @@ test/keyless-results-no-plan-wording.test.mjs
 test/keyless-return-ask.test.mjs
 test/keyless-site-full-daily.test.mjs
 test/keyless-site-full-not-a-wall.test.mjs
+test/keyless-site-km-withheld-1213.test.mjs
 test/keyless-site-wall-matches-description-1123.test.mjs
 test/keyless-ttp-band-1208.test.mjs
 test/keyless-wall-anon-cap-daily-reset.test.mjs
