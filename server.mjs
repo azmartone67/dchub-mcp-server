@@ -378,9 +378,10 @@ import { LAND_SITE_TOOLS as _LAND_SITE_TOOLS, keylessEmailFirstOn as _keylessEma
 import { PACK_PRICE, PACK_NAME, PRO_NAME, PRO_PRICE } from './lib/wall-upgrade-offer.mjs';
 import { keylessCallerSeat as _kafCallerSeat } from './lib/keyless-full-trial.mjs';
 import * as _KAF from './lib/keyless-answer-first.mjs';   // Fix 1 keyless answer-first (DCHUB_KEYLESS_ANSWER_FIRST, default OFF)
+import { withholdMarketDistance as _withholdMarketDistance, bandedDistanceNote as _bandedDistanceNote } from './lib/site-distance-withhold.mjs';
 import { keylessFullTrialSeat as _kftSeatFor, keylessFullTrialCap as _keylessFullTrialCap, KEYLESS_FULL_TRIAL_STATUS, KEYLESS_FULL_TRIAL_ID_PREFIX, keylessSiteFullSeat as _ksfSeatFor, keylessSiteFullCap as _keylessSiteFullCap, isKeylessSiteRun as _isKeylessSiteRun, keylessSiteFullOn as _wfnSiteFullOn } from './lib/keyless-full-trial.mjs';
 import { stampServingGrid as _stampServingGrid } from './lib/state-queue-coverage.mjs';
-import { SITE_VERDICT_LABEL, marketVerdictFromRow as _marketVerdictFromRow, verdictContext as _verdictContext, withSiteScoreMarket as _withSiteScoreMarket } from './lib/site-verdict.mjs';
+import { SITE_VERDICT_LABEL, marketVerdictFromRow as _marketVerdictFromRow, verdictContext as _verdictContext, withSiteScoreMarket as _withSiteScoreMarket, marketKmBandOn as _marketKmBandOn } from './lib/site-verdict.mjs';
 import { cutResultToState as _cutResultToState, landSiteStep as _landSiteStep, annotateFindSites as _annotateFindSites, cutResultNearPoint as _cutResultNearPoint, NEAR_CUT_TOOLS as _NEAR_CUT_TOOLS } from './lib/siting-scope.mjs';
 import { cutRowsToSubmarket as _cutRowsToSubmarket } from './lib/submarket-scope.mjs';
 import { DIRECTORIES_PATH, DIRECTORIES_JSON_PATH, DIRECTORIES_CSP, loadDirectories as _loadDirectories, renderDirectoriesPage as _renderDirectoriesPage, directoriesJson as _directoriesJson } from './lib/directories-page.mjs';
@@ -11908,7 +11909,11 @@ export async function _keylessSiteFull(c, name, args, handler, keyed = false) {
   finally { delete c._lpFreeRunFull; }
   if (!full || full.isError === true) { if (charged) _keylessFullTrialRefund(c, name); return { result: full, charged: false }; }
   const used = charged ? (_trialDayCounts.get(_keylessFullTrialDayKey(c, name)) || 1) : 0;
-  return { result: _withKeylessSiteRun(withCitation(full, name), used, cap, keyed), charged };
+  // Grok 2026-12-13: the km to the market centre stays withheld on a keyless run, as in every keyless preview (the band
+  // when DCHUB_KEYLESS_MARKET_KM_BAND is on, else "well away"). Kill: DCHUB_KEYLESS_SITE_KM_WITHHOLD=0.
+  const _shown = !keyed && !/^(0|false|no|off)$/i.test(String(process.env.DCHUB_KEYLESS_SITE_KM_WITHHOLD || '').trim())
+    ? _withholdMarketDistance(full, { band: _marketKmBandOn() }) : full;
+  return { result: _withKeylessSiteRun(withCitation(_shown, name), used, cap, keyed), charged };
 }
 // next_ask.free -> next_ask.callable_now (lib/next-ask-field.mjs). Skips: /mcp/chatgpt and ChatGPT clients, the legacy
 // wall copy, Grok platforms, the directory / Claude (incl. /mcp/muse) / core profiles, loopback plan steps.
@@ -17025,7 +17030,13 @@ export function _coarsenFindSites(payload, dp = 1) {
     if (cand.market && typeof cand.market === 'object' && !Array.isArray(cand.market)) {
       c2.market = { ...cand.market, distance_km: null,
         ...(cand.market.distance_km != null ? { _distance_km_withheld: true } : {}) };
-      if (typeof cand.market.distance_note === 'string') c2.market.distance_note = _previewDistanceNote(cand.market.distance_note);
+      if (typeof cand.market.distance_note === 'string') {
+        // Grok 2026-12-13: the same band as analyze_site's keyless answer when DCHUB_KEYLESS_MARKET_KM_BAND is on.
+        c2.market.distance_note = _marketKmBandOn()
+          ? _bandedDistanceNote(cand.market.distance_note, Number(cand.market.distance_km), { band: true })
+          : _previewDistanceNote(cand.market.distance_note);
+      }
+      if (_marketKmBandOn() && Number(cand.market.distance_km) > 50) c2.market.distance_band = 'over_50_km';
     }
     // be#9314 (2026-11-23) names the verdict's market on the row with its distance; that is the same figure as
     // market.distance_km, so a preview withholds it too.
