@@ -197,6 +197,11 @@ describe('lib/headline-preview.mjs', () => {
     expect(env.taste.headline).toMatchObject({ as_of: null, collected_at: PJM_COLLECTED, as_of_basis: HP.COLLECTED_BASIS });
     expect(env.taste.source.collected_at).toBe(PJM_COLLECTED);
     expect(env.taste.cite_as).toBe('DC Hub (dchub.cloud), collected 2026-10-07');
+    // 2026-12-12: the result's own null as_of says why beside itself; an env without the key gains nothing.
+    expect(env).not.toHaveProperty('as_of_basis');
+    const top = { as_of: null, taste: { headline: { value: 373.4, as_of: null } } };
+    expect(HP.stampQueueCollected(top, { last_refreshed: PJM_COLLECTED })).toBe(true);
+    expect(top).toMatchObject({ as_of: null, collected_at: PJM_COLLECTED, as_of_basis: HP.COLLECTED_BASIS });
     const dated = { taste: { headline: { value: 461.4, as_of: '2026-09-30' }, cite_as: 'x' } };
     expect(HP.stampQueueCollected(dated, { last_refreshed: PJM_COLLECTED })).toBe(false);
     expect(dated.taste).toEqual({ headline: { value: 461.4, as_of: '2026-09-30' }, cite_as: 'x' });
@@ -227,6 +232,7 @@ describe('flag on: the headline reaches the wall', () => {
     const r = await call(H, 'get_interconnection_queue', { iso: 'PJM' });
     const b = json0(r);
     expect(b.taste.headline).toMatchObject({ value: 373.4, as_of: null, collected_at: PJM_COLLECTED, as_of_basis: HP.COLLECTED_BASIS });
+    expect(b).toMatchObject({ as_of: null, collected_at: PJM_COLLECTED, as_of_basis: HP.COLLECTED_BASIS });
     expect(b.taste.project_count.value).toBe(1239);
     expect(b.taste.source).toMatchObject({ url: QUEUE.PJM.source_url, collected_at: PJM_COLLECTED });
     expect(b.taste.cite_as).toBe('DC Hub (dchub.cloud), collected 2026-10-07');
