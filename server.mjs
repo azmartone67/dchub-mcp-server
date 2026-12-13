@@ -83,6 +83,7 @@ import { buildRankedAnswer, attachRankedRelay } from './lib/ranked-answer.mjs';
 import { nationalFastestAsk as _nationalFastestAsk, buildNationalFastestAnswer as _buildNationalFastestAnswer } from './lib/national-fastest-power.mjs';   // Grok 2026-12-11 item 3, kill DCHUB_NATIONAL_FASTEST_POWER=0
 import * as _RTL from './lib/ranked-table-lead.mjs';   // Change 1 2026-11-28, kill DCHUB_RANKED_TABLE_LEAD=0
 import { unlistedToolError } from './lib/unlisted-tool.mjs';
+import { createCityPermitsCache, cityPermitsOn, cityPermitsAsked, coveredCity, cityPermitsSection, cityPermitsSentence, CITY_PERMITS_PATH, CITY_PERMITS_TIMEOUT_MS } from './lib/city-permits.mjs';
 import { createRouteBackRegistry, buildRouteBack, routeBackEnabled, routeBackNamesNeed, HINT_NEED_IDS, parcelZoningAsk as _parcelZoningAsk, ROUTE_BACK_PATH, ROUTE_BACK_TIMEOUT_MS } from './lib/route-back.mjs';
 import { takeRerunToken as _takeRerunToken, computeRerun as _computeRerun, applyRerun as _applyRerun } from './lib/plan-rerun.mjs';
 import { planId as _planIdOf, compactReplay as _compactReplay } from './lib/plan-replay-id.mjs';
@@ -9444,6 +9445,11 @@ export const _routeBackRegistry = createRouteBackRegistry({
   // The complement (lib/handoff.mjs) reads the same copy, so either switch keeps it; each switch still
   // removes only its own field.
   enabled: () => routeBackEnabled() || handoffEnabled(),
+});
+
+// execute_plan recent_permits (owner 2026-12-12, lib/city-permits.mjs): public rows, read in the background, default OFF.
+export const _cityPermits = createCityPermitsCache({
+  fetchRows: () => ctx.exit(() => callAPI(CITY_PERMITS_PATH, {}, { withStatus: true, timeout: CITY_PERMITS_TIMEOUT_MS })),
 });
 
 // The tools whose results may carry a capacity_source pointer. Their
@@ -38267,6 +38273,15 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           }
         } catch (_e) { _gpx = null; }
       }
+      // Recent city permits that mention a data center (owner 2026-12-12, lib/city-permits.mjs; DCHUB_PLAN_CITY_PERMITS default
+      // OFF). Plain /mcp only: not /mcp/chatgpt, /mcp/claude or /mcp/core. Read from memory, so it never delays a plan.
+      let _cityPm = null;
+      try {
+        if (cityPermitsOn() && !_isCleanPlatform() && _answerBlocksAllowed() && cityPermitsAsked(sc.intent, sc.intent_class)) {
+          const _cid = coveredCity(sc.intent, minted.metro_slug);
+          if (_cid) _cityPm = cityPermitsSection(_cityPermits.get(), _cid);
+        }
+      } catch (_e) { _cityPm = null; }
       // One mention per organisation (owner 2026-12-01): a specialist lane that route_back already named drops the
       // next step that would name an organisation from the same lane a second time.
       if (_pgps && routeBackNamesNeed(_rb, HINT_NEED_IDS.parcel_next_step, _pgps.field)) _pgps = null;
@@ -38683,7 +38698,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           + (_pgps ? ' NEXT STEP — ' + _pgps.sentence : '')
           + (_dmw ? ' NEXT STEP — ' + _dmw.sentence : '')
           + (_mlg ? ' NEXT STEP — ' + _mlg.sentence : '')
-          + (_gpx ? ' ' + _gpx.sentence : ''),
+          + (_gpx ? ' ' + _gpx.sentence : '') + (_cityPm ? ' ' + cityPermitsSentence(_cityPm) : ''),
         ...(_pairs ? { paired_sides: _pairs } : {}),
         ...((_capReg && _capRegisterOfferOn() && !_isCleanPlatform() && _answerBlocksAllowed()) ? { capacity_register: _capReg.field } : {}),
         ...((sc.unresolved && !_isCleanPlatform() && _answerBlocksAllowed()) ? { unresolved: sc.unresolved } : {}),
@@ -38697,6 +38712,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
         ...(_dmw ? { wildfire_next_step: _dmw.field } : {}),
         ...(_mlg ? { parcel_zoning_next_step: _mlg.field } : {}),
         ...(_gpx ? { gridpass_context: _gpx.field } : {}),
+        ...(_cityPm ? { recent_permits: _cityPm } : {}),
         // No new fields on the frozen/directory surfaces. _isCleanPlatform() only knows ChatGPT-IDENTIFIED
         // clients; getCtx().profile is set for every directory path (/mcp/chatgpt, /mcp/claude, /mcp/grok,
         // /mcp/core, the oauth twins), so a non-ChatGPT client on those paths gets neither block.
@@ -38842,7 +38858,7 @@ function createServer(descOverrides, instructionsTail, instructionsRewrite, opts
           _final = _compactFirstPlan(out, fullByEntry, { cap: _keylessFirstFullCap(), hintOf: _hintOf });
           // Grok CLI note 2026-11-18 item 1: next_tools (the get_changes daily check-in) is the first answer's only way
           // back; compactFirstPlan does not copy it, so the day's best answer carried no return hook.
-          for (const k of ['rerun', 'grid_ranking', 'capacity_register', 'route_back', 'handoff', 'parcel_next_step', 'wildfire_next_step', 'parcel_zoning_next_step', 'plan_id', 'paired_sides', 'next_tools']) {
+          for (const k of ['rerun', 'grid_ranking', 'capacity_register', 'route_back', 'handoff', 'parcel_next_step', 'wildfire_next_step', 'parcel_zoning_next_step', 'recent_permits', 'plan_id', 'paired_sides', 'next_tools']) {
             if (out[k] !== undefined && _final[k] === undefined) _final[k] = out[k];
           }
           // Grok live proof 2026-11-16 item 8: the description promises a replay on every envelope; the compact
@@ -46642,6 +46658,7 @@ if (process.argv.includes('--stdio') || process.env.MCP_TRANSPORT === 'stdio') {
     // execute_plan route_back: read the Works with registry once in the background so the first plan after
     // a deploy can already carry it; never awaited, and a failed read leaves the field out.
     if (routeBackEnabled() || handoffEnabled()) { _routeBackRegistry.arm(); _routeBackRegistry.refresh(); }
+    if (cityPermitsOn()) { _cityPermits.arm(); _cityPermits.refresh(); }
     // r-list-swr: warm the generic tools/list cache at boot so the FIRST
     // scanner probe after a deploy (5-7 deploys/day) is already served warm.
     _toolsListCached('__warmup__', null)

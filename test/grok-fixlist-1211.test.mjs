@@ -87,7 +87,8 @@ describe('item 10: cd5 Frankfurt', () => {
     expect(a.headline).toContain('see enfy.nl, GridLabs and TRAVERSE');
     const w = withheldSentences(a.headline);
     expect(w).toHaveLength(1);
-    expect(w[0]).toContain('1 project in this preview (1 from a linked news article)');
+    expect(w[0]).toContain('1 project in this preview;');
+    expect(a.headline).not.toMatch(/linked news article/);   // Grok 2026-12-12 item 3
     expect(w[0]).toContain('the facility count');
   });
   it('a withheld provider list (colocation ask) gets the same lead', () => {
