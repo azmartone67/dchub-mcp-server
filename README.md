@@ -1,3 +1,8 @@
+> **This project has moved to GitLab: https://gitlab.com/azmartone671/dchub-mcp-server**
+>
+> This GitHub copy is no longer updated. Source, releases and issues are on GitLab.
+> The hosted server is unchanged: `https://dchub.cloud/mcp`. npm: `npx dchub-mcp-server`.
+
 <img src="https://dchub.cloud/icons/bolt-on-dark.svg" alt="DC Hub logo" width="80" height="80">
 
 # DC Hub: Data Center, Energy & Power Grid Intelligence
