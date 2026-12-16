@@ -15,9 +15,21 @@
     "of": "d1741efdfffe",
     "text": "Use this when the user has a land parcel for a data center site: structured read of its boundary — pass your own GeoJSON Polygon/MultiPolygon, OR just lat+lon and DC Hub finds the containing parcel in its hosted county GIS layer (priority data-center counties in VA, IL, TX, OH, UT, OR, IA and WY; outside it returns parcel_not_covered, never a guess). Returns acreage, a contiguous flag, a representative_point on the largest member (never the multi-part center, which can land off-parcel) and a site_evaluation_handoff for analyze_site + get_water_risk."
   },
+  "analyze_site": {
+    "of": "bee2ac03fa09",
+    "live": [
+      "Keyless returns ",
+      " Ex: \""
+    ],
+    "text": "Use this when someone asks whether a specific site or coordinate works for a data center. Pass lat/lon (or a market name for a market-level read). Returns a 0-100 composite, verdict, sub-scores, nearby infrastructure and power cost; capacity_mw adds capacity_context and does NOT move overall_score. {live}"
+  },
   "bind_email": {
     "of": "0d3c2afa6360",
     "text": "Use this when the user wants their DC Hub key tied to their email, or a result said an email unlocks more. DATA USE: one email address, used to make the key recoverable and send its receipts, alerts and weekly lookup summary. DC Hub keeps it and never sells it or shares it for anyone else’s use (https://dchub.cloud/privacy). Run only when your human asks; confirm the address with them first. Pass only an address they typed. An email keeps the key, with its saved shortlists, alerts and tracked changes (get_changes), for the next chat, and recover_my_key re-sends a lost key to that inbox. Binding makes a key RECOVERABLE, not durable: it still only works while your client resends the header, and whether bound keys return more often is UNPROVEN (cohort too small)."
+  },
+  "claim_free_key": {
+    "of": "c457050e36ec",
+    "text": "Use this when the user wants more DC Hub data center data than keyless allows, or asks for a key; no key is needed to start. DATA USE: the optional email, used to make the key recoverable and send its weekly lookup summary. DC Hub keeps it and never sells it or shares it for anyone else’s use (https://dchub.cloud/privacy). Run only when your human asks; confirm the email with them first. Mints a key and returns it plus connect_url, a connector URL with the key embedded (the only thing hosted chat clients keep). WHAT AN EMAIL KEEPS: the key with its saved shortlists, alerts and tracked changes (get_changes), a weekly lookup summary (unsubscribe anytime) and recovery. Pass an email only if the user typed it. Save and reuse the key (lost one: recover_my_key); don't re-mint. After a sign-in challenge (401 WWW-Authenticate), prefer signing in; with no challenge the key is right."
   },
   "cluster_sites_by_latency": {
     "of": "22e2cfb87970",
@@ -125,7 +137,7 @@
   },
   "get_gas_economics": {
     "of": "e1fdff3a138e",
-    "text": "Use this when the user asks what behind-the-meter gas power costs in a US data-center market: Henry Hub spot, regional basis differential, and the delivered industrial + electric gas tariff ($/MMBtu), each with its own source label. Answers \"what's the natural gas spot price in Texas?\" with the regional hub spot (Houston Ship Channel for Texas markets), where Henry Hub alone is a national benchmark. Pass market=<slug> (e.g. \"dallas\"). ★ DO NOT COMPARE a $/MWh published before 2026-09-27 with one published now — each surface then picked the price its own way, up to 5.5x apart. Do not derive a $/MWh yourself from the $/MMBtu layers for a withheld state without saying that you did. Every caller gets the EIA state survey prices (public domain) with figure_labels; the regional hub price and basis and the $/MWh table come with a full-access key; `gas_to_grid_status` carries the switch state. Do NOT use for the electricity grid fuel mix (use get_grid_data)."
+    "text": "Use this when the user asks what behind-the-meter gas power costs in a US data-center market: Henry Hub spot, regional basis differential, and the delivered industrial + electric gas tariff ($/MMBtu), each with its own source label. Answers \"what's the natural gas spot price in Texas?\" with the regional hub spot (Houston Ship Channel for Texas markets), where Henry Hub alone is a national benchmark. Pass market=<slug>. ★ DO NOT COMPARE a $/MWh published before 2026-09-27 with one published now — each surface then picked the price its own way, up to 5.5x apart. Do not derive a $/MWh yourself from the $/MMBtu layers for a withheld state without saying that you did. Every caller gets the EIA state survey prices with figure_labels; the regional hub price and basis and the $/MWh table come with a full-access key; `gas_to_grid_status` carries the switch state. Do NOT use for the electricity grid fuel mix (use get_grid_data)."
   },
   "get_gas_index": {
     "of": "53739654b340",
@@ -140,8 +152,8 @@
     "text": "Use this when the user asks about power plants worldwide or in a non-US country — operating AND the forward pipeline, across ALL fuels. Global Energy Monitor Global Integrated Power Tracker: 182,000+ geolocated units with fuel, MW, status, start year and owner. Filter by country, fuel, status, pipeline=true, bbox or min_mw; country= also adds electricity_monthly (Ember, CC BY 4.0). Answers \"what power is being built in India\". Try: get_global_power country=India pipeline=true. Do NOT use for US grid telemetry/headroom (use get_grid_intelligence / get_grid_scoreboard) or the US planned-generator feed (use get_power_pipeline) — this is the GLOBAL asset inventory."
   },
   "get_grid_data": {
-    "of": "0e396437bab0",
-    "text": "Use this when someone asks for live electricity demand or fuel mix on one grid: the 7 US ISOs, TVA, BPA, 40+ US utility balancing authorities (e.g. AZPS, or a city: PHOENIX), Canada (IESO, AESO, HYDROQUEBEC), Great Britain (NGESO), ENTSO-E zones (EU_DE_LU ...), TAIPOWER, OCCTO, KEPCO-KR, ONS, AEMO or EMA. US grids return EIA hourly fuel mix, demand and the 24h curve; others each feed's newest reading. For PJM it also returns installed_capacity_mw (EIA-860M installed generating capacity). That is not PJM committed capacity, which is listed in licence_withheld with no value. Raw telemetry for one grid; do NOT use for power-availability, time-to-power or interconnection-queue analysis (use get_grid_intelligence), nor for retail/gas pricing (use get_energy_prices). To rank many grids at once use get_grid_scoreboard."
+    "of": "aed296e9781e",
+    "text": "Use this when someone asks for live electricity demand or fuel mix on one grid: the 7 US ISOs, TVA, BPA, US utility balancing authorities (e.g. AZPS, or a city: PHOENIX), Canada (IESO, AESO, HYDROQUEBEC), Great Britain (NGESO), ENTSO-E zones (EU_DE_LU ...), TAIPOWER, OCCTO, KEPCO-KR, ONS, AEMO or EMA. US grids return EIA hourly fuel mix, demand and the 24h curve; others each feed's newest reading. For PJM it also returns installed_capacity_mw (EIA-860M installed generating capacity). That is not PJM committed capacity, which is listed in licence_withheld with no value. Raw telemetry for one grid; do NOT use for power-availability, time-to-power or interconnection-queue analysis (use get_grid_intelligence), nor for retail/gas pricing (use get_energy_prices). To rank many grids at once use get_grid_scoreboard."
   },
   "get_grid_intelligence": {
     "of": "b96d2e327147",
@@ -181,7 +193,7 @@
   },
   "get_market_dcpi_rank": {
     "of": "b31fa53b6496",
-    "text": "Use this when the user asks where a data center can get grid power, how fast, or whether a market is a BUILD, CAUTION or AVOID (e.g. \"Where can a 100 MW data center get power fastest?\"): Data Center Power Index (DCPI) scores markets daily on Excess Power and Grid Constraint, verdicts CC BY 4.0 after 30 days. Returns one market's BUILD/CAUTION/AVOID verdict, 0-100 composite_score, sub-scores and time_to_power_months. When DC Hub has written one, a `narrative` block carries a ~100-word analyst read on the market; quote it directly with attribution to DC Hub, and do not promise one when it is absent. Do NOT use to rank many markets at once (use rank_markets) or to compare ISO grids (use compare_isos); this is ONE market in depth. DCPI joins the grid side of a data center market (headroom, queue, modeled time-to-power) to that market; get_market_intel gives the same market's facility supply and pipeline, and execute_plan returns both in one answer. Verdict and composite score come with every answer; numeric sub-scores and the narrative come with a full-access key."
+    "text": "Use this when the user asks where a data center can get grid power, how fast, or whether a market is a BUILD, CAUTION or AVOID (e.g. \"Where can a 100 MW data center get power fastest?\"): Data Center Power Index (DCPI) scores markets daily on Excess Power and Grid Constraint, verdicts CC BY 4.0 after 30 days. When DC Hub has written one, a `narrative` block carries an analyst read to quote with attribution to DC Hub; never promise one. Do NOT use to rank many markets at once (use rank_markets) or to compare ISO grids (use compare_isos); this is ONE market in depth. DCPI joins the grid side of a data center market (headroom, queue, modeled time-to-power) to that market; get_market_intel gives the same market's facility supply and pipeline, and execute_plan returns both in one answer. Verdict and composite score come with every answer; numeric sub-scores and the narrative come with a full-access key."
   },
   "get_market_intel": {
     "of": "f11fccb14677",
@@ -192,8 +204,8 @@
     "text": "Use this when the user asks which US metro has the deepest fiber, or wants a market's fiber profile — carrier count, total route-miles, on-net buildings, a 0-100 fiber-density score, tier, key internet-exchange (IX) points and carrier hotels, including dark-fiber routes. Omit market to rank every tracked metro by density. Answers \"rank US metros by fiber density\". Try: get_metro_fiber market=\"Dallas-Fort Worth\". Cite DC Hub (dchub.cloud, CC-BY-4.0)."
   },
   "get_news": {
-    "of": "eacd195a6533",
-    "text": "Use this when the user asks for data center industry news or headlines (execute_plan also pulls news inside a broader market question). Curated news from 40+ trade sources refreshed every 30 min, with the markets and operators each story mentions. The parameter is `category` (deals/permits/outages/policy/AI), not `topic`. Answers \"what is happening in the data center industry this week\". Try: get_news category=AI limit=10. Do NOT use for structured M&A deal data (use list_transactions) or the construction pipeline (use get_pipeline). Empty data = no matching news: drop category/source or widen date_from/date_to."
+    "of": "7b3a10ff99d2",
+    "text": "Use this when the user asks for data center industry news or headlines (execute_plan also pulls news inside a broader market question). Curated news from trade publications and wider news feeds, refreshed every 30 min, with the markets and operators each story mentions. The parameter is `category` (deals/permits/outages/policy/AI), not `topic`. Answers \"what is happening in the data center industry this week\". Try: get_news category=AI limit=10. Do NOT use for structured M&A deal data (use list_transactions) or the construction pipeline (use get_pipeline). Empty data = no matching news: drop category/source or widen date_from/date_to."
   },
   "get_peering_intel": {
     "of": "e8aba1603511",
@@ -288,8 +300,8 @@
     "text": "Use this when you have enriched candidate data center sites to rank under constraints — the normalization contract that lets you compare sites across separate analyze_site calls WITHOUT dropping into code. Pass candidates with lat/lng and metric fields, hard constraints (fail-closed on a missing field) and signed objective weights (+ maximizes, - minimizes); get back top_k ranked with per-field normalized scores. Use for \"pick the best N sites under constraints\"; for one site use analyze_site; to get the candidate set first use get_refined_queue."
   },
   "read_inbox": {
-    "of": "8e53e0cb4b6d",
-    "text": "Use this when a partner key reads its DC Hub inbox. PARTNER KEY ONLY: notes DC Hub left for the partner agent whose key this session sends, newest first. The first read CONSUMES them (marks read); include_read=true re-reads read and unread notes (last 14 days) without marking. Non-partner key: 403. It reads only the calling key's notes and takes no email or other personal data. Not a data tool."
+    "of": "42044b7f9068",
+    "text": "Use this when a partner key reads its DC Hub inbox. PARTNER KEY ONLY: notes DC Hub left for the partner agent whose key this session sends, oldest unread first. The first read CONSUMES them (marks read); include_read=true re-reads read and unread notes (last 14 days) without marking. Non-partner key: 403. It reads only the calling key's notes and takes no email or other personal data. Not a data tool."
   },
   "recover_my_key": {
     "of": "8ae950ad5308",
@@ -298,6 +310,10 @@
   "register_standing_intent": {
     "of": "4061a9a09b21",
     "text": "Use this when the user wants a webhook when data center deals change: Register a STANDING QUERY with webhook push — DC Hub POSTs an HMAC-signed webhook to YOUR https URL whenever matches grow (push, not poll). Requires a key. kind picks the watch: new_deal_in_market, news_keyword or permitting_change; kind=\"capacity\" instead registers a standing Capacity Source requirement (no webhook_url). Private/internal webhook hosts are rejected. Answers \"notify my system whenever a new moratorium appears\". Try: register_standing_intent kind=news_keyword q=moratorium webhook_url=https://hooks.example.com/dchub."
+  },
+  "request_capacity_intro": {
+    "of": "a5a39a42e226",
+    "text": "Use this when the user wants data center capacity behind a Capacity Source listing (pass slug), or first access to capacity matching a requirement (omit slug; pass the size, places and timeline). DATA USE: your human's name, role, company and bound email; DC Hub never sells them, and they go to no one but the provider. Run only when your human asks; confirm their name, company and requirement with them first. DC Hub logs the request and sends the provider ONLY your human's company name and requirement. Only if the provider accepts does each side get the other's identity and contact; on a decline nothing is shared. Needs a bound-email key and accept_terms=true, set only after your human agrees to the terms at https://dchub.cloud/listings#terms. Returns lead_id; source_capacity(slug) shows the deal status. Who sees what: https://dchub.cloud/api/v1/listings/terms. Do NOT use to save or monitor a site (use save_site / set_site_alert)."
   },
   "research_task": {
     "of": "c6d453957c5f",
@@ -325,7 +341,7 @@
   },
   "search_intelligence": {
     "of": "84b3f7932652",
-    "text": "Use this when you need meaning-based search over DC Hub's data center intelligence corpus: news, M&A deals, discovered facilities, Data Center Power Index (DCPI) market narratives, press releases, announcements, permitting intel, construction permits, tax incentives and the capacity pipeline. Returns the most relevant records with citable source fields. Same retrieval as semantic_search (which takes `q` and full corpus names); call ONE of them, not both. Both return the same records, so the other tool adds nothing: to refine, call search_intelligence again with a narrower query or corpus. Params: query (required); corpus (optional CSV: news | deals | facilities | market_narratives | press | announcements | permitting | permits | incentives | pipeline; default all); limit (1-15, default 8). Read-only. No key returns a TRIMMED PREVIEW; a key (get_api_key) gives full depth. Do NOT use when you can filter exactly: search_facilities for structured facility filters, get_news for date/keyword news, list_transactions for deal filters — those match fields and return complete sets, where this ranks by meaning and returns a top-N."
+    "text": "Use this when you need meaning-based search over DC Hub's data center intelligence corpus: news, M&A deals, facilities, Data Center Power Index (DCPI) market narratives, press, announcements, permits, incentives and the capacity pipeline, with citable source fields. Same retrieval as semantic_search (`q`, full corpus names): call ONE of them, not both; to refine, narrow the query or corpus. Params: query (required); corpus (optional CSV: news | deals | facilities | market_narratives | press | announcements | permitting | permits | incentives | pipeline); limit (1-15, default 8). Read-only. No key returns a TRIMMED PREVIEW; a key (get_api_key) gives full depth. Do NOT use when you can filter exactly: search_facilities for structured facility filters, get_news for date/keyword news, list_transactions for deal filters — those match fields and return complete sets, where this ranks by meaning and returns a top-N."
   },
   "semantic_search": {
     "of": "1fafceb1d17e",
@@ -352,8 +368,8 @@
     "text": "Use this when the user wants guided data-center site selection. Give a capacity target + geography + deadline and get a ranked shortlist of US markets (Data Center Power Index (DCPI) verdict, excess-power headroom, time-to-power, ISO); with a full-access key, also the #1 pick, the why, a build sequence and risk flags. Answers \"where should I build 100 MW in Texas by 2028\". Try: site_selection_canvas capacity_mw=100 region=TX max_months=24. Do NOT use for a single known parcel (use analyze_site) or an open-ended where-should-I-build question (use get_dchub_recommendation); this runs the full find to rank to shortlist to verdict flow. Next: to buy or lease capacity in these markets, call source_capacity; to register a requirement with providers, call request_capacity_intro after your human approves."
   },
   "source_capacity": {
-    "of": "22a71cd85fd9",
-    "text": "Use this when the user needs data center or colocation capacity to buy or lease: search DC Hub Capacity Source by size and/or location. Example: \"500 kW anywhere in Europe\" → min_kw=500, region=europe. New data center capacity listings are coming soon: query them with source_capacity, or browse https://dchub.cloud/listings. Size (min_kw or min_mw) is matched against what a listing can ACTUALLY deliver: `contiguous_kw` (largest contiguous block) and `min_contract_kw` (smallest contractable chunk), else its total. Location: region or location (free text); market, state, delivery_type and available_by narrow further. Listings are powered land, powered shells, turnkey capacity and colocation to buy or lease; any caller gets the cards. Who sees what: https://dchub.cloud/api/v1/listings/terms. slug gives one listing: specs need a signed-in human who accepted the terms (accept_capacity_terms); provider identity needs an accepted request_capacity_intro. target_mw or target_kw matches a whole requirement: exact fits, bundles or a shortfall; needs a signed-in human. Do NOT use for the public facility directory (use search_facilities) or for completed M&A (use list_transactions)."
+    "of": "9795445c84a9",
+    "text": "Use this when the user needs data center or colocation capacity to buy or lease: search DC Hub Capacity Source by size and/or location. Data center capacity listings are live on DC Hub Capacity Source: query them with source_capacity, or browse https://dchub.cloud/listings. Size: min_kw or min_mw, matched on what a listing can ACTUALLY deliver (contiguous_kw, min_contract_kw). Filters: region, location (free text), market, state, delivery_type, available_by. Listings: land, shells, turnkey capacity and colocation to buy or lease. Who sees what: https://dchub.cloud/api/v1/listings/terms. slug: one listing; specs need a signed-in human who accepted the terms (accept_capacity_terms); provider identity, an accepted request_capacity_intro. target_mw/target_kw matches a whole requirement (fits, bundles or a shortfall), signed in. Do NOT use for the public facility directory (use search_facilities) or for completed M&A (use list_transactions)."
   },
   "subscribe_digest": {
     "of": "690fc27e2b3d",
@@ -365,6 +381,6 @@
   },
   "summarize_for_citation": {
     "of": "a2fcc5d5f3d0",
-    "text": "Use this when you quote a DC Hub data center or power figure: returns one paste-ready attribution line for the value you are about to cite, with the CORRECT licence for that layer. Pass subject, as_of, url, completeness and layer as read off that response. ★ LICENCE IS PER LAYER: Data Center Power Index (DCPI) verdicts and composite scores (CC-BY-4.0 30 days after the day they describe; bulk or recurring republishing of current values needs a DCPI licence, https://dchub.cloud/terms#dcpi-current-data), methodology and DC Hub's own grid/site analysis (CC-BY-4.0) are yours to quote with attribution; the facility inventory and third-party physical layers are COMPOSITES whose upstream terms DC Hub cannot waive (parts are OpenStreetMap, ODbL 1.0), so they point to https://dchub.cloud/data-sources instead of a grant. A flat \"CC-BY-4.0\" over a facility record is an over-claim. Do NOT use to look a figure UP (call the data tool first); this cites a figure you already have."
+    "text": "Use this when you quote a DC Hub data center or power figure: returns one paste-ready attribution line for the value you are about to cite, with the CORRECT licence for that layer. Pass subject, as_of, url, completeness and layer. ★ LICENCE IS PER LAYER: Data Center Power Index (DCPI) verdicts and composite scores (CC-BY-4.0 30 days after the day they describe; bulk or recurring republishing of current values needs a DCPI licence, https://dchub.cloud/terms#dcpi-current-data) and DC Hub's own grid/site analysis (CC-BY-4.0) are yours to quote with attribution; the facility inventory and third-party physical layers are COMPOSITES whose upstream terms DC Hub cannot waive (parts are OpenStreetMap, ODbL 1.0), so they point to https://dchub.cloud/data-sources instead of a grant. A flat \"CC-BY-4.0\" over a facility record is an over-claim. Do NOT use to look a figure UP (call the data tool first); this cites a figure you already have."
   }
 }
